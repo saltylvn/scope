@@ -44,6 +44,12 @@ The full diagram is in [design §5](../superpowers/specs/2026-12-02-scope-design
 | Transforms | `data/sql/curated`, `data/sql/marts`, `services/pipeline/scope_pipeline/transform.py` | Plain SQL files run in order by DuckDB; the same files will run in Lambda (Phase 3) |
 | Metric catalogue | `data/metrics.yaml`, `services/pipeline/scope_pipeline/metrics.py` | One definition per number, exported with references expanded so the browser runs the exact SQL the tests check |
 | Cost guard | `infra/approved-services.json`, `infra/lib/approved-services.ts` | CI fails on any AWS resource outside the approved list |
+| Web app | `apps/web` | One app, two builds: the public demo reads static files; a client build signs in and reads the API. Both query marts in the browser with DuckDB-Wasm |
+| Operational store | `services/common/scope_common/store.py`, `table_schema.json` | One provisioned table; every screen's data is one Query; keys and capacity shared with the CDK stack ([key design](operational-table.md)) |
+| Connector registry | `services/connectors/scope_connectors/registry.py` | Each connector type is one entry with a `kind` and capabilities; a deployment's config is validated against it in CI |
+| Pipeline functions | `services/pipeline/scope_pipeline/{sync,lake,lambdas}.py` | Sync takes a resumable daily snapshot; transform and metrics run the same code as the demo build, so a deployment's numbers equal the demo's |
+| API | `services/api/scope_api` | Checks the Cognito token and role, serves small JSON and 5-minute links to the marts |
+| Backend stack | `infra/lib/scope-stack.ts`, `infra/config/*.json` | Lake, table, functions, nightly workflow, sign-in, app and API behind one CloudFront distribution |
 
 ## 4. Quality goals, in priority order
 

@@ -6,7 +6,20 @@ Scope is a web app and a set of AI agents for small service and professional-ser
 
 It is built to bring small and mid-size businesses into the agentic age without an engineering team, and to run almost entirely on AWS always-free services.
 
-> **Status: Phase 0 (foundations) in progress.** Repository scaffold, CI, and a cost guard that blocks unapproved AWS services are in place. No product features are built yet. This README is updated at the end of every build phase. See [docs/STATUS.md](docs/STATUS.md).
+> **Status: Phases 1–3 are built and tested; nothing is deployed yet.** Seeded data, the common model and metrics, the demo web app, and the backend (sign-in, API, lake, nightly pipeline) all pass their tests in CI. Going live waits on the AWS account setup (Phase 0). This README is updated at the end of every build phase. See [docs/STATUS.md](docs/STATUS.md).
+
+<p>
+  <img src="docs/images/demo-mac-light.png" alt="Scope demo on a Mac: Overview with pace against the quarter's goal" width="68%">
+  <img src="docs/images/demo-iphone-light.png" alt="Scope demo on an iPhone" width="26%">
+</p>
+
+## What's built
+
+| | |
+|---|---|
+| **Data** | Three invented companies (two HubSpot-shaped, one Pipedrive-shaped) with planted problems; one common model; SQL transforms; 14 metrics, each defined once and checked against a hand calculation |
+| **Demo app** | Overview, Pipeline, Leads, Clients, Settings and Architecture screens. Every number opens the records behind it. Queries run in the browser with DuckDB-Wasm. Built for Safari on iPhone, iPad and Mac, and works in Chrome, Android and Firefox. Follows the device's light or dark setting |
+| **Backend** | A data lake and pipeline (sync → transform → metrics → notify) run nightly by Step Functions; one DynamoDB table; Cognito sign-in with owner, lead and member roles; an API reachable only through CloudFront; a connector registry. Deployed by CDK, checked by a cost guard |
 
 ## What it will do
 
@@ -77,7 +90,7 @@ Scope is meant to be offered to companies with different systems, so it is not o
 | Scope as an MCP client | A client's existing MCP servers plug in, allowlisted and read-only by default | 5 |
 | MCP-backed connector | A client system read through its MCP server, held to the same contract tests | 9 |
 
-Built so far: the `CrmConnector` interface and the contract suite every connector must pass. Whatever plugs in, three things stay fixed: no write without a person's approval, no new paid services, and outside servers are untrusted.
+Built so far: the `CrmConnector` interface, the contract suite every connector must pass, and the connector registry, which validates each deployment's connector list in CI. Whatever plugs in, three things stay fixed: no write without a person's approval, no new paid services, and outside servers are untrusted.
 
 ## Design principles
 
@@ -106,9 +119,9 @@ Built so far: the `CrmConnector` interface and the contract suite every connecto
 | Phase | Outcome | Status |
 |---|---|---|
 | 0 | Foundations: AWS account guardrails, project scaffold, CI | In progress: scaffold, CI, and cost guard done; AWS account steps pending |
-| 1 | Seeded data and the common model | Not started |
-| 2 | Public demo, version 1 | Not started |
-| 3 | Backend core: sign-in, API, lake, nightly pipeline | Not started |
+| 1 | Seeded data and the common model | Done ([review](docs/reviews/phase-1.md)) |
+| 2 | Public demo, version 1 | Built and tested in Safari (WebKit), Chrome and Firefox; not deployed ([review](docs/reviews/phase-2.md)) |
+| 3 | Backend core: sign-in, API, lake, nightly pipeline | Built and tested; not deployed ([review](docs/reviews/phase-3.md)) |
 | 4 | All four insights and the readiness check | Not started |
 | 5 | Agents, approvals, hours saved | Not started |
 | 6 | Ask-your-data | Not started |
@@ -117,4 +130,4 @@ Built so far: the `CrmConnector` interface and the contract suite every connecto
 | 9 | Live HubSpot and Pipedrive | Not started |
 | 10 | Client deployment and hardening | Not started |
 
-**Live demo:** coming in Phase 2.
+**Live demo:** not deployed yet. It goes live on CloudFront once the AWS account is set up ([runbook](docs/runbooks/web.md)).

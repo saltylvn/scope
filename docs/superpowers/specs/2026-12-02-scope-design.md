@@ -214,11 +214,13 @@ Every row also carries `org_id`, `source_system`, `source_id`, and `synced_at`.
 ```
 s3://scope-<org>-data/
   raw/<source>/<object>/dt=YYYY-MM-DD/*.json.gz    as pulled, kept 90 days
-  curated/<table>/*.parquet                         common model
+  curated/<table>.parquet                           common model
   marts/<mart>.parquet                              small summaries the app loads
 ```
 
 Transforms are plain SQL files in the repository, run by DuckDB in order. Each mart stays under 5 MB so the browser can fetch it whole.
+
+**As built (Phase 3, 2026-12-02):** each mart is written twice, as Parquet (the lake's copy) and as Arrow IPC (what the browser loads, see R7), and `app/` holds `snapshot.json`, `metrics.json` and `companies.json` for the app. Lambda functions copy what they need to `/tmp`, run DuckDB there, and copy results back, rather than reading S3 through DuckDB's `httpfs` extension: DuckDB downloads extensions at run time, and the data is small enough that a copy takes well under a second.
 
 ### 6.3 Metrics have one definition
 
@@ -226,10 +228,11 @@ A single `metrics.yaml` names every metric, its SQL, its grain, and a plain-Engl
 
 ### 6.4 Operational store
 
-One DynamoDB table, provisioned at fixed capacity inside the 25/25 allowance (table plus at most one secondary index), no auto scaling. It holds: org settings, users and roles, agent configurations, insight cards, proposed actions and their approvals, the audit log, hours-saved events, sync cursors, Slack thread context (expires automatically), and the monthly model-spend counter.
+One DynamoDB table, provisioned at fixed capacity inside the 25/25 allowance (table plus at most one secondary index), no auto scaling. As built: table 10/10 and one index 5/5, leaving 10/10 for a scratch deployment in the same account. The key design is in `services/common/scope_common/store.py` and [docs/architecture/operational-table.md](../../architecture/operational-table.md); the keys and capacity live in one file (`table_schema.json`) read by both the CDK stack and the Python store. It holds: org settings, users and roles, agent configurations, insight cards, proposed actions and their approvals, the audit log, hours-saved events, sync cursors, Slack thread context (expires automatically), and the monthly model-spend counter.
 
 ### 6.5 Sync
 
+- **Version 1 (Phase 3, as built):** each run takes a full snapshot of every object into today's `dt=` partition, paged and resumable from the keyset cursor saved after each page. The mapping reads each object's newest partition, so a snapshot is self-contained. Incremental pulls (below) arrive with the live CRMs in Phase 9, when record counts make full snapshots slow; they start from the same cursor.
 - First run: full backfill, paged, resumable from a cursor.
 - After that: incremental pull on a schedule (default hourly in business hours, plus the nightly pipeline), using each CRM's "modified since" filter.
 - Webhooks are a later improvement, not version 1.
@@ -562,6 +565,18 @@ Structured JSON logs through Powertools for AWS Lambda; a correlation id carried
 **2026-12-02, builder (task 1.3):** connector contract suite, keyset cursors, fingerprinted approvals with replay protection. See section 7.
 
 **2026-12-02, owner:** Scope must be able to plug in MCP servers, other connectors, CRMs, and tools per client, so it can be offered to companies with different systems. Not one size fits all. Added section 7.1 (four plug-in points), risk R11, and build plan tasks 3.10, 5.12, and 9.6.
+
+**2026-12-02, builder (Phase 3), open to change:**
+- *Transform without `httpfs`:* functions copy lake files to `/tmp` and back instead of DuckDB reading S3 directly. The build plan said `httpfs`; DuckDB downloads that extension at run time (the same finding as R7), and the data is small. Build plan 3.3 updated.
+- *Sync v1 takes full daily snapshots,* resumable by cursor; incremental pulls wait for Phase 9 (§6.5).
+- *The API reads the person's token from an `X-Scope-Token` header,* because CloudFront's origin access control signs requests to the function URL with its own `Authorization` header (AWS docs, checked 2026-12-02). The function URL requires IAM, so only CloudFront can call it.
+- *Cognito Essentials with the classic hosted sign-in page.* Managed login v2 needs a branding resource, a new resource type. Essentials and Lite both include 10,000 free monthly active users with no end date (AWS pricing page, 2026-12-02).
+- *Roles are Cognito groups* (`owner`, `lead`, `member`), read from the access token's `cognito:groups` claim.
+- *The app client id is kept in a Parameter Store value the API reads at start-up,* which breaks a dependency loop (API → client → app address → API).
+- *Mart links are pre-signed S3 URLs valid 5 minutes;* the data bucket allows cross-origin GET from any origin, because the signed link is itself the credential.
+- *Each deployment is one config file* (`infra/config/<name>.json`) whose connector list is validated by the registry in CI.
+- *Functions run on arm64, Python 3.13,* with reserved concurrency summing to 9. AWS keeps 10 unreserved, so an account limited to 10 concurrent executions must request more first (free; runbook `docs/runbooks/backend.md`).
+- *Structured logs are plain JSON lines for now;* Powertools (§19) joins with the agents in Phase 5, where correlation ids matter.
 
 **Builder's calls, open to change:** Pipedrive as second CRM · Strands Agents as the agent framework · DuckDB in both Lambda and the browser · Python for Lambda code, TypeScript for React and CDK · CloudFront with function URLs instead of API Gateway · Cognito for sign-in · Parameter Store for secrets · `us-west-2` · one Slack app with personas · read-only MCP in version 1 · the home-services demo company running on Pipedrive-shaped data · rule-based forecasting and health scores · Paid-plan AWS accounts with budgets.
 

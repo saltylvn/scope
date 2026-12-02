@@ -92,7 +92,7 @@ docs/                     design, this plan, mentorship, runbooks, STATUS.md
 |---|---|---|
 | 3.1 | S3 data bucket with lifecycle rule for `raw/` (90 days) | Objects expire in a test prefix |
 | 3.2 | DynamoDB single table, provisioned, fixed capacity inside 25/25; key design documented | Access-pattern tests pass against DynamoDB Local |
-| 3.3 | DuckDB packaged for Lambda with `httpfs`; transform function reads and writes S3 | Function builds marts from seeded raw files in S3 |
+| 3.3 | DuckDB packaged for Lambda; transform function reads and writes S3 (copies to `/tmp` rather than `httpfs`, design §23, 2026-12-02) | Function builds marts from seeded raw files in S3 |
 | 3.4 | Sync function running the fixture connector into `raw/` | Raw files land with correct partitions |
 | 3.5 | Step Functions Standard workflow: sync → transform → metrics → notify; EventBridge Scheduler nightly | One execution succeeds; transitions per run recorded in STATUS |
 | 3.6 | Cognito user pool (Essentials), hosted sign-in, roles owner/lead/member | Sign-in works; role claim present |

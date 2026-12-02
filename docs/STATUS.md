@@ -1,15 +1,15 @@
 # Status
 
 **Last updated:** 2026-12-02
-**Current phase:** 0 — Foundations (AWS steps pending on the owner) · 1 — done · 2 — Public demo (in progress, local)
-**Next task:** 0.1 / 0.2 — owner tasks (account, MFA, Identity Center, budget). Cost decision made (see below). Then 0.4 deploy/destroy and 0.6 OIDC role, which need AWS. **Builder's next task: 3.1.** Phase 2 code is done; the live site waits on owner tasks 0.1/0.2, then `cdk deploy ScopeWeb`, the Free-plan switch, and 0.6 (runbook `docs/runbooks/web.md`).
+**Current phase:** 0 — Foundations (AWS steps pending on the owner) · 1 — done · 2 — code complete, not deployed · 3 — code complete, not deployed
+**Next task:** 0.1 / 0.2: owner tasks (account, MFA, Identity Center, budget). Then 0.4 (bootstrap) and 0.6 (OIDC role), which need AWS. Then deploy `ScopeWeb` (runbook `docs/runbooks/web.md`) and `Scope` (runbook `docs/runbooks/backend.md`) to run the Phase 2 and 3 checks that need a real account. **Builder's next task: 4.1** (Phase 4 can proceed locally on the demo).
 
 ## Phases
 
 - [ ] 0 Foundations
 - [x] 1 Seeded data and the common model ([review](reviews/phase-1.md))
 - [x] 2 Public demo, version 1 — code complete, not deployed ([review](reviews/phase-2.md))
-- [ ] 3 Backend core
+- [x] 3 Backend core: code complete, not deployed ([review](reviews/phase-3.md))
 - [ ] 4 Insights complete
 - [ ] 5 Agents, approvals, and hours saved
 - [ ] 6 Ask-your-data
@@ -53,11 +53,30 @@
 | 2.6 | Code done, inactive | `.github/workflows/deploy.yml` + `infra/scripts/upload-site.sh`: on push to `main` and daily; gzip-precompressed engine, cache headers, one `/*` invalidation. Runs only once the repository variable `AWS_DEPLOY_ROLE_ARN` is set (task 0.6) |
 | 2.7 | Done locally | Architecture page with the demo and client diagrams and the free-tier budget |
 
+## Phase 3 tasks
+
+All code is written and tested locally and in CI. Nothing is deployed: each acceptance check that needs a real account is listed in `docs/runbooks/backend.md` and runs after owner tasks 0.1, 0.2 and 0.4.
+
+| # | State | Notes |
+|---|---|---|
+| 3.1 | Code done, not deployed | Private data bucket; `raw/` expires after 90 days (CDK test). "Objects expire in a test prefix" is checked after deploy |
+| 3.2 | Done locally | `scope_common/store.py` + `table_schema.json`; table 10/10 + index 5/5. Access-pattern tests pass on moto here and on DynamoDB Local in CI. Key design: `docs/architecture/operational-table.md` |
+| 3.3 | Done locally | Transform function copies `raw/` to `/tmp`, runs the same SQL, writes curated, Parquet and Arrow marts back (no `httpfs`, design §23). Bundle 181 MB unzipped (limit 250); `make lambda-smoke` builds the demo from the trimmed bundle alone, in CI |
+| 3.4 | Done locally | `scope_pipeline/sync.py`: full daily snapshot into `raw/<source>/<object>/dt=.../part-NNNNN.json.gz`, resumable from a saved cursor, no record written twice (tests) |
+| 3.5 | Code done, not deployed | Standard workflow sync → transform → metrics → notify; Scheduler nightly at 10:23 UTC. A full run against fake S3/DynamoDB gives exactly the demo's numbers (test). ~6 transitions a run, ~180 a month of 4,000: to confirm after the first real execution |
+| 3.6 | Code done, not deployed | Cognito Essentials, invite-only, groups owner/lead/member; browser sign-in with PKCE (`apps/web/src/data/auth.ts`, tests incl. the RFC 7636 vector) |
+| 3.7 | Done locally | `services/api/scope_api`: 401 without or with a bad token, 403 for a member on lead/owner routes, 5-minute mart links (tests). Function URL requires IAM; only CloudFront can call it |
+| 3.8 | Done locally | `ApiDataSource` + `VITE_SCOPE_MODE=client` build (`make web-client`); Settings → System health, also in the public demo from the demo build's real step times |
+| 3.9 | Done | CDK tests: every function has reserved concurrency (sum 9), a 14-day log group, an error alarm; plus a workflow alarm (6 of 10 free); no wildcard IAM resources |
+| 3.10 | Done | `scope_connectors/registry.py`: `kind`, reads, writes, enabled; unknown or not-yet-available connectors fail validation; every `infra/config/*.json` is validated in CI |
+
 ## Open questions for the owner
 
 1. Is the AWS account new (created after 15 July 2025) or older? It decides which free-tier programme applies.
 2. Credit expiry date (account creation date + 12 months). Recorded here once known; one month before it, review recurring costs for the free stage.
 3. Slack risk R1: confirm with Slack before the first paying client.
+4. Before deploying `Scope`: the account's Lambda concurrency limit (Service Quotas). Scope reserves 9, and AWS keeps 10 unreserved, so a limit of 10 must be raised first (free request).
+5. A sign-in prefix for the client-style deployment (`authDomainPrefix` in `infra/config/client-demo.json`, unique across AWS) and, if wanted, an email for alarms.
 
 ## Decisions this session
 
@@ -74,6 +93,11 @@
 
 See design section 24. Add new verifications here with the date.
 
+- 2026-12-02: Cognito Lite and Essentials both include 10,000 monthly active users free, with no end date; managed login is Essentials and up; the classic hosted UI is in every tier (AWS pricing page and Cognito developer guide).
+- 2026-12-02: CloudFront origin access control for Lambda function URLs signs the origin request with its own `Authorization` header (CloudFront developer guide); Scope sends its token in `X-Scope-Token`.
+- 2026-12-02: versions on PyPI: boto3 1.44.18, moto 5.2.6, PyJWT 2.15.1, cryptography 51.0.0; DynamoDB Local 2.6.1 (Maven Central).
+- 2026-12-02: the pyarrow 26 + DuckDB 2.0.1 Lambda bundle for arm64 is 181 MB unzipped after removing Flight, headers and Cython sources (Lambda limit 250 MB). Removing Substrait breaks `import pyarrow`.
+
 - 2026-12-02: Amazon Nova prices (US East) recorded in design 9.5; `us-west-2` still to verify.
 - 2026-12-02: HubSpot and Pipedrive raw shapes in the seed generator are modelled on their public APIs from memory; check field-level fidelity against the live APIs in Phase 9 **(verify)**.
 - 2026-12-02: AWS Free Tier FAQs and CloudFront flat-rate docs checked; findings in design 3.1. Free-plan accounts are suspended at 6 months and cannot use CloudFront flat-rate plans; Paid plan keeps always-free allowances indefinitely and offers a monthly spend limit (minimum $20) that pauses resources.
@@ -83,6 +107,8 @@ See design section 24. Add new verifications here with the date.
 - 2026-12-02: tool versions checked on the registries: aws-cdk-lib 2.278.0, aws-cdk CLI 2.1149.0, TypeScript 6.0.3 (TS 7 exists but typescript-eslint supports <6.1), vitest 5.1.2, eslint 9.39, typescript-eslint 8.74, pytest 9.2, ruff 0.17, uv 0.11, pnpm 10.28, Node 22.
 
 ## Session notes
+
+- 2026-12-02: Phase 3 code (3.1–3.10) built and tested locally: operational store, connector registry, sync, transform and metrics functions, API with token and role checks, CDK backend stack, Lambda bundles, sign-in, client build, Settings health. Nothing deployed; $0. Findings: CloudFront OAC and app tokens both want `Authorization`; a dependency loop between the API and the sign-in client (solved with a Parameter Store value); pyarrow's core needs Substrait.
 
 - 2026-12-02: Planning session. Design, build plan, mentorship track, and handoff file written. No code yet.
 - 2026-12-02: Phase 1 tasks 1.1 and 1.2 built locally on branch `phase-1-local`; pushed as a new PR once PR #13 merges (this session may push to one branch only). Finding: planting the quiet client on randomly occurring clients failed for some seeds; fixed by creating dedicated long-standing clients for it, and a seed-and-date sweep was added to the tests.
