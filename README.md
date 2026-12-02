@@ -6,7 +6,7 @@ Scope is a web app and a set of AI agents for small service and professional-ser
 
 It is built to bring small and mid-size businesses into the agentic age without an engineering team, and to run almost entirely on AWS always-free services.
 
-> **Status: planning complete, build starting.** Nothing below is built yet. This README is updated at the end of every build phase. See [docs/STATUS.md](docs/STATUS.md).
+> **Status: Phase 0 (foundations) in progress.** Repository scaffold, CI, and a cost guard that blocks unapproved AWS services are in place. No product features are built yet. This README is updated at the end of every build phase. See [docs/STATUS.md](docs/STATUS.md).
 
 ## What it will do
 
