@@ -19,7 +19,7 @@ package = false
 
 [tool.pytest.ini_options]
 testpaths = ["services", "data"]
-pythonpath = ["services/common"]
+pythonpath = ["services/common", "data/seed", "data/seed/tests"]
 addopts = "-q --strict-markers"
 
 [tool.ruff]

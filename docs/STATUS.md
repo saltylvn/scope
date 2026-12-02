@@ -1,8 +1,8 @@
 # Status
 
 **Last updated:** 2026-12-02
-**Current phase:** 0 — Foundations (in progress)
-**Next task:** 0.1 / 0.2 — owner tasks (account, MFA, Identity Center, budget). Cost decision made (see below). Then 0.4 deploy/destroy and 0.6 OIDC role, which need AWS.
+**Current phase:** 0 — Foundations (in progress; AWS steps pending) and 1 — Seeded data (in progress, all local)
+**Next task:** 0.1 / 0.2 — owner tasks (account, MFA, Identity Center, budget). Cost decision made (see below). Then 0.4 deploy/destroy and 0.6 OIDC role, which need AWS. **Builder's next task: 1.3** — `CrmConnector` interface and the fixture connector.
 
 ## Phases
 
@@ -30,6 +30,14 @@
 | 0.6 | Not started | Needs AWS |
 | 0.7 | Done | This file, linked from README |
 
+## Phase 1 tasks
+
+| # | State | Notes |
+|---|---|---|
+| 1.1 | Done | `services/common/scope_common/model.py`: seven tables as pydantic models with lineage columns, UTC timestamps, enums, hashed contact emails; Arrow/Parquet schemas generated from the models |
+| 1.2 | Done | `data/seed/scope_seed`: three invented companies (two HubSpot-shaped, one Pipedrive-shaped); deterministic by seed and date; plants stale deals, past-due deals, slow and waiting leads, one quiet client before a renewal, and two drifting clients. Tests find each problem from the raw files independently of the generator. `make seed` writes `dist/seed/` (~600 KB) |
+| 1.3–1.6 | Not started | |
+
 ## Open questions for the owner
 
 1. Is the AWS account new (created after 15 July 2025) or older? It decides which free-tier programme applies.
@@ -46,10 +54,12 @@
 See design section 24. Add new verifications here with the date.
 
 - 2026-12-02: Amazon Nova prices (US East) recorded in design 9.5; `us-west-2` still to verify.
+- 2026-12-02: HubSpot and Pipedrive raw shapes in the seed generator are modelled on their public APIs from memory; check field-level fidelity against the live APIs in Phase 9 **(verify)**.
 - 2026-12-02: AWS Free Tier FAQs and CloudFront flat-rate docs checked; findings in design 3.1. Free-plan accounts are suspended at 6 months and cannot use CloudFront flat-rate plans; Paid plan keeps always-free allowances indefinitely and offers a monthly spend limit (minimum $20) that pauses resources.
 - 2026-12-02: tool versions checked on the registries: aws-cdk-lib 2.278.0, aws-cdk CLI 2.1149.0, TypeScript 6.0.3 (TS 7 exists but typescript-eslint supports <6.1), vitest 5.1.2, eslint 9.39, typescript-eslint 8.74, pytest 9.2, ruff 0.17, uv 0.11, pnpm 10.28, Node 22.
 
 ## Session notes
 
 - 2026-12-02: Planning session. Design, build plan, mentorship track, and handoff file written. No code yet.
+- 2026-12-02: Phase 1 tasks 1.1 and 1.2 built locally on branch `phase-1-local`; pushed as a new PR once PR #13 merges (this session may push to one branch only). Finding: planting the quiet client on randomly occurring clients failed for some seeds; fixed by creating dedicated long-standing clients for it, and a seed-and-date sweep was added to the tests.
 - 2026-12-02: Phase 0 code tasks (0.3, 0.4 synth, 0.5, 0.7). No AWS calls made. The cloud build container has AWS access-key variables of unknown origin; the Makefile strips them so local checks cannot touch an account. Do not use them.

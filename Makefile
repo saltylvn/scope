@@ -2,7 +2,7 @@
 # environment so `cdk synth` cannot reach an account, and nothing here deploys.
 NO_AWS := env -u AWS_ACCESS_KEY_ID -u AWS_SECRET_ACCESS_KEY -u AWS_SESSION_TOKEN -u AWS_PROFILE CDK_DISABLE_CLI_TELEMETRY=true
 
-.PHONY: install check lint test synth check-services
+.PHONY: install check lint test synth check-services seed
 
 install:
 	uv sync
@@ -25,3 +25,8 @@ synth:
 
 check-services:
 	cd infra && pnpm check-services
+
+# Deterministic demo CRM data for the three seeded companies (build plan 1.2).
+SEED ?= 42
+seed:
+	PYTHONPATH=data/seed uv run python -m scope_seed --seed $(SEED) --out dist/seed
