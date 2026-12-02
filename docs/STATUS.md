@@ -2,7 +2,7 @@
 
 **Last updated:** 2026-12-02
 **Current phase:** 0 — Foundations (AWS steps pending on the owner) · 1 — done · 2 — Public demo (in progress, local)
-**Next task:** 0.1 / 0.2 — owner tasks (account, MFA, Identity Center, budget). Cost decision made (see below). Then 0.4 deploy/destroy and 0.6 OIDC role, which need AWS. **Builder's next task: 2.5** — CDK web stack (synth only until the owner's account exists), then 2.6 deploy workflow. 2.1–2.4 and 2.7 are built and tested locally; the live site waits on 0.1/0.2.
+**Next task:** 0.1 / 0.2 — owner tasks (account, MFA, Identity Center, budget). Cost decision made (see below). Then 0.4 deploy/destroy and 0.6 OIDC role, which need AWS. **Builder's next task: Phase 2 review, then 3.1.** Phase 2 code is done; the live site waits on owner tasks 0.1/0.2, then `cdk deploy ScopeWeb`, the Free-plan switch, and 0.6 (runbook `docs/runbooks/web.md`).
 
 ## Phases
 
@@ -49,8 +49,8 @@
 | 2.2 | Done locally | `DataSource` interface; demo source fetches JSON and Arrow IPC marts; DuckDB-Wasm in a Web Worker, lazy, one connection per company, extension downloads off. Engine ~8 MB compressed (36 MB raw): precompress at upload in 2.6. Chromium tested here; WebKit (Safari) and Firefox run in CI |
 | 2.3 | Done locally | Overview, Pipeline, Leads, Clients through one set of hooks. All 14 metrics computed by DuckDB-Wasm equal the Python snapshot for all three companies (Node test) |
 | 2.4 | Done locally | Every metric with a records query opens its rows; tables sort, filter, and page |
-| 2.5 | Not started | CDK web stack |
-| 2.6 | Not started | Deploy workflow |
+| 2.5 | Code done, not deployed | `infra/lib/web-stack.ts` (`ScopeWeb`): private bucket, OAC, SPA fallback, price class 100, managed security headers; no Lambda or custom resource. Synth and tests pass. The flat-rate Free plan is chosen in the console after deploy (runbook `docs/runbooks/web.md`) |
+| 2.6 | Code done, inactive | `.github/workflows/deploy.yml` + `infra/scripts/upload-site.sh`: on push to `main` and daily; gzip-precompressed engine, cache headers, one `/*` invalidation. Runs only once the repository variable `AWS_DEPLOY_ROLE_ARN` is set (task 0.6) |
 | 2.7 | Done locally | Architecture page with the demo and client diagrams and the free-tier budget |
 
 ## Open questions for the owner
