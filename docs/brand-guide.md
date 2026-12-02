@@ -14,6 +14,22 @@ Scope follows the design language of the owner's [Atlas](https://github.com/salt
 - **Type:** Inter for text, Manrope for display headings, Source Code Pro for numbers in tables and code. Fonts are bundled with the app, not loaded from a font service. (AWS pages use Amazon Ember, which is not licensed for other products, so Scope does not use it.)
 - **Plain language** in every label (design §21, item 8).
 
+## 1a. The feel: familiar to anyone who uses AWS, styled like Atlas
+
+The owner wants Scope to feel familiar to anyone who uses AWS, while the skin stays the owner's Atlas style. In practice, familiarity comes from layout and behaviour; the look comes from Atlas.
+
+**From AWS (familiar patterns):**
+
+- **Console layout.** A dark top bar with the company switcher and user menu, a collapsible left navigation, breadcrumbs, and one main content area. A help panel can open on the right ("Info" links beside headings).
+- **Patterns from Cloudscape**, AWS's open-source design system **(verify licence and current version in Phase 2)**: tables with sorting, filtering, a "showing 1–20 of N" pager, and column preferences; status shown as an icon plus a word ("Healthy", "At risk", "Waiting"), never colour alone; key–value summary panels; empty states that say what to do next; flash messages at the top of a page.
+- **The warm near-black canvas and orange** of current AWS pages, and the bright pixel-glyph palette from the Amplify illustration (section 3).
+- **A pixel-glyph motif of Scope's own** (small square blocks with simple marks, in the Amplify palette) for empty states, the public demo's landing page, and README images. It is drawn for Scope, never copied from AWS artwork.
+- **Plain AWS-style labels** where they help ("Region", "Last synced", "Status"), next to Scope's plain-language rule.
+
+**From Atlas (the skin):** hairline borders, no shadows, 12 px corners, Inter, Manrope, and Source Code Pro, quiet tinted badges, and colour by meaning (sections 1 and 4).
+
+**Where the line sits.** Scope must never look like an AWS product or page. It uses no AWS, Amazon, or Amplify logos, no Amazon Ember font, and no copied AWS artwork, and it does not say "AWS" in its name or headings. "Built on AWS" appears only in the architecture page and README, as a plain statement. This keeps the familiarity honest and avoids implying AWS made or endorses Scope.
+
 ## 2. The three accents
 
 Each accent stands for one part of the stack.
