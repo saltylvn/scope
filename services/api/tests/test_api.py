@@ -1,0 +1,131 @@
+"""API function (build plan 3.7): an unauthenticated call returns 401; a member cannot reach
+owner routes. Tokens are signed here with a throwaway RSA key; nothing calls Cognito."""
+
+from __future__ import annotations
+
+import json
+import time
+
+import jwt
+import pytest
+from cryptography.hazmat.primitives.asymmetric import rsa
+
+from scope_api.app import TOKEN_HEADER, Api
+
+POOL = "us-west-2_TestPool"
+CLIENT = "test-client-id"
+ISSUER = f"https://cognito-idp.us-west-2.amazonaws.com/{POOL}"
+KEY = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+OTHER_KEY = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+
+
+def token(groups=("member",), key=KEY, **over) -> str:
+    now = int(time.time())
+    claims = {
+        "sub": "user-1",
+        "username": "pat",
+        "iss": ISSUER,
+        "client_id": CLIENT,
+        "token_use": "access",
+        "iat": now,
+        "exp": now + 3600,
+        "cognito:groups": list(groups),
+        **over,
+    }
+    return jwt.encode(claims, key, algorithm="RS256", headers={"kid": "k1"})
+
+
+@pytest.fixture
+def api(aws):
+    aws.s3.put_object(
+        Bucket=aws.bucket,
+        Key="app/snapshot.json",
+        Body=json.dumps({"as_of": "2026-12-02", "marts": ["deals", "leads"], "metrics": {}}),
+    )
+    aws.s3.put_object(Bucket=aws.bucket, Key="app/companies.json", Body=b'[{"org_id":"acme"}]')
+    env = {
+        "DATA_BUCKET": aws.bucket,
+        "TABLE_NAME": aws.table.name,
+        "ORG_ID": "acme",
+        "USER_POOL_ID": POOL,
+        "CLIENT_ID": CLIENT,
+        "AUTH_DOMAIN": "scope-test.auth.us-west-2.amazoncognito.com",
+    }
+    return Api(env, s3=aws.s3, dynamodb=aws.dynamodb, keys=lambda _t: KEY.public_key())
+
+
+def call(api, path, tok=None, method="GET"):
+    event = {
+        "rawPath": path,
+        "requestContext": {"http": {"method": method}},
+        "headers": {TOKEN_HEADER: tok} if tok else {},
+    }
+    r = api.handle(event)
+    return r["statusCode"], json.loads(r["body"])
+
+
+def test_config_is_public(api):
+    status, body = call(api, "/api/config")
+    assert status == 200 and body["clientId"] == CLIENT and body["userPoolId"] == POOL
+
+
+@pytest.mark.parametrize("path", ["/api/me", "/api/snapshot", "/api/marts", "/api/health"])
+def test_unauthenticated_calls_return_401(api, path):
+    assert call(api, path)[0] == 401
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        token(key=OTHER_KEY),
+        token(exp=int(time.time()) - 3600),
+        token(iss="https://cognito-idp.us-west-2.amazonaws.com/other"),
+        token(client_id="another-app"),
+        token(token_use="id"),  # noqa: S106
+        "not-a-jwt",
+    ],
+)
+def test_untrustworthy_tokens_return_401(api, bad):
+    assert call(api, "/api/me", bad)[0] == 401
+
+
+def test_role_claim_comes_from_group(api):
+    assert call(api, "/api/me", token(["member"]))[1]["role"] == "member"
+    assert call(api, "/api/me", token(["member", "owner"]))[1]["role"] == "owner"
+
+
+def test_no_scope_group_is_403(api):
+    assert call(api, "/api/me", token(["admins"]))[0] == 403
+
+
+def test_member_cannot_reach_owner_or_lead_routes(api):
+    assert call(api, "/api/admin/users", token(["member"]))[0] == 403
+    assert call(api, "/api/health", token(["member"]))[0] == 403
+    assert call(api, "/api/health", token(["lead"]))[0] == 200
+    assert call(api, "/api/admin/users", token(["lead"]))[0] == 403
+    assert call(api, "/api/admin/users", token(["owner"]))[0] == 200
+
+
+def test_marts_are_short_lived_links(api):
+    status, body = call(api, "/api/marts", token())
+    assert status == 200 and set(body["marts"]) == {"deals", "leads"}
+    assert body["expires_in"] == 300
+    assert "marts/deals.arrow" in body["marts"]["deals"]
+    link = body["marts"]["deals"]
+    assert link.startswith(f"https://{api.bucket}.s3.us-west-2.amazonaws.com/marts/deals.arrow?")
+    assert "X-Amz-Expires=300" in link and "X-Amz-Signature=" in link
+
+
+def test_app_files_and_unknown_routes(api):
+    assert call(api, "/api/companies", token()) == (200, [{"org_id": "acme"}])
+    assert call(api, "/api/metrics", token())[0] == 404  # not built yet: a clear 404
+    assert call(api, "/api/nope", token())[0] == 404
+    assert call(api, "/api/me", token(), method="POST")[0] == 404
+
+
+def test_health_shows_pipeline_runs(api):
+    from datetime import UTC, datetime
+
+    api.store.record_run("sync", "succeeded", datetime.now(UTC), datetime.now(UTC), {"n": 1})
+    status, body = call(api, "/api/health", token(["owner"]))
+    assert status == 200 and body["latest"][0]["component"] == "sync"
