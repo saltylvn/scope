@@ -37,7 +37,8 @@
 
 ## Decisions this session
 
-- 2026-12-02, owner: **$25 per year hard cap** on the owner's AWS spend for Scope, measured before credits. Paid plan with budget alerts is fine. Recorded in design section 23, section 18, section 9.5, build plan 0.2, and AGENTS.md rule 1.
+- 2026-12-02, owner: **self-sustaining on price.** AWS credits (about $100) may be used; out-of-pocket cash capped at **$25 per year**; steady state runs on always-free allowances and never needs paid scaling. Paid plan with budget alerts is fine. Recorded in design sections 18 and 23, build plan 0.2, and AGENTS.md rule 1.
+- Pending owner approval: the six-layer AI cost plan (cheap models enforced by IAM, DynamoDB spend counter, per-call limits, pre-generated demo, Budget action that denies Bedrock, no AWS calls in development).
 
 ## Verified facts log
 
