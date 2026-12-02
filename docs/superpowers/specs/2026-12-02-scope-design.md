@@ -65,6 +65,8 @@ It reads the company's CRM, turns that into a small set of trustworthy numbers, 
 ### 3.1 AWS free tier, as it works now
 
 - Accounts created after 15 July 2025 choose a Free plan or a Paid plan. Both get up to $200 in credits. A Free-plan account is closed after 6 months or when credits run out, whichever is first. **Scope accounts use the Paid plan with budget alarms**, so they are never closed and always-free allowances keep applying.
+- *Checked 2026-12-02 (AWS Free Tier FAQs):* a Free-plan account is suspended when it expires (6 months or credits gone); data is kept 90 days, then erased unless upgraded. On the Paid plan, remaining credits apply to bills until they expire 12 months after account creation, and always-free allowances continue "as long as you are an AWS customer"; usage above them is charged at standard rates. The Paid plan offers a per-project **monthly spend limit, minimum $20**, with alerts at 50/75/90% and an automatic pause of the project's resources when reached. Scope uses it as a last-resort backstop above the owner's $25-per-year budget (section 18). (Console details: verify when setting it up.)
+- *Checked 2026-12-02 (CloudFront developer guide, flat-rate pricing plans):* accounts "using AWS Free Tier" (Free plan) are not eligible for flat-rate plans; a Paid-plan account is. Up to 3 Free flat-rate plans per account. Confirms the Paid-plan choice.
 - Always-free allowances Scope relies on:
 
 | Service | Always-free allowance per month | Scope's use |
@@ -443,7 +445,7 @@ Where a VM is the right tool, and how the project uses that for learning:
 
 **Guardrails that ship in the template**
 
-1. AWS Budgets with email alerts. **Owner's account (demo and test deployments):** a hard cap of $25 per year set by the owner on 2026-12-02. One annual cost budget of $25 with alerts at 50%, 80%, and 100% of actual spend and at 100% of forecast; one monthly cost budget of $2 with alerts at $1 and $2. Both measure cost before credits, so credits are not used up either. **Client accounts:** alerts at $1, $5, and the client's chosen ceiling. Budgets alert; they do not stop spending. The other guardrails below are what keep spend low.
+1. AWS Budgets with email alerts. **Owner's account (demo and test deployments):** a hard cap of $25 per year set by the owner on 2026-12-02. One annual cost budget of $25 with alerts at 50%, 80%, and 100% of actual spend and at 100% of forecast; one monthly cost budget of $2 with alerts at $1 and $2. Both measure cost before credits, so credits are not used up either. **Client accounts:** alerts at $1, $5, and the client's chosen ceiling. Budgets alert; they do not stop spending. The other guardrails below are what keep spend low. In the owner's account, the Paid plan's monthly spend limit (minimum $20) is also set as a hard stop that pauses resources if something runs away.
 2. The model token budget in section 9.5.
 3. Reserved concurrency on every function.
 4. Log retention set to 14 days on every log group.
