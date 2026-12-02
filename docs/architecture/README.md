@@ -37,9 +37,6 @@ The full diagram is in [design §5](../superpowers/specs/2026-12-02-scope-design
 
 | Component | Where | Key idea |
 |---|---|---|
-| Common model | `services/common/scope_common/model.py` | Seven tables every CRM maps onto; the Parquet schema is generated from the typed model, so they cannot drift apart |
-| Seed generator | `data/seed/scope_seed` | Three invented companies with planted problems; deterministic, so tests and the demo agree |
-| Connectors | `services/connectors/scope_connectors` | One interface, a contract suite every connector must pass, and writes that need a matching human approval |
 | Cost guard | `infra/approved-services.json`, `infra/lib/approved-services.ts` | CI fails on any AWS resource outside the approved list |
 
 ## 4. Quality goals, in priority order
