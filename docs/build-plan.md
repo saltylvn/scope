@@ -99,6 +99,7 @@ docs/                     design, this plan, mentorship, runbooks, STATUS.md
 | 3.7 | API function behind a function URL and CloudFront; verifies token and role; issues pre-signed mart links | Unauthenticated call returns 401; member cannot reach owner routes |
 | 3.8 | `DataSource` client implementation; Settings screen with system health | Signed-in user sees the same dashboards from the deployed lake |
 | 3.9 | Reserved concurrency, 14-day log retention, error alarms on every function | CDK assertions test these on all functions |
+| 3.10 | Connector registry (design 7.1, plug-in point 1): each connector declares `kind` and capabilities; the client configuration selects connectors; sync reads the registry | Adding a connector is one registry entry; an unknown or disabled connector in config fails validation |
 
 **Demo outcome:** a private "client-style" deployment beside the public demo. **Learning:** track 3.
 
@@ -123,7 +124,7 @@ docs/                     design, this plan, mentorship, runbooks, STATUS.md
 | 5.1 | Model access through Strands with `small` and `main` tiers from configuration; owner enables model access in Bedrock; IAM allows only the approved low-cost model ARNs (design 9.5 layer 1); recorded-reply test double and optional local Ollama provider (layer 6) | A smoke test calls each tier; a test proves a non-approved model ID is denied; the rest of the suite makes no Bedrock calls |
 | 5.2 | Token budget: counter in DynamoDB with worst-case reservation before every call, `max_tokens` and step limits, alert at 80%, rule-based fallback at 100%; Bedrock-only AWS Budget with a deny action (layers 2, 3, 5) | Tests cover under, near, and over budget, and a call that would cross it is never made |
 | 5.3 | Agent definition schema and the shared runner; run history in DynamoDB | A definition file alone is enough to add an agent |
-| 5.4 | Tools: `get_metric`, `list_records`, `propose_action`; no tool can write outside the approval path | A test proves `execute_write` rejects unapproved actions |
+| 5.4 | Tool registry (design 7.1, plug-in point 2) with `get_metric`, `list_records`, `propose_action`; no tool can write outside the approval path | A test proves `execute_write` rejects unapproved actions |
 | 5.5 | Approval queue: proposed action model, API routes, Approvals screen, audit log | Approve, reject, and edit all recorded with who and when |
 | 5.6 | Pipeline hygiene agent | Planted stale deals produce proposed follow-ups |
 | 5.7 | Briefing agent writes the weekly review narrative from the Phase 4 comparisons | Every claim in the narrative maps to a metric value |
@@ -131,6 +132,7 @@ docs/                     design, this plan, mentorship, runbooks, STATUS.md
 | 5.9 | Agents screen: catalogue, on/off, settings, autonomy, run history | Turning an agent off stops its next run |
 | 5.10 | Hours-saved tracker with editable assumptions | Totals equal the sum of recorded actions |
 | 5.11 | Demo: scheduled job pre-generates agent output for the three companies at fixed cost, in batch mode where available (layer 4) | Demo shows agent output with no live model calls; yearly estimate recorded in STATUS |
+| 5.12 | MCP client (design 7.1, plug-in point 3): allowlisted outside MCP servers per client; their tools join the tool registry read-only; write tools become proposed actions; output passed as quoted data | A test MCP server's write tool produces a proposed action, never a write; a server not on the allowlist is refused; an injected instruction in tool output changes nothing |
 
 **Demo outcome:** agents visibly doing work, with approvals. **Learning:** track 5.
 
@@ -181,6 +183,7 @@ docs/                     design, this plan, mentorship, runbooks, STATUS.md
 | 9.3 | Connection setup in Settings and the Parameter Store setup script | Key never appears in logs or the repository |
 | 9.4 | Pipedrive connector, read path then writes | Same contract tests as HubSpot pass |
 | 9.5 | `docs/adding-a-connector.md` | A new connector can be started from the guide |
+| 9.6 | MCP-backed connector (design 7.1, plug-in point 4): reads a client system through its MCP server | Passes the same contract suite as the fixture, HubSpot, and Pipedrive connectors |
 
 This phase can be pulled forward to follow Phase 3 if a real client appears early.
 

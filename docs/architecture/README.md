@@ -59,6 +59,9 @@ The full diagram is in [design §5](../superpowers/specs/2026-12-02-scope-design
 | `ChatAdapter` | Microsoft Teams or Google Chat alongside Slack |
 | Model tiers in configuration | Switching model or provider without code changes |
 | `DataSource` in the web app | The same screens over demo files or a live deployment |
+| Connector registry (`kind` + capabilities) | A client's accounting or ticketing system joins without touching sync ([design §7.1](../superpowers/specs/2026-12-02-scope-design.md#71-extensibility-plug-in-points)) |
+| Tool registry for agents | New agent tools, including an outside MCP server's tools, without changing the runner |
+| MCP client and MCP-backed connector | Plugging in a client's existing MCP servers, still behind the approval queue |
 
 ## 6. Decisions
 

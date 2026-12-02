@@ -66,6 +66,19 @@ The full process, with a worked example of a constraint that arrived mid-build, 
 
 **What was settled before any code was written:** who Scope is for and what it must never do; four alternatives for deployment, compute, agent runtime, and analytics, each with a recorded choice; a data model; every AWS service checked against its always-free allowance; ten risks with a position on each; and a learning track so I can explain every service in the diagram.
 
+## Building a strong foundation
+
+Scope is meant to be offered to companies with different systems, so it is not one size fits all. The foundation has four planned plug-in points ([design §7.1](docs/superpowers/specs/2026-12-02-scope-design.md#71-extensibility-plug-in-points)):
+
+| Plug-in point | What it allows | Phase |
+|---|---|---|
+| Connector registry | Each connector declares its kind (CRM, accounting, ticketing…) and capabilities; each client picks theirs in config | 3 |
+| Tool registry for agents | New agent tools without changing the agent runner | 5 |
+| Scope as an MCP client | A client's existing MCP servers plug in, allowlisted and read-only by default | 5 |
+| MCP-backed connector | A client system read through its MCP server, held to the same contract tests | 9 |
+
+Built so far: the `CrmConnector` interface and the contract suite every connector must pass. Whatever plugs in, three things stay fixed: no write without a person's approval, no new paid services, and outside servers are untrusted.
+
 ## Design principles
 
 1. No agent changes anything without a person approving it.

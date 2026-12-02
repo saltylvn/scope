@@ -261,6 +261,23 @@ class CrmConnector:
 | **Replay refused:** each approved action executes once | A retried queue message or double click cannot write twice to a client's CRM |
 | Approvals must name a person and a past, timezone-aware time | Every write in the audit log has a who and a when |
 
+### 7.1 Extensibility: plug-in points
+
+Scope is not one size fits all. Clients run different CRMs, accounting tools, ticketing systems, and AI tools. Four plug-in points let a deployment fit the client's systems without forking the code:
+
+| # | Plug-in point | What plugs in | Where it is built |
+|---|---|---|---|
+| 1 | **Connector registry** | Each connector declares a `kind` (crm, accounting, ticketing, …) and its capabilities (read objects, write action types). The client configuration picks which connectors run. | Phase 3 (task 3.10) |
+| 2 | **Tool registry for agents** | Agent definitions name tools; the registry resolves them. A new tool is a new entry, not a change to the runner. | Phase 5 (task 5.4) |
+| 3 | **Scope as an MCP client** | An allowlisted outside MCP server's tools become agent tools. Read-only by default; any write tool is wrapped so it produces a proposed action, never a write. Text from the server is data, never instructions. Strands' MCP client support **(verify)**. | Phase 5 (task 5.12), used by the Analyst in Phase 6 |
+| 4 | **MCP-backed connector** | A connector that reads a client system through its MCP server instead of a direct API. It must pass the same contract suite as every other connector. | Phase 9 (task 9.6) |
+
+**Fixed whatever plugs in:**
+
+- No write to a client system without a named person's approval (section 9.3).
+- No new AWS service because a plug-in wants one (section 3.1); a plug-in that needs one is out of scope until the owner approves it.
+- Outside MCP servers are untrusted: allowlisted per client, called with the least access they offer, and their output is never treated as instructions (risk R11).
+
 ## 8. Insights
 
 All four are explainable arithmetic over the common model. Each produces an *insight card*: a headline, the number, the trend, the records behind it, and a suggested next step.
@@ -501,6 +518,7 @@ Structured JSON logs through Powertools for AWS Lambda; a correlation id carried
 | R8 | Lambda limits: 15 minutes, no streamed agent replies. | Agent work is queued and replies are posted when done; large backfills use the VM runbook. |
 | R9 | CRM data contains personal information. | Section 17. A client data-processing note is part of onboarding. |
 | R10 | Scope is large for one builder. | The plan is phased so every phase ends in something demoable; the demo ships before the first live CRM connection. |
+| R11 | **Outside MCP servers and plug-ins are untrusted.** A tool's output can carry instructions (prompt injection), and a write tool could bypass approvals. | Per-client allowlist; read-only by default; write tools wrapped into proposed actions; tool output passed to models as quoted data; contract and approval tests apply to every plug-in (section 7.1). |
 
 ## 21. Things to keep in mind throughout the build
 
@@ -542,6 +560,8 @@ Structured JSON logs through Powertools for AWS Lambda; a correlation id carried
 **2026-12-02, owner:** Scope must be self-sustaining on price and never need paid scaling. The owner's AWS credits (about $100) may be used; out-of-pocket cash is capped at $25 per year. A Paid-plan account with budget alerts is accepted (alerts do not stop spending). Changed: section 18 guardrail 1, section 9.5 token budget and six-layer model spend plan, build plan task 0.2, AGENTS.md rule 1. Later the same day the owner set two stages: use the credits in the first year, then free-cost tools only (section 18, "Two cost stages").
 
 **2026-12-02, builder (task 1.3):** connector contract suite, keyset cursors, fingerprinted approvals with replay protection. See section 7.
+
+**2026-12-02, owner:** Scope must be able to plug in MCP servers, other connectors, CRMs, and tools per client, so it can be offered to companies with different systems. Not one size fits all. Added section 7.1 (four plug-in points), risk R11, and build plan tasks 3.10, 5.12, and 9.6.
 
 **Builder's calls, open to change:** Pipedrive as second CRM · Strands Agents as the agent framework · DuckDB in both Lambda and the browser · Python for Lambda code, TypeScript for React and CDK · CloudFront with function URLs instead of API Gateway · Cognito for sign-in · Parameter Store for secrets · `us-west-2` · one Slack app with personas · read-only MCP in version 1 · the home-services demo company running on Pipedrive-shaped data · rule-based forecasting and health scores · Paid-plan AWS accounts with budgets.
 
