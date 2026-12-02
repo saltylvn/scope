@@ -39,12 +39,13 @@
 ## Decisions this session
 
 - 2026-12-02, owner: **self-sustaining on price.** AWS credits (about $100) may be used; out-of-pocket cash capped at **$25 per year**; steady state runs on always-free allowances and never needs paid scaling. Paid plan with budget alerts is fine. Two stages: use the credits on purpose in the first year; after they expire, free-cost tools only. Recorded in design sections 18 and 23, build plan 0.2, and AGENTS.md rule 1.
-- Pending owner approval: the six-layer AI cost plan (cheap models enforced by IAM, DynamoDB spend counter, per-call limits, pre-generated demo, Budget action that denies Bedrock, no AWS calls in development).
+- 2026-12-02, owner approved the six-layer AI cost plan (design 9.5); build plan 5.1, 5.2, 5.11 updated.
 
 ## Verified facts log
 
 See design section 24. Add new verifications here with the date.
 
+- 2026-12-02: Amazon Nova prices (US East) recorded in design 9.5; `us-west-2` still to verify.
 - 2026-12-02: AWS Free Tier FAQs and CloudFront flat-rate docs checked; findings in design 3.1. Free-plan accounts are suspended at 6 months and cannot use CloudFront flat-rate plans; Paid plan keeps always-free allowances indefinitely and offers a monthly spend limit (minimum $20) that pauses resources.
 - 2026-12-02: tool versions checked on the registries: aws-cdk-lib 2.278.0, aws-cdk CLI 2.1149.0, TypeScript 6.0.3 (TS 7 exists but typescript-eslint supports <6.1), vitest 5.1.2, eslint 9.39, typescript-eslint 8.74, pytest 9.2, ruff 0.17, uv 0.11, pnpm 10.28, Node 22.
 

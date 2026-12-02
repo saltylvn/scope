@@ -118,8 +118,8 @@ docs/                     design, this plan, mentorship, runbooks, STATUS.md
 
 | # | Task | Acceptance check |
 |---|---|---|
-| 5.1 | Model access through Strands with `small` and `main` tiers from configuration; owner enables model access in Bedrock | A smoke test calls each tier |
-| 5.2 | Token budget: counter in DynamoDB, check before every call, alert at 80%, rule-based fallback at 100% | Tests cover under, near, and over budget |
+| 5.1 | Model access through Strands with `small` and `main` tiers from configuration; owner enables model access in Bedrock; IAM allows only the approved low-cost model ARNs (design 9.5 layer 1); recorded-reply test double and optional local Ollama provider (layer 6) | A smoke test calls each tier; a test proves a non-approved model ID is denied; the rest of the suite makes no Bedrock calls |
+| 5.2 | Token budget: counter in DynamoDB with worst-case reservation before every call, `max_tokens` and step limits, alert at 80%, rule-based fallback at 100%; Bedrock-only AWS Budget with a deny action (layers 2, 3, 5) | Tests cover under, near, and over budget, and a call that would cross it is never made |
 | 5.3 | Agent definition schema and the shared runner; run history in DynamoDB | A definition file alone is enough to add an agent |
 | 5.4 | Tools: `get_metric`, `list_records`, `propose_action`; no tool can write outside the approval path | A test proves `execute_write` rejects unapproved actions |
 | 5.5 | Approval queue: proposed action model, API routes, Approvals screen, audit log | Approve, reject, and edit all recorded with who and when |
@@ -128,7 +128,7 @@ docs/                     design, this plan, mentorship, runbooks, STATUS.md
 | 5.8 | Lead watch and client watch agents | Alerts raised for planted cases |
 | 5.9 | Agents screen: catalogue, on/off, settings, autonomy, run history | Turning an agent off stops its next run |
 | 5.10 | Hours-saved tracker with editable assumptions | Totals equal the sum of recorded actions |
-| 5.11 | Demo: scheduled job pre-generates agent output for the three companies at fixed cost | Demo shows agent output with no live model calls |
+| 5.11 | Demo: scheduled job pre-generates agent output for the three companies at fixed cost, in batch mode where available (layer 4) | Demo shows agent output with no live model calls; yearly estimate recorded in STATUS |
 
 **Demo outcome:** agents visibly doing work, with approvals. **Learning:** track 5.
 

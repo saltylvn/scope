@@ -306,6 +306,17 @@ The model writes SQL against a short list of approved views only. The SQL is par
 - Each deployment has a monthly token budget. In the owner's account it must fit inside the $25-per-year cap (section 18) together with everything else; start at $1 per month and raise only with the owner's approval. A counter in DynamoDB is checked before every model call. At 80% the owner is alerted; at 100% agents fall back to rule-based output without narrative until the month resets or the budget is raised.
 - Strands is model-agnostic, so a deployment can point at another provider through configuration.
 
+**Six layers that keep model spend inside the owner's budget (owner approved, 2026-12-02):**
+
+1. **Cheap models only, enforced by IAM.** Agent roles may call `bedrock:InvokeModel` only on an explicit list of low-cost model ARNs (today: Nova Micro, Nova Lite, Nova 2 Lite). A configuration mistake cannot reach an expensive model.
+2. **Spend counter with reservation.** Before each call the runner reserves the call's worst-case cost (input tokens plus `max_tokens` at list price) against the monthly counter in DynamoDB, then settles to actual usage. A call that would cross the budget is not made; the agent falls back to rule-based output.
+3. **Hard limits per call and run.** `max_tokens` on every call, a maximum number of tool-loop steps per agent run, and reserved concurrency on agent functions.
+4. **Pre-generated demo.** Demo agent output is generated on a schedule, in batch mode where available, and served as static files. Live demo ask-your-data has a global daily cap; after it, visitors see worked examples.
+5. **AWS-level stop.** An AWS Budget filtered to Bedrock with a budget action that attaches a deny-`bedrock:InvokeModel` policy to the agent roles when exceeded. Budget-action pricing **(verify)**.
+6. **No AWS spend in development.** Unit and integration tests use recorded model replies. Local development may use a free local model through Strands' Ollama provider. Only the 5.1 smoke test calls Bedrock.
+
+**Prices checked 2026-12-02** (aws.amazon.com/nova/pricing, US East, standard on-demand, per 1M tokens input / output): Nova Micro $0.035 / $0.14 · Nova Lite $0.06 / $0.24 · Nova 2 Lite $0.33 / $2.75 (geo cross-Region) · batch about half. `us-west-2` availability and prices **(verify)**. Estimated demo use for three companies: about $11 per year (weekly reviews ~$1, nightly hygiene ~$6, capped live questions ≤ $4).
+
 ## 10. Slack
 
 **One app, several personas.** A single Slack app posts under different display names and icons per agent. This stays inside the Free plan's 10-app limit.
@@ -518,7 +529,7 @@ Structured JSON logs through Powertools for AWS Lambda; a correlation id carried
 
 **Decided by the owner:** per-client deployment in the client's AWS account · serverless on always-free services with Lambda · Slack integration with bots instead of built-in chat · React and DuckDB · an MCP server · HubSpot first · all four insights · pipeline hygiene, ask-your-data, approval queue · readiness check, agent library, hours-saved tracker · public demo with marketing agency, IT managed services, and home services companies · public repository, kept current as a showcase.
 
-**2026-12-02, owner:** Scope must be self-sustaining on price and never need paid scaling. The owner's AWS credits (about $100) may be used; out-of-pocket cash is capped at $25 per year. A Paid-plan account with budget alerts is accepted (alerts do not stop spending). Changed: section 18 guardrail 1, section 9.5 token budget, build plan task 0.2, AGENTS.md rule 1. Later the same day the owner set two stages: use the credits in the first year, then free-cost tools only (section 18, "Two cost stages").
+**2026-12-02, owner:** Scope must be self-sustaining on price and never need paid scaling. The owner's AWS credits (about $100) may be used; out-of-pocket cash is capped at $25 per year. A Paid-plan account with budget alerts is accepted (alerts do not stop spending). Changed: section 18 guardrail 1, section 9.5 token budget and six-layer model spend plan, build plan task 0.2, AGENTS.md rule 1. Later the same day the owner set two stages: use the credits in the first year, then free-cost tools only (section 18, "Two cost stages").
 
 **Builder's calls, open to change:** Pipedrive as second CRM · Strands Agents as the agent framework · DuckDB in both Lambda and the browser · Python for Lambda code, TypeScript for React and CDK · CloudFront with function URLs instead of API Gateway · Cognito for sign-in · Parameter Store for secrets · `us-west-2` · one Slack app with personas · read-only MCP in version 1 · the home-services demo company running on Pipedrive-shaped data · rule-based forecasting and health scores · Paid-plan AWS accounts with budgets.
 
