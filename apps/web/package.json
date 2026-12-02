@@ -3,11 +3,37 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "demo-data": "node scripts/copy-demo.mjs",
+    "dev": "node scripts/copy-demo.mjs && vite",
+    "build": "node scripts/copy-demo.mjs && tsc -p tsconfig.json && vite build",
+    "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "e2e": "playwright test"
   },
   "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "@tailwindcss/vite": "4.3.5",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "16.3.3",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "jsdom": "31.0.1",
+    "tailwindcss": "4.3.5",
     "typescript": "~6.0.3",
+    "vite": "8.4.1",
     "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@duckdb/duckdb-wasm": "1.33.1-dev57.0",
+    "@fontsource-variable/inter": "5.3.0",
+    "@fontsource-variable/manrope": "5.3.0",
+    "@fontsource/source-code-pro": "5.3.1",
+    "@tanstack/react-query": "5.108.4",
+    "apache-arrow": "17.0.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-router": "8.5.3"
   }
 }

@@ -1,0 +1,98 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
+import { expect, test } from "@playwright/test";
+
+const DEMO = resolve(import.meta.dirname, "../public/demo");
+const json = (p: string) => JSON.parse(readFileSync(resolve(DEMO, p), "utf8"));
+const companies: { org_id: string; company_name: string }[] = json("companies.json");
+const first = companies[0]!;
+
+test.beforeEach(({ page }) => {
+  page.on("pageerror", (e) => {
+    throw e;
+  });
+});
+
+test("loads the overview with snapshot numbers and the demo banner", async ({ page }) => {
+  await page.goto("/");
+  await expect(page).toHaveURL(new RegExp(`/${first.org_id}/overview$`));
+  await expect(page.getByRole("note")).toContainText("demo on generated data");
+  await expect(page.locator('[data-metric="won_revenue_qtd"]')).toHaveText(/^\$/);
+  await expect(page.getByText("Pace against this quarter's goal")).toBeVisible();
+});
+
+const LIGHT = "rgb(243, 240, 232)"; // #F3F0E8
+const DARK = "rgb(26, 18, 14)"; // #1A120E
+const background = (page: import("@playwright/test").Page) =>
+  page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+
+for (const scheme of ["light", "dark"] as const) {
+  test(`follows the device's ${scheme} setting`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.goto(`/${first.org_id}/overview`);
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "system");
+    expect(await background(page)).toBe(scheme === "light" ? LIGHT : DARK);
+  });
+}
+
+test("a pinned theme overrides the device and survives a reload", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto(`/${first.org_id}/overview`);
+  const toggle = page.getByRole("button", { name: "Change theme" });
+  test.skip(!(await toggle.isVisible()), "the switch is in the top bar on wider screens");
+  await toggle.click(); // System → Light
+  await toggle.click(); // Light → Dark
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  expect(await background(page)).toBe(DARK);
+  await page.reload();
+  expect(await background(page)).toBe(DARK);
+});
+
+test("DuckDB in the browser computes the same counts as the snapshot", async ({ page }) => {
+  const snapshot = json(`${first.org_id}/snapshot.json`);
+  await page.goto(`/${first.org_id}/pipeline`);
+  const deals = page.getByRole("table", { name: "Open deals" });
+  await expect(deals.locator("tbody tr").first()).toBeVisible({ timeout: 45_000 });
+
+  for (const id of ["stale_deals", "past_due_deals"]) {
+    await page.locator(`[data-metric="${id}"]`).click();
+    const panel = page.getByRole("region", { name: "Records" });
+    await expect(panel.getByTestId("range")).toHaveText(new RegExp(`of ${snapshot.metrics[id]}$`));
+    await panel.getByRole("button", { name: "Close records" }).click();
+  }
+});
+
+test("every screen renders for every company without errors", async ({ page }) => {
+  for (const c of companies) {
+    for (const screen of ["overview", "pipeline", "leads", "clients"]) {
+      await page.goto(`/${c.org_id}/${screen}`);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      await expect(page.getByRole("navigation", { name: "Breadcrumbs" })).toContainText(c.company_name);
+    }
+  }
+  await page.goto("/architecture");
+  await expect(page.getByRole("heading", { name: "How this demo works" })).toBeVisible();
+});
+
+test("the page fits the screen: no sideways scrolling", async ({ page }) => {
+  await page.goto(`/${first.org_id}/overview`);
+  await expect(page.locator('[data-metric="won_revenue_qtd"]')).toBeVisible();
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+});
+
+test("navigation works on phones and desktops", async ({ page, isMobile }) => {
+  await page.goto(`/${first.org_id}/overview`);
+  const nav = page.getByRole("navigation", { name: isMobile ? "Screens" : "Main" });
+  await nav.getByRole("link", { name: "Clients" }).click();
+  await expect(page).toHaveURL(/\/clients$/);
+  await expect(page.getByRole("table", { name: "Client health" })).toBeVisible({ timeout: 45_000 });
+});
+
+test("form fields are at least 16px on phones, so iOS does not zoom", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "phones only");
+  await page.goto(`/${first.org_id}/overview`);
+  const size = await page.locator("select").first().evaluate((el) => getComputedStyle(el).fontSize);
+  expect(parseFloat(size)).toBeGreaterThanOrEqual(16);
+});

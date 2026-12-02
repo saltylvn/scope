@@ -2,7 +2,7 @@
 # environment so `cdk synth` cannot reach an account, and nothing here deploys.
 NO_AWS := env -u AWS_ACCESS_KEY_ID -u AWS_SECRET_ACCESS_KEY -u AWS_SESSION_TOKEN -u AWS_PROFILE CDK_DISABLE_CLI_TELEMETRY=true
 
-.PHONY: install check lint test synth check-services seed demo-data
+.PHONY: install check lint test synth check-services seed demo-data web e2e
 
 install:
 	uv sync
@@ -16,7 +16,8 @@ lint:
 	pnpm lint
 	pnpm typecheck
 
-test:
+# The web tests read dist/demo (the browser's SQL is checked against the Python snapshot).
+test: demo-data
 	uv run pytest
 	$(NO_AWS) pnpm test
 
@@ -35,3 +36,11 @@ seed:
 PY_PATH := services/common:services/connectors:services/pipeline:data/seed
 demo-data:
 	PYTHONPATH=$(PY_PATH) uv run python -m scope_pipeline.demo --seed $(SEED) --out dist/demo
+
+# Build the public demo site into apps/web/dist (task 2.1-2.4).
+web: demo-data
+	cd apps/web && pnpm build
+
+# The demo in real browsers. Locally: E2E_BROWSERS=chromium make e2e (only Chromium may be installed).
+e2e: web
+	cd apps/web && pnpm e2e

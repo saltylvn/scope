@@ -9,3 +9,6 @@ cdk.context.json
 *.tsbuildinfo
 .env
 .env.*
+apps/web/public/demo/
+apps/web/test-results/
+apps/web/playwright-report/

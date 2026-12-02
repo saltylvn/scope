@@ -1,0 +1,101 @@
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { createMemoryRouter, RouterProvider } from "react-router";
+import { afterEach, describe, expect, it } from "vitest";
+
+import { Providers, routes } from "./App";
+import type { DataSource, MetricDef, Row } from "./data/types";
+
+const METRICS: MetricDef[] = [
+  { id: "won_revenue_qtd", label: "Won this quarter", description: "Won since the quarter began.", unit: "usd", grain: "quarter", sql: "SELECT 1 AS value", records: "RECORDS won" },
+  { id: "stale_deals", label: "Stale deals", description: "No change in 30 days.", unit: "count", grain: "snapshot", sql: "SELECT 2 AS value", records: "RECORDS stale" },
+  { id: "pace", label: "Pace", description: "Won plus forecast over goal.", unit: "percent", grain: "quarter", sql: "SELECT 0.85 AS value", records: null },
+];
+
+/** A data source with fixed answers; `queries` records every SQL string the screens ran. */
+function fakeSource(): DataSource & { queries: string[] } {
+  const queries: string[] = [];
+  const rows: Record<string, Row[]> = {
+    "RECORDS stale": [
+      { id: "d1", company_name: "Bayview Vineyards", amount: 12000 },
+      { id: "d2", company_name: "Quarry Outfitters", amount: 8000 },
+    ],
+  };
+  return {
+    kind: "demo",
+    queries,
+    companies: async () => [
+      { org_id: "acme", company_name: "Acme Co", source_system: "hubspot" },
+      { org_id: "birch", company_name: "Birch Ltd", source_system: "pipedrive" },
+    ],
+    metrics: async () => METRICS,
+    snapshot: async (org) => ({
+      as_of: "2026-12-02",
+      marts: [],
+      metrics: org === "acme" ? { won_revenue_qtd: 260900, stale_deals: 2, pace: 0.8479 } : { won_revenue_qtd: 5000, stale_deals: 0, pace: 1.2 },
+    }),
+    query: async (_org, sql) => {
+      queries.push(sql);
+      return rows[sql] ?? [];
+    },
+  };
+}
+
+function renderAt(path: string, source = fakeSource()) {
+  const router = createMemoryRouter(routes, { initialEntries: [path] });
+  render(
+    <Providers source={source}>
+      <RouterProvider router={router} />
+    </Providers>,
+  );
+  return { router, source };
+}
+
+afterEach(cleanup);
+
+describe("app", () => {
+  it("opens the first company's overview", async () => {
+    const { router } = renderAt("/");
+    await waitFor(() => expect(router.state.location.pathname).toBe("/acme/overview"));
+    expect(await screen.findByText("$260.9K", { selector: "[data-metric]" })).toBeTruthy();
+    expect(screen.getByRole("note").textContent).toMatch(/demo on generated data/);
+    expect(screen.getAllByText(/Behind pace/).length).toBeGreaterThan(0);
+  });
+
+  it("headline numbers come from the snapshot without running SQL", async () => {
+    const { source } = renderAt("/acme/overview");
+    await screen.findByText("$260.9K", { selector: "[data-metric]" });
+    expect(source.queries).toEqual([]);
+  });
+
+  it("a number opens the records behind it", async () => {
+    renderAt("/acme/pipeline");
+    fireEvent.click(await screen.findByText("2", { selector: "[data-metric='stale_deals']" }));
+    await screen.findByRole("table", { name: "Stale deals records" });
+    const panel = within(screen.getByRole("region", { name: "Records" }));
+    expect(panel.getByText("Bayview Vineyards")).toBeTruthy();
+    expect(panel.getByTestId("range").textContent).toBe("1–2 of 2");
+    expect(screen.queryByText("d1")).toBeNull(); // internal ids are hidden
+  });
+
+  it("Info shows the definition and the SQL", async () => {
+    renderAt("/acme/overview");
+    fireEvent.click(await screen.findByRole("button", { name: "About Won this quarter" }));
+    const help = await screen.findByRole("complementary", { name: "Help" });
+    expect(help.textContent).toContain("Won since the quarter began.");
+    expect(help.textContent).toContain("SELECT 1 AS value");
+  });
+
+  it("the company switcher keeps the current screen", async () => {
+    const { router } = renderAt("/acme/leads");
+    const select = (await screen.findAllByRole("combobox"))[0]!;
+    await screen.findByRole("option", { name: /Birch Ltd/ });
+    fireEvent.change(select, { target: { value: "birch" } });
+    await waitFor(() => expect(router.state.location.pathname).toBe("/birch/leads"));
+  });
+
+  it("the architecture page renders", async () => {
+    renderAt("/architecture");
+    expect(await screen.findByRole("heading", { name: "How this demo works" })).toBeTruthy();
+    expect(screen.getByRole("table", { name: "Free-tier budget" })).toBeTruthy();
+  });
+});

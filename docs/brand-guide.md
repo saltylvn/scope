@@ -7,7 +7,7 @@ The owner set this guide on 2026-12-02: Atlas's styling as the base, three stack
 Scope follows the design language of the owner's [Atlas](https://github.com/saltylvn/atlas) build (`app/globals.css`):
 
 - **Hairline borders instead of shadows.** Corner radius 12 px (Atlas), not the 2–4 px of AWS pages.
-- **Dark is the signature theme.** Light follows the system setting, and the page can be pinned to either.
+- **Scope follows the device's light or dark setting** (owner, 2026-12-02). Light and dark are both first-class and both tested; the owner mostly uses light. The theme switch cycles System → Light → Dark and remembers a pinned choice. Atlas's dark-first default does not carry over to Scope. The top bar stays dark in both themes, like the AWS console.
 - **One brand accent** for focus, links, and primary buttons. Status is shown with quiet tinted badges, not loud fills.
 - **Colours carry meaning.** Code uses the meaning names (section 3), never raw hues, so a meaning can change in one place.
 - **Pastel accents are for fills, outlines, and badges.** Text in a pastel or bright accent uses a deeper "ink" shade of the same hue.
@@ -30,6 +30,18 @@ The owner wants Scope to feel familiar to anyone who uses AWS, while the skin st
 
 **Where the line sits.** Scope must never look like an AWS product or page. It uses no AWS, Amazon, or Amplify logos, no Amazon Ember font, and no copied AWS artwork, and it does not say "AWS" in its name or headings. "Built on AWS" appears only in the architecture page and README, as a plain statement. This keeps the familiarity honest and avoids implying AWS made or endorses Scope.
 
+## 1b. Influence: nitro-ui.com (owner, 2026-12-02)
+
+The owner asked for styling and app design from [nitro-ui.com](https://nitro-ui.com) as an influence. Taken:
+
+- **Warm paper and brown ink.** Light canvas `#F3F0E8` and text `#3B2720` instead of white and black; dark canvas `#1A120E`. Every pairing still passes AA (section 5).
+- **Small uppercase mono labels** with wide letter-spacing for section names, nav groups, and legends (`.label`).
+- **A labelled hairline divider** with orange tick marks at both ends to open a section (`SectionRule`).
+- **Diagonal hatching** for the uncertain part of a chart, such as the forecast in the pace bar. It also helps colour-blind readers and print.
+- **7 px corners on controls** (inputs, buttons); cards keep Atlas's 12 px.
+
+Not taken: its serif display face and IBM Plex Mono (the owner kept Atlas's fonts: Inter, Manrope, Source Code Pro), its orange `#FF5A0B` (the brand stays Amazon orange), its illustrations and logo.
+
 ## 2. The three accents
 
 Each accent stands for one part of the stack.
@@ -43,6 +55,8 @@ Each accent stands for one part of the stack.
 The hex values were checked against those sources on 2026-12-02.
 
 ### Contrast (WCAG AA: 4.5:1 for text)
+
+The ratios below were measured on the first neutrals. The current neutrals (section 5) are checked by a test on every build, so the stylesheet, not this table, is the record.
 
 All three accents are bright. On a light background none of them is dark enough for text, so each has a deeper ink shade. All ratios were measured.
 
@@ -62,7 +76,7 @@ Every colour that is not one of the three accents comes from the pixel-glyph ill
 
 | Colour | Hex | Scope uses it for | Text on light uses |
 |---|---|---|---|
-| Near-black | `#13100B` | Dark canvas (also the page background) | |
+| Near-black | `#13100B` | The illustration's background; Scope's dark canvas is the warmer `#1A120E` (section 1b) | |
 | Pink | `#FF77A9` | Needs you: approvals waiting | `#B0306A` |
 | Blue | `#5C95EE` | Information, and the first data series in charts | `#2F62C0` |
 | Lilac | `#D27FE3` | AI and agents | `#8E3BA6` |
@@ -74,7 +88,7 @@ Every colour that is not one of the three accents comes from the pixel-glyph ill
 
 **Note on orange.** The current AWS logo on that page uses `#FF6200`. The owner chose "Amazon orange" for the brand, and this guide uses the classic `#FF9900`. If the owner prefers the current AWS orange, change `--brand-solid` and the dark `--brand` to `#FF6200` (6.3:1 on the dark canvas; text on it stays dark ink).
 
-**Warm neutrals.** The page's other neutrals set the light theme: canvas `#F9F8F6` (its light buttons), text `#2F2C25` (its text on light). Surfaces in between (`#1C1914`, `#26221B` dark; `#FFFFFF`, `#F1EFEA` light) and the secondary text greys (`#5F5A4F`, `#7A7466`, `#C9C4B8`, `#9A9486`) are steps of the same warm tones.
+**Warm neutrals.** First taken from the Amplify page, then warmed further by the nitro-ui.com influence (section 1b): the neutrals in section 5 are warm paper and brown ink rather than grey and black.
 
 **Kept from Atlas:** green for good and red for bad. The illustration has neither, and these two meanings need the colours people expect.
 
@@ -97,75 +111,22 @@ Chart series take colours in this order: Amplify blue, lilac, pink, React blue, 
 
 ## 5. Design tokens
 
-The Phase 2 app copies these values into its stylesheet, and a test checks every text pairing against 4.5:1. Contrast ratios below were measured on the canvas, surface, and second surface.
+The single source of the values is [`apps/web/src/styles.css`](../apps/web/src/styles.css). `apps/web/src/lib/contrast.test.ts` reads that file and fails the build if any text colour falls below 4.5:1 on the canvas, surface, or second surface, in either theme, or if text on the orange fill does. So this guide names the tokens and their jobs; the stylesheet holds the numbers.
 
-```css
-:root {
-  /* brand: Amazon orange */
-  --brand: #a35400;              /* text, links, icons, focus on light: 5.2 / 5.5 / 4.8 */
-  --brand-solid: #ff9900;        /* button fill */
-  --brand-solid-hover: #e68a00;
-  --on-brand: #2f2c25;           /* text on the fill */
-  --brand-soft: color-mix(in oklab, #ff9900 12%, transparent);
-  --brand-border: color-mix(in oklab, #ff9900 45%, transparent);
-
-  /* backend: DuckDB Lemon Yellow */
-  --c-backend: #fff100;
-  --c-backend-ink: #6b6400;      /* 5.7 / 6.1 / 5.3 */
-  --c-backend-soft: color-mix(in oklab, #fff100 18%, transparent);
-
-  /* frontend: React blue */
-  --c-frontend: #149eca;
-  --c-frontend-ink: #07739a;     /* 5.0 / 5.4 / 4.7 */
-  --c-frontend-soft: color-mix(in oklab, #149eca 12%, transparent);
-
-  /* neutrals: AWS Amplify, warm */
-  --canvas: #f9f8f6; --surface: #ffffff; --surface-2: #f1efea;
-  --line: #e4e1da; --line-strong: #cfcac0;
-  --ink: #2f2c25;                /* 13.1 */
-  --ink-2: #5f5a4f;              /* 6.5 */
-  --ink-3: #7a7466;              /* hints and disabled text only: 4.4 */
-
-  /* Amplify illustration palette: fill, then ink for text on light (ratios on canvas / surface-2) */
-  --c-warn: #ff77a9;    --c-warn-ink: #b0306a;     /* 5.7 / 5.3 */
-  --c-info: #5c95ee;    --c-info-ink: #2f62c0;     /* 5.5 / 5.0 */
-  --c-ai: #d27fe3;      --c-ai-ink: #8e3ba6;       /* 6.0 / 5.5 */
-  --c-caution: #ffd940; --c-caution-ink: #7a5c00;  /* 5.9 / 5.4 */
-  --c-olive: #333a00;
-
-  /* kept from Atlas */
-  --c-good: #30a46c; --c-bad: #e5484d;
-  --c-data: #8a8478;
-
-  --radius: 12px;
-  --shadow: none;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --brand: #ff9900;            /* 8.9 / 8.2 / 7.4 */
-    --brand-solid: #ff9900;
-    --brand-solid-hover: #ffad33;
-    --on-brand: #13100b;
-    --c-backend-ink: #fff100;    /* 16.1 */
-    --c-frontend: #58c4dc;
-    --c-frontend-ink: #58c4dc;   /* 9.4 */
-    --canvas: #13100b; --surface: #1c1914; --surface-2: #26221b;
-    --line: #332e25; --line-strong: #47402f;
-    --ink: #ffffff;              /* 19.0 */
-    --ink-2: #c9c4b8;            /* 10.9 */
-    --ink-3: #9a9486;            /* 6.3 */
-    /* Amplify fills are bright enough to be text on dark: ratios on canvas / surface-2 */
-    --c-warn-ink: #ff77a9;       /* 7.7 / 6.4 */
-    --c-info-ink: #5c95ee;       /* 6.3 / 5.3 */
-    --c-ai-ink: #d27fe3;         /* 7.1 / 5.9 */
-    --c-caution-ink: #ffd940;    /* 13.8 / 11.5 */
-    --c-backend-soft: #333a00;   /* olive fill behind backend badges */
-    --c-good: #3ecf8e; --c-bad: #ec5d5e;
-    --c-data: #7a7466;
-  }
-}
-```
+| Token | Light | Dark | Job |
+|---|---|---|---|
+| `--canvas` | `#F3F0E8` | `#1A120E` | Page background (warm paper / warm near-black) |
+| `--surface` | `#FBFAF6` | `#221813` | Cards and panels |
+| `--surface-2` | `#F0EDE4` | `#2D211A` | Table headers, tracks, code |
+| `--line`, `--line-strong` | `#E0D8C8`, `#CBC0AB` | `#3A2C23`, `#4E3D31` | Hairlines |
+| `--ink`, `--ink-2`, `--ink-3` | `#3B2720`, `#665247`, `#7A685E` | `#F3F0E8`, `#CFC3B5`, `#A8998A` | Text, secondary text, hints |
+| `--topbar` | `#1A120E` | `#1A120E` | The console-style top bar, dark in both themes |
+| `--brand` / `--brand-solid` | `#A35400` / `#FF9900` | `#FF9900` | Amazon orange: links and focus / fills |
+| `--c-backend(-ink)` | `#FFF100` / `#6B6400` | `#FFF100` | DuckDB yellow |
+| `--c-frontend(-ink)` | `#149ECA` / `#07739A` | `#58C4DC` | React blue |
+| `--c-warn`, `--c-info`, `--c-ai`, `--c-caution` | Amplify fills with deeper inks | Amplify fills | Meanings in section 4 |
+| `--c-good`, `--c-bad` | `#30A46C`, `#E5484D` | `#3ECF8E`, `#EC5D5E` | Kept from Atlas |
+| `--radius` | 12 px cards, 7 px controls | | Atlas cards; nitro-ui controls |
 
 ## 6. Charts
 
