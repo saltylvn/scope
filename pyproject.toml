@@ -4,8 +4,10 @@ version = "0.0.0"
 description = "Scope: an elevated view of a small business, with AI agents that do the follow-up."
 requires-python = ">=3.13,<3.14"
 dependencies = [
+    "duckdb>=2.0.1",
     "pyarrow>=26.0.1",
     "pydantic>=2.14.4",
+    "pyyaml>=6.0.4",
 ]
 
 [dependency-groups]
