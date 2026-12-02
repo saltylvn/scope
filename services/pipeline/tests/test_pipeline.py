@@ -67,6 +67,22 @@ def test_every_mart_is_under_5_mb(demo):
     assert all(p.stat().st_size < MART_LIMIT_BYTES for p in marts)
 
 
+def test_browser_marts_are_arrow_with_plain_utc_timestamps(demo):
+    """DuckDB-Wasm reads Arrow IPC without extensions, and has no ICU for time-zone arithmetic."""
+    import pyarrow as pa
+
+    for org in ORGS:
+        marts = demo / org / "marts"
+        snapshot = json.loads((demo / org / "snapshot.json").read_text())
+        assert snapshot["marts"] == sorted(p.stem for p in marts.glob("*.parquet"))
+        for name in snapshot["marts"]:
+            with pa.ipc.open_stream(marts / f"{name}.arrow") as reader:
+                schema = reader.schema
+            for field in schema:
+                if pa.types.is_timestamp(field.type):
+                    assert field.type.tz is None, f"{org}/{name}.{field.name} has a time zone"
+
+
 def test_curated_tables_cover_the_common_model(demo):
     for org in ORGS:
         names = {p.stem for p in (demo / org / "curated").glob("*.parquet")}

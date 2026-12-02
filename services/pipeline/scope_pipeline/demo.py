@@ -2,7 +2,8 @@
 
     python -m scope_pipeline.demo --seed 42 --out dist/demo
 
-Writes `dist/demo/<org>/curated/*.parquet`, `dist/demo/<org>/marts/*.parquet`, and
+Writes `dist/demo/<org>/curated/*.parquet`, `dist/demo/<org>/marts/*.{parquet,arrow}`,
+`dist/demo/<org>/snapshot.json` (every metric's value and the list of marts), and
 `dist/demo/companies.json` (the company switcher's list), and `dist/demo/metrics.json` (the
 metric catalogue with references expanded).
 """
@@ -73,7 +74,8 @@ def write_snapshot(company_out: Path, as_of: date) -> dict:
         value = catalogue.value(con, metric_id)
         values[metric_id] = None if value is None else float(value)
     con.close()
-    snapshot = {"as_of": as_of.isoformat(), "metrics": values}
+    marts = sorted(p.stem for p in (company_out / "marts").glob("*.arrow"))
+    snapshot = {"as_of": as_of.isoformat(), "marts": marts, "metrics": values}
     (company_out / "snapshot.json").write_text(json.dumps(snapshot, indent=2) + "\n")
     return snapshot
 
