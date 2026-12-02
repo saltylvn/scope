@@ -33,11 +33,12 @@
 ## Open questions for the owner
 
 1. Is the AWS account new (created after 15 July 2025) or older? It decides which free-tier programme applies.
-2. Slack risk R1: confirm with Slack before the first paying client.
+2. Credit expiry date (account creation date + 12 months). Recorded here once known; one month before it, review recurring costs for the free stage.
+3. Slack risk R1: confirm with Slack before the first paying client.
 
 ## Decisions this session
 
-- 2026-12-02, owner: **self-sustaining on price.** AWS credits (about $100) may be used; out-of-pocket cash capped at **$25 per year**; steady state runs on always-free allowances and never needs paid scaling. Paid plan with budget alerts is fine. Recorded in design sections 18 and 23, build plan 0.2, and AGENTS.md rule 1.
+- 2026-12-02, owner: **self-sustaining on price.** AWS credits (about $100) may be used; out-of-pocket cash capped at **$25 per year**; steady state runs on always-free allowances and never needs paid scaling. Paid plan with budget alerts is fine. Two stages: use the credits on purpose in the first year; after they expire, free-cost tools only. Recorded in design sections 18 and 23, build plan 0.2, and AGENTS.md rule 1.
 - Pending owner approval: the six-layer AI cost plan (cheap models enforced by IAM, DynamoDB spend counter, per-call limits, pre-generated demo, Budget action that denies Bedrock, no AWS calls in development).
 
 ## Verified facts log

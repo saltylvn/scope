@@ -447,6 +447,15 @@ Where a VM is the right tool, and how the project uses that for learning:
 
 1. AWS Budgets with email alerts. **Owner's account (demo and test deployments):** Scope must be self-sustaining: steady-state use stays inside always-free allowances. The owner's AWS credits (about $100, expiring 12 months after account creation) may be spent; out-of-pocket cash is capped at $25 per year (owner, 2026-12-02). Budgets: (a) an annual **net** cost budget of $25 (after credits) with alerts at 50%, 80%, 100% actual and 100% forecast; (b) an annual **gross** usage budget (before credits) equal to credits plus $25 for year 1, then $25, so credits are not burned by accident; (c) a monthly gross budget of $10 with alerts at $5 and $10 to catch a runaway early. Whether Free Tier credits apply to Bedrock tokens **(verify)**; if not, model tokens count as cash from day one. **Client accounts:** alerts at $1, $5, and the client's chosen ceiling. Budgets alert; they do not stop spending. The other guardrails below are what keep spend low. In the owner's account, the Paid plan's monthly spend limit (minimum $20) is also set as a hard stop that pauses resources if something runs away.
 2. The model token budget in section 9.5.
+
+**Two cost stages (owner, 2026-12-02).**
+
+| Stage | When | Spending approach |
+|---|---|---|
+| **Credits year** | From account creation until the credits expire (12 months) | Use the ~$100 of credits on purpose: building and testing, the mentorship labs (including the one-off EC2 lab and the AgentCore lab), and model-tier experiments. Cash still capped at $25. |
+| **Free stage** | After the credits expire, indefinitely | Only always-free allowances and free tools. Model tokens are the only expected cash cost and must fit inside $25 per year together with S3; if they would not, agents fall back to rule-based output. No paid labs or experiments. |
+
+The switch is planned, not discovered: STATUS records the credit expiry date, and one month before it the builder reviews every recurring cost against the free stage and lowers the model token budget to fit.
 3. Reserved concurrency on every function.
 4. Log retention set to 14 days on every log group.
 5. No NAT gateways, no VPC for Lambda, no Secrets Manager, no customer-managed keys, no provisioned concurrency.
@@ -509,7 +518,7 @@ Structured JSON logs through Powertools for AWS Lambda; a correlation id carried
 
 **Decided by the owner:** per-client deployment in the client's AWS account · serverless on always-free services with Lambda · Slack integration with bots instead of built-in chat · React and DuckDB · an MCP server · HubSpot first · all four insights · pipeline hygiene, ask-your-data, approval queue · readiness check, agent library, hours-saved tracker · public demo with marketing agency, IT managed services, and home services companies · public repository, kept current as a showcase.
 
-**2026-12-02, owner:** Scope must be self-sustaining on price and never need paid scaling. The owner's AWS credits (about $100) may be used; out-of-pocket cash is capped at $25 per year. A Paid-plan account with budget alerts is accepted (alerts do not stop spending). Changed: section 18 guardrail 1, section 9.5 token budget, build plan task 0.2, AGENTS.md rule 1.
+**2026-12-02, owner:** Scope must be self-sustaining on price and never need paid scaling. The owner's AWS credits (about $100) may be used; out-of-pocket cash is capped at $25 per year. A Paid-plan account with budget alerts is accepted (alerts do not stop spending). Changed: section 18 guardrail 1, section 9.5 token budget, build plan task 0.2, AGENTS.md rule 1. Later the same day the owner set two stages: use the credits in the first year, then free-cost tools only (section 18, "Two cost stages").
 
 **Builder's calls, open to change:** Pipedrive as second CRM · Strands Agents as the agent framework · DuckDB in both Lambda and the browser · Python for Lambda code, TypeScript for React and CDK · CloudFront with function URLs instead of API Gateway · Cognito for sign-in · Parameter Store for secrets · `us-west-2` · one Slack app with personas · read-only MCP in version 1 · the home-services demo company running on Pipedrive-shaped data · rule-based forecasting and health scores · Paid-plan AWS accounts with budgets.
 
