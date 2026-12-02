@@ -203,8 +203,8 @@ body {
   padding-bottom: env(safe-area-inset-bottom);
 }
 
-/* iOS Safari zooms the page when a field under 16px gets focus. */
-@media (max-width: 767px) {
+/* iPhone and iPad Safari zoom the page when a field under 16px gets focus: every touch screen. */
+@media (pointer: coarse) {
   input,
   select,
   textarea {

@@ -82,16 +82,18 @@ test("the page fits the screen: no sideways scrolling", async ({ page }) => {
   expect(overflow).toBeLessThanOrEqual(0);
 });
 
-test("navigation works on phones and desktops", async ({ page, isMobile }) => {
+test("navigation works on phones, tablets and desktops", async ({ page }) => {
   await page.goto(`/${first.org_id}/overview`);
-  const nav = page.getByRole("navigation", { name: isMobile ? "Screens" : "Main" });
+  // Phones get tabs under the top bar; tablets and desktops get the side menu.
+  const tabs = page.getByRole("navigation", { name: "Screens" });
+  const nav = (await tabs.isVisible()) ? tabs : page.getByRole("navigation", { name: "Main" });
   await nav.getByRole("link", { name: "Clients" }).click();
   await expect(page).toHaveURL(/\/clients$/);
   await expect(page.getByRole("table", { name: "Client health" })).toBeVisible({ timeout: 45_000 });
 });
 
-test("form fields are at least 16px on phones, so iOS does not zoom", async ({ page, isMobile }) => {
-  test.skip(!isMobile, "phones only");
+test("form fields are at least 16px on touch screens, so iPhone and iPad Safari do not zoom", async ({ page, hasTouch }) => {
+  test.skip(!hasTouch, "touch screens only");
   await page.goto(`/${first.org_id}/overview`);
   const size = await page.locator("select").first().evaluate((el) => getComputedStyle(el).fontSize);
   expect(parseFloat(size)).toBeGreaterThanOrEqual(16);
