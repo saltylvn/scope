@@ -2,13 +2,13 @@
 
 **Last updated:** 2026-12-02
 **Current phase:** 0 — Foundations (AWS steps pending on the owner) · 1 — done · 2 — Public demo (in progress, local)
-**Next task:** 0.1 / 0.2 — owner tasks (account, MFA, Identity Center, budget). Cost decision made (see below). Then 0.4 deploy/destroy and 0.6 OIDC role, which need AWS. **Builder's next task: Phase 2 review, then 3.1.** Phase 2 code is done; the live site waits on owner tasks 0.1/0.2, then `cdk deploy ScopeWeb`, the Free-plan switch, and 0.6 (runbook `docs/runbooks/web.md`).
+**Next task:** 0.1 / 0.2 — owner tasks (account, MFA, Identity Center, budget). Cost decision made (see below). Then 0.4 deploy/destroy and 0.6 OIDC role, which need AWS. **Builder's next task: 3.1.** Phase 2 code is done; the live site waits on owner tasks 0.1/0.2, then `cdk deploy ScopeWeb`, the Free-plan switch, and 0.6 (runbook `docs/runbooks/web.md`).
 
 ## Phases
 
 - [ ] 0 Foundations
 - [x] 1 Seeded data and the common model ([review](reviews/phase-1.md))
-- [ ] 2 Public demo, version 1
+- [x] 2 Public demo, version 1 — code complete, not deployed ([review](reviews/phase-2.md))
 - [ ] 3 Backend core
 - [ ] 4 Insights complete
 - [ ] 5 Agents, approvals, and hours saved
