@@ -30,7 +30,9 @@ import pyarrow.ipc
 
 from scope_common.model import TABLES, Row, to_arrow
 
-SQL_DIR = Path(__file__).resolve().parents[3] / "data" / "sql"
+from .paths import DATA_DIR
+
+SQL_DIR = DATA_DIR / "sql"
 MART_LIMIT_BYTES = 5 * 1024 * 1024
 
 

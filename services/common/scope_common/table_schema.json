@@ -1,0 +1,15 @@
+{
+  "$comment": "The operational table's keys and capacity (build plan 3.2, design 6.4). Read by the CDK stack (infra/lib/scope-stack.ts) and by the Python store (scope_common/store.py) so the two cannot drift. Capacity is fixed and provisioned: table plus index stay inside the always-free 25 RCU / 25 WCU per account and Region, leaving 10/10 for a scratch deployment.",
+  "partitionKey": "pk",
+  "sortKey": "sk",
+  "ttlAttribute": "expires_at",
+  "readCapacity": 10,
+  "writeCapacity": 10,
+  "index": {
+    "name": "gsi1",
+    "partitionKey": "gsi1pk",
+    "sortKey": "gsi1sk",
+    "readCapacity": 5,
+    "writeCapacity": 5
+  }
+}

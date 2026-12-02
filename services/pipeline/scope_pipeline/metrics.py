@@ -16,7 +16,9 @@ import duckdb
 import yaml
 from pydantic import BaseModel, ConfigDict, Field
 
-METRICS_FILE = Path(__file__).resolve().parents[3] / "data" / "metrics.yaml"
+from .paths import DATA_DIR
+
+METRICS_FILE = DATA_DIR / "metrics.yaml"
 REF = re.compile(r"\{\{\s*([a-z0-9_]+)\s*\}\}")
 
 
