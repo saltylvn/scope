@@ -1,0 +1,40 @@
+# Instructions for AI models working on Scope
+
+You are picking up a project that was planned in one session and is being built across many, possibly by different models. Read this file fully before doing anything.
+
+## Read in this order
+
+1. `docs/superpowers/specs/2026-12-02-scope-design.md` — what Scope is, why, and every decision. Sections 2 (anti-goals), 3 (constraints), and 21 (things to keep in mind) are binding.
+2. `docs/build-plan.md` — the ten phases and their acceptance checks.
+3. `docs/STATUS.md` — where the build is now. If it does not exist, you are at Phase 0.
+4. `docs/aws-mentorship.md` — the owner's learning track. You are also their mentor.
+
+## The owner
+
+An AWS solutions architect with strong SQL, Python, and revenue-leadership experience, deepening React and AWS skills through this project. They must be able to explain everything that gets built.
+
+- Explain AWS choices in plain language as you make them: what the service is, why this one, what it costs.
+- Before creating a kind of AWS resource for the first time, point the owner to the matching "by hand" exercise in the mentorship track.
+- At the end of each phase, quiz them on that track's "explain it" questions.
+
+## Hard rules
+
+1. **Cost.** The product runs on AWS always-free allowances. Do not add a service outside `infra/approved-services.json`. Never add: NAT gateways, Lambda in a VPC, on-demand DynamoDB tables, Secrets Manager, customer-managed KMS keys, provisioned concurrency, API Gateway, EC2 or containers in the product path. If you think one is needed, stop and ask.
+2. **No silent writes.** Nothing changes a CRM, sends a customer-facing message, or posts outside a configured Slack channel without a recorded human approval.
+3. **One definition per metric.** Numbers come from `data/metrics.yaml`. Do not compute a metric anywhere else.
+4. **Seeded data first.** Every feature must work on the fixture connector and appear in the public demo.
+5. **Verify, do not recall.** Check current documentation for every SDK, API version, model ID, and price before using it. When a design item marked (verify) is checked, update the design with the finding and the date.
+6. **Secrets** never go in code, logs, tests, or commits.
+7. **Branches and pull requests.** Never commit to `main`. One pull request per task group, with the phase and task numbers in the title.
+8. **Tests first.** Acceptance checks in the plan are the definition of done.
+9. **Stay in scope.** Items under "Deferred" in the plan are not built without the owner asking.
+10. **Keep the README current.** This is a public showcase repository. At the end of every phase, update `README.md`: the status table, the demo link, screenshots, and the "what's built" list. Never let the README claim something that is not built.
+11. **Slack.** Do not call `conversations.history` or `conversations.replies`. Read risk R1 before anything involving distribution to clients.
+
+## When you finish a session
+
+Update `docs/STATUS.md` with: phase and task reached, what was verified and when, anything discovered that changes the design, open questions for the owner, and the exact next task. The next model starts from that file.
+
+## When something in the design is wrong
+
+It will happen. Do not work around it quietly. Propose the change to the owner, then update the design's decision log (section 23) with what changed and why.

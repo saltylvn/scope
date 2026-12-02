@@ -93,7 +93,7 @@ It reads the company's CRM, turns that into a small set of trustworthy numbers, 
 
 ### 3.3 People and skills
 
-One builder, early in an AWS solutions-architect career, with strong SQL and Python and a sales-leadership background. AI coding models do most of the implementation. The owner must be able to operate and explain everything, so each phase of the build plan carries an AWS learning track.
+One builder: an AWS solutions architect with strong SQL and Python and a revenue-leadership background. AI coding models do most of the implementation. The owner must be able to operate and explain everything, so each phase of the build plan carries an AWS learning track.
 
 ## 4. Approaches considered
 
@@ -505,9 +505,9 @@ Structured JSON logs through Powertools for AWS Lambda; a correlation id carried
 
 ## 23. Decision log
 
-**Decided by the owner:** per-client deployment in the client's AWS account · serverless on always-free services with Lambda · Slack integration with bots instead of built-in chat · React and DuckDB · an MCP server · HubSpot first · all four insights · pipeline hygiene, ask-your-data, approval queue · readiness check, agent library, hours-saved tracker · public demo with marketing agency, IT managed services, and home services companies.
+**Decided by the owner:** per-client deployment in the client's AWS account · serverless on always-free services with Lambda · Slack integration with bots instead of built-in chat · React and DuckDB · an MCP server · HubSpot first · all four insights · pipeline hygiene, ask-your-data, approval queue · readiness check, agent library, hours-saved tracker · public demo with marketing agency, IT managed services, and home services companies · public repository, kept current as a showcase.
 
-**Builder's calls, open to change:** Pipedrive as second CRM · private repository to start · Strands Agents as the agent framework · DuckDB in both Lambda and the browser · Python for Lambda code, TypeScript for React and CDK · CloudFront with function URLs instead of API Gateway · Cognito for sign-in · Parameter Store for secrets · `us-west-2` · one Slack app with personas · read-only MCP in version 1 · the home-services demo company running on Pipedrive-shaped data · rule-based forecasting and health scores · Paid-plan AWS accounts with budgets.
+**Builder's calls, open to change:** Pipedrive as second CRM · Strands Agents as the agent framework · DuckDB in both Lambda and the browser · Python for Lambda code, TypeScript for React and CDK · CloudFront with function URLs instead of API Gateway · Cognito for sign-in · Parameter Store for secrets · `us-west-2` · one Slack app with personas · read-only MCP in version 1 · the home-services demo company running on Pipedrive-shaped data · rule-based forecasting and health scores · Paid-plan AWS accounts with budgets.
 
 ## 24. Sources (checked 2026-12-02)
 
