@@ -2,7 +2,7 @@
 
 **Last updated:** 2026-12-02
 **Current phase:** 0 — Foundations (AWS steps pending on the owner) · 1 — done · 2 — Public demo (in progress, local)
-**Next task:** 0.1 / 0.2 — owner tasks (account, MFA, Identity Center, budget). Cost decision made (see below). Then 0.4 deploy/destroy and 0.6 OIDC role, which need AWS. **Builder's next task: 2.1** — the React app shell.
+**Next task:** 0.1 / 0.2 — owner tasks (account, MFA, Identity Center, budget). Cost decision made (see below). Then 0.4 deploy/destroy and 0.6 OIDC role, which need AWS. **Builder's next task: 2.5** — CDK web stack (synth only until the owner's account exists), then 2.6 deploy workflow. 2.1–2.4 and 2.7 are built and tested locally; the live site waits on 0.1/0.2.
 
 ## Phases
 
@@ -41,6 +41,18 @@
 | 1.5 | Done | `data/sql/curated`, `data/sql/marts`, run by `scope_pipeline.transform`; `make demo-data` writes `dist/demo/` in about a second, marts tens of KB |
 | 1.6 | Done | `data/metrics.yaml` (14 metrics) and `scope_pipeline.metrics`; each checked against a hand calculation |
 
+## Phase 2 tasks
+
+| # | State | Notes |
+|---|---|---|
+| 2.1 | Done locally | Console-style shell (top bar with company switcher, side nav / phone tabs, breadcrumbs, help panel, records split panel), demo banner. App shell is ~124 KB gzipped and paints headline numbers from `snapshot.json` before the database loads. "Under 3 seconds on a cold cache" to measure on CloudFront after 2.5 |
+| 2.2 | Done locally | `DataSource` interface; demo source fetches JSON and Arrow IPC marts; DuckDB-Wasm in a Web Worker, lazy, one connection per company, extension downloads off. Engine ~8 MB compressed (36 MB raw): precompress at upload in 2.6. Chromium tested here; WebKit (Safari) and Firefox run in CI |
+| 2.3 | Done locally | Overview, Pipeline, Leads, Clients through one set of hooks. All 14 metrics computed by DuckDB-Wasm equal the Python snapshot for all three companies (Node test) |
+| 2.4 | Done locally | Every metric with a records query opens its rows; tables sort, filter, and page |
+| 2.5 | Not started | CDK web stack |
+| 2.6 | Not started | Deploy workflow |
+| 2.7 | Done locally | Architecture page with the demo and client diagrams and the free-tier budget |
+
 ## Open questions for the owner
 
 1. Is the AWS account new (created after 15 July 2025) or older? It decides which free-tier programme applies.
@@ -54,6 +66,9 @@
 
 - 2026-12-02, owner: brand and styling guide (`docs/brand-guide.md`): Atlas base, Amazon-orange brand, DuckDB-yellow backend, React-blue frontend, other colours from the AWS Amplify illustration, AWS-console-familiar layout.
 - 2026-12-02, owner: plug-in points for MCP servers, connectors, and tools (design §7.1).
+- 2026-12-02, owner: **Apple first.** Safari on iPhone, iPad and Mac is the main target; Chrome, Android and Firefox must also work. CI runs Playwright's WebKit on iPhone, iPad and Mac sizes. Playwright's WebKit is close to Safari but not identical: check on a real iPhone before calling the live site ready.
+- 2026-12-02, owner: the app **follows the device's light or dark setting**, with a switch to pin either; the owner mostly uses light.
+- 2026-12-02, owner: **nitro-ui.com as a styling influence** (warm paper and brown ink, mono labels, hatching, tick-mark dividers); **Atlas's fonts kept** (Inter, Manrope, Source Code Pro). Brand guide §1b.
 
 ## Verified facts log
 
@@ -64,10 +79,12 @@ See design section 24. Add new verifications here with the date.
 - 2026-12-02: AWS Free Tier FAQs and CloudFront flat-rate docs checked; findings in design 3.1. Free-plan accounts are suspended at 6 months and cannot use CloudFront flat-rate plans; Paid plan keeps always-free allowances indefinitely and offers a monthly spend limit (minimum $20) that pauses resources.
 - 2026-12-02: DuckDB 2.0.1 on PyPI; the `x -> ...` lambda syntax is deprecated in 2.0.
 - 2026-12-02: brand colours checked: DuckDB Lemon Yellow #FFF100 (duckdb.org design manual), React blues (react.dev colors.js), Amazon orange #FF9900; AWS Amplify page background #13100B and logo orange #FF6200.
+- 2026-12-02: **DuckDB-Wasm 1.33.1-dev57.0 (DuckDB v1.5.4) bundles neither the Parquet nor the ICU extension**; it downloads them from extensions.duckdb.org at run time. Scope therefore ships browser marts as Arrow IPC (read by the core build) with plain UTC timestamps (no ICU needed), and turns extension downloads off. The lake keeps Parquet. Checked by running the engine in Node.
 - 2026-12-02: tool versions checked on the registries: aws-cdk-lib 2.278.0, aws-cdk CLI 2.1149.0, TypeScript 6.0.3 (TS 7 exists but typescript-eslint supports <6.1), vitest 5.1.2, eslint 9.39, typescript-eslint 8.74, pytest 9.2, ruff 0.17, uv 0.11, pnpm 10.28, Node 22.
 
 ## Session notes
 
 - 2026-12-02: Planning session. Design, build plan, mentorship track, and handoff file written. No code yet.
 - 2026-12-02: Phase 1 tasks 1.1 and 1.2 built locally on branch `phase-1-local`; pushed as a new PR once PR #13 merges (this session may push to one branch only). Finding: planting the quiet client on randomly occurring clients failed for some seeds; fixed by creating dedicated long-standing clients for it, and a seed-and-date sweep was added to the tests.
+- 2026-12-02: Phase 2 tasks 2.1–2.4 and 2.7 built and tested locally (unit, component, DuckDB-Wasm parity, Playwright on Chromium desktop and Android sizes). The live site needs owner tasks 0.1 and 0.2, then 2.5 and 2.6.
 - 2026-12-02: Phase 0 code tasks (0.3, 0.4 synth, 0.5, 0.7). No AWS calls made. The cloud build container has AWS access-key variables of unknown origin; the Makefile strips them so local checks cannot touch an account. Do not use them.

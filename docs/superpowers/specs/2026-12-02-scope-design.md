@@ -90,7 +90,7 @@ It reads the company's CRM, turns that into a small set of trustworthy numbers, 
 - **HubSpot:** Service Keys are the current credential for single-account integrations and replace legacy private apps, which can reportedly no longer be created **(verify)**. APIs use date-based versions (`2026-03` seen; newer may exist **(verify)**). HubSpot hosts its own MCP server at `mcp.hubspot.com` for raw CRM access.
 - **Slack:** the Free plan allows 10 apps. Slack's API terms name the Slack Marketplace as the only channel for commercially distributing apps, and the published summary suggests that handing customers a templated custom app is covered by that rule. Internal customer-built apps keep normal rate limits; commercially distributed non-Marketplace apps are limited to 1 request per minute and 15 messages on `conversations.history` and `conversations.replies`. See risk R1.
 - **MCP:** the current specification is `2026-07-28`. It is stateless: no handshake, no session header, and Streamable HTTP is the transport. Dynamic Client Registration is deprecated in favour of Client ID Metadata Documents.
-- **DuckDB-Wasm:** reads Parquet in the browser. The host must send CORS headers, auth headers are not supported on remote reads, and HTTP range requests are unreliable on Firefox and with some pre-signed S3 URLs.
+- **DuckDB-Wasm:** the host must send CORS headers, auth headers are not supported on remote reads, and HTTP range requests are unreliable on Firefox and with some pre-signed S3 URLs. *Checked 2026-12-02:* current builds do not bundle the Parquet or ICU extensions and download them from extensions.duckdb.org at run time, so the browser gets marts as Arrow IPC files with plain UTC timestamps, and extension downloads are switched off. The engine is about 36 MB (8 MB compressed); CloudFront compresses only files under 10 MB, so it is pre-compressed at upload.
 - **Strands Agents on Lambda:** supported with an official Lambda layer for Python 3.10–3.13. The Lambda deployment guide does not provide streamed responses.
 
 ### 3.3 People and skills
@@ -514,7 +514,7 @@ Structured JSON logs through Powertools for AWS Lambda; a correlation id carried
 | R4 | MCP authorization is moving to Client ID Metadata Documents, which Cognito may not support. | Version 1 uses pre-registered clients and bearer tokens; the demo endpoint is unauthenticated and read-only. Revisit when the first client asks for it. |
 | R5 | Always-free allowances are shared across an AWS Organization. | Each client uses their own standalone account. |
 | R6 | Free-plan accounts are closed at 6 months. | Paid plan plus budgets from day one. |
-| R7 | DuckDB-Wasm limits on remote reads. | Whole-file download into memory; marts capped at 5 MB. |
+| R7 | DuckDB-Wasm limits on remote reads; engine size; extensions fetched from a third-party host. | Whole-file download into memory; marts capped at 5 MB; Arrow IPC marts and no extensions; engine loaded lazily and pre-compressed; headline numbers from a snapshot. |
 | R8 | Lambda limits: 15 minutes, no streamed agent replies. | Agent work is queued and replies are posted when done; large backfills use the VM runbook. |
 | R9 | CRM data contains personal information. | Section 17. A client data-processing note is part of onboarding. |
 | R10 | Scope is large for one builder. | The plan is phased so every phase ends in something demoable; the demo ships before the first live CRM connection. |
