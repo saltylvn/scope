@@ -95,6 +95,7 @@ Built so far: the `CrmConnector` interface and the contract suite every connecto
 | [Build plan](docs/build-plan.md) | Ten phases, each with tasks and acceptance checks |
 | [AWS mentorship track](docs/aws-mentorship.md) | What to learn and practise by hand in each phase |
 | [Engineering process](docs/engineering-process.md) | The plan → design → build → test → ship → review cycle, with a worked example |
+| [Brand and styling guide](docs/brand-guide.md) | Colours, type, contrast, and design tokens: Atlas styling with Amazon-orange, DuckDB-yellow, and React-blue accents |
 | [Architecture overview](docs/architecture/README.md) | System views, quality goals, decisions, and the seams left for later |
 | [Phase reviews](docs/reviews/) | What each phase delivered and what it taught |
 | [Status](docs/STATUS.md) | Where the build is now |
