@@ -22,6 +22,7 @@ from scope_connectors.mapping import map_company
 from scope_seed import generate
 
 from .metrics import load as load_metrics
+from .metrics import marts_connection
 from .transform import BuildInfo, build
 
 
@@ -62,6 +63,21 @@ def demo_goals(tables: dict[str, list[Row]], org_id: str, as_of: date) -> list[G
     ]
 
 
+def write_snapshot(company_out: Path, as_of: date) -> dict:
+    """Every metric's value for one company, so the app can paint headline numbers before the
+    in-browser database has loaded. Computed from the same catalogue the browser uses."""
+    catalogue = load_metrics()
+    con = marts_connection(company_out / "marts")
+    values = {}
+    for metric_id in catalogue.metrics:
+        value = catalogue.value(con, metric_id)
+        values[metric_id] = None if value is None else float(value)
+    con.close()
+    snapshot = {"as_of": as_of.isoformat(), "metrics": values}
+    (company_out / "snapshot.json").write_text(json.dumps(snapshot, indent=2) + "\n")
+    return snapshot
+
+
 def build_demo(seed: int, today: date, out: Path) -> list[dict]:
     out = Path(out)
     synced = datetime.combine(today, time(6), tzinfo=UTC)
@@ -80,6 +96,7 @@ def build_demo(seed: int, today: date, out: Path) -> list[dict]:
                 target,
             )
             con.close()
+            write_snapshot(target, today)
     load_metrics().export_json(out / "metrics.json")
     (out / "companies.json").write_text(json.dumps(manifest, indent=2) + "\n")
     return manifest

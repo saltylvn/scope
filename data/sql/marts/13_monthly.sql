@@ -10,12 +10,13 @@ SELECT
   months.month,
   count(d.id) FILTER (WHERE date_trunc('month', d.created_at)::DATE = months.month)
     AS created_deals,
-  coalesce(sum(d.amount) FILTER (WHERE date_trunc('month', d.created_at)::DATE = months.month), 0)
-    AS created_amount,
+  CAST(coalesce(sum(d.amount) FILTER (
+    WHERE date_trunc('month', d.created_at)::DATE = months.month), 0) AS DOUBLE) AS created_amount,
   count(d.id) FILTER (WHERE d.is_won AND date_trunc('month', d.closed_at)::DATE = months.month)
     AS won_deals,
-  coalesce(sum(d.amount) FILTER (
-    WHERE d.is_won AND date_trunc('month', d.closed_at)::DATE = months.month), 0) AS won_amount,
+  CAST(coalesce(sum(d.amount) FILTER (
+    WHERE d.is_won AND date_trunc('month', d.closed_at)::DATE = months.month), 0) AS DOUBLE)
+    AS won_amount,
   count(d.id) FILTER (
     WHERE NOT d.is_won AND date_trunc('month', d.closed_at)::DATE = months.month) AS lost_deals
 FROM months

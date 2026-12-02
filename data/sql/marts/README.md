@@ -10,3 +10,6 @@ Every mart is computed as of `meta.as_of` (the build date). "Now" is the end of 
 Marts are created in the `marts` schema, so a mart may share a curated table's name
 (`marts.deals` is not `deals`). The search path is `main, marts`: an unqualified name finds a
 curated table first, then a mart.
+
+Money in marts is `DOUBLE`, not `DECIMAL`: the browser reads marts through Apache Arrow, where
+doubles arrive as plain numbers. Curated tables keep exact decimals.

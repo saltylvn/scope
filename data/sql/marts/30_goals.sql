@@ -1,1 +1,1 @@
-SELECT period, metric, target, owner_id FROM goals ORDER BY period, metric
+SELECT period, metric, CAST(target AS DOUBLE) AS target, owner_id FROM goals ORDER BY period, metric

@@ -24,7 +24,7 @@ per_client AS (
 ),
 renewals AS (
   SELECT company_id, min(close_date) AS next_renewal_date,
-    arg_min(amount, close_date) AS renewal_amount
+    CAST(arg_min(amount, close_date) AS DOUBLE) AS renewal_amount
   FROM deals WHERE is_won IS NULL AND deal_type = 'renewal'
   GROUP BY company_id
 ),

@@ -14,7 +14,7 @@ SELECT
   o.name AS owner_name,
   d.pipeline,
   d.stage,
-  d.amount,
+  CAST(d.amount AS DOUBLE) AS amount,
   d.close_date,
   d.created_at,
   d.closed_at,
