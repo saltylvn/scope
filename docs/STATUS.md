@@ -1,13 +1,13 @@
 # Status
 
 **Last updated:** 2026-12-02
-**Current phase:** 0 — Foundations (in progress; AWS steps pending) and 1 — Seeded data (in progress, all local)
-**Next task:** 0.1 / 0.2 — owner tasks (account, MFA, Identity Center, budget). Cost decision made (see below). Then 0.4 deploy/destroy and 0.6 OIDC role, which need AWS. **Builder's next task: 1.4** — map each raw shape onto the common model.
+**Current phase:** 0 — Foundations (AWS steps pending on the owner) · 1 — done · 2 — Public demo (in progress, local)
+**Next task:** 0.1 / 0.2 — owner tasks (account, MFA, Identity Center, budget). Cost decision made (see below). Then 0.4 deploy/destroy and 0.6 OIDC role, which need AWS. **Builder's next task: 2.1** — the React app shell.
 
 ## Phases
 
 - [ ] 0 Foundations
-- [ ] 1 Seeded data and the common model
+- [x] 1 Seeded data and the common model ([review](reviews/phase-1.md))
 - [ ] 2 Public demo, version 1
 - [ ] 3 Backend core
 - [ ] 4 Insights complete
@@ -37,7 +37,9 @@
 | 1.1 | Done | `services/common/scope_common/model.py`: seven tables as pydantic models with lineage columns, UTC timestamps, enums, hashed contact emails; Arrow/Parquet schemas generated from the models |
 | 1.2 | Done | `data/seed/scope_seed`: three invented companies (two HubSpot-shaped, one Pipedrive-shaped); deterministic by seed and date; plants stale deals, past-due deals, slow and waiting leads, one quiet client before a renewal, and two drifting clients. Tests find each problem from the raw files independently of the generator. `make seed` writes `dist/seed/` (~600 KB) |
 | 1.3 | Done | `services/connectors`: `CrmConnector` interface, a contract suite every connector must pass, and the fixture connector. Writes refuse anything without a matching, unused human approval. Design choices recorded in design §7 |
-| 1.4–1.6 | Not started | |
+| 1.4 | Done | `scope_connectors/mapping`: HubSpot and Pipedrive onto the common model; closed deals normalised to `closed_won`/`closed_lost` in both |
+| 1.5 | Done | `data/sql/curated`, `data/sql/marts`, run by `scope_pipeline.transform`; `make demo-data` writes `dist/demo/` in about a second, marts tens of KB |
+| 1.6 | Done | `data/metrics.yaml` (14 metrics) and `scope_pipeline.metrics`; each checked against a hand calculation |
 
 ## Open questions for the owner
 
@@ -50,6 +52,9 @@
 - 2026-12-02, owner: **self-sustaining on price.** AWS credits (about $100) may be used; out-of-pocket cash capped at **$25 per year**; steady state runs on always-free allowances and never needs paid scaling. Paid plan with budget alerts is fine. Two stages: use the credits on purpose in the first year; after they expire, free-cost tools only. Recorded in design sections 18 and 23, build plan 0.2, and AGENTS.md rule 1.
 - 2026-12-02, owner approved the six-layer AI cost plan (design 9.5); build plan 5.1, 5.2, 5.11 updated.
 
+- 2026-12-02, owner: brand and styling guide (`docs/brand-guide.md`): Atlas base, Amazon-orange brand, DuckDB-yellow backend, React-blue frontend, other colours from the AWS Amplify illustration, AWS-console-familiar layout.
+- 2026-12-02, owner: plug-in points for MCP servers, connectors, and tools (design §7.1).
+
 ## Verified facts log
 
 See design section 24. Add new verifications here with the date.
@@ -57,6 +62,8 @@ See design section 24. Add new verifications here with the date.
 - 2026-12-02: Amazon Nova prices (US East) recorded in design 9.5; `us-west-2` still to verify.
 - 2026-12-02: HubSpot and Pipedrive raw shapes in the seed generator are modelled on their public APIs from memory; check field-level fidelity against the live APIs in Phase 9 **(verify)**.
 - 2026-12-02: AWS Free Tier FAQs and CloudFront flat-rate docs checked; findings in design 3.1. Free-plan accounts are suspended at 6 months and cannot use CloudFront flat-rate plans; Paid plan keeps always-free allowances indefinitely and offers a monthly spend limit (minimum $20) that pauses resources.
+- 2026-12-02: DuckDB 2.0.1 on PyPI; the `x -> ...` lambda syntax is deprecated in 2.0.
+- 2026-12-02: brand colours checked: DuckDB Lemon Yellow #FFF100 (duckdb.org design manual), React blues (react.dev colors.js), Amazon orange #FF9900; AWS Amplify page background #13100B and logo orange #FF6200.
 - 2026-12-02: tool versions checked on the registries: aws-cdk-lib 2.278.0, aws-cdk CLI 2.1149.0, TypeScript 6.0.3 (TS 7 exists but typescript-eslint supports <6.1), vitest 5.1.2, eslint 9.39, typescript-eslint 8.74, pytest 9.2, ruff 0.17, uv 0.11, pnpm 10.28, Node 22.
 
 ## Session notes

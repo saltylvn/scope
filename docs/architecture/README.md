@@ -40,6 +40,9 @@ The full diagram is in [design §5](../superpowers/specs/2026-12-02-scope-design
 | Common model | `services/common/scope_common/model.py` | Seven tables every CRM maps onto; the Parquet schema is generated from the typed model, so they cannot drift apart |
 | Seed generator | `data/seed/scope_seed` | Three invented companies with planted problems; deterministic, so tests and the demo agree |
 | Connectors | `services/connectors/scope_connectors` | One interface, a contract suite every connector must pass, and writes that need a matching human approval |
+| CRM mapping | `services/connectors/scope_connectors/mapping` | HubSpot and Pipedrive shapes onto the common model; closed deals normalised the same way in both, so no query needs to know the CRM |
+| Transforms | `data/sql/curated`, `data/sql/marts`, `services/pipeline/scope_pipeline/transform.py` | Plain SQL files run in order by DuckDB; the same files will run in Lambda (Phase 3) |
+| Metric catalogue | `data/metrics.yaml`, `services/pipeline/scope_pipeline/metrics.py` | One definition per number, exported with references expanded so the browser runs the exact SQL the tests check |
 | Cost guard | `infra/approved-services.json`, `infra/lib/approved-services.ts` | CI fails on any AWS resource outside the approved list |
 
 ## 4. Quality goals, in priority order
