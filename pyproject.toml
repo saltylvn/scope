@@ -3,7 +3,10 @@ name = "scope"
 version = "0.0.0"
 description = "Scope: an elevated view of a small business, with AI agents that do the follow-up."
 requires-python = ">=3.13,<3.14"
-dependencies = []
+dependencies = [
+    "pyarrow>=26.0.1",
+    "pydantic>=2.14.4",
+]
 
 [dependency-groups]
 dev = [
@@ -25,7 +28,11 @@ target-version = "py313"
 extend-exclude = ["node_modules", "cdk.out", "dist"]
 
 [tool.ruff.lint]
+
 select = ["E", "F", "W", "I", "B", "UP", "S", "SIM"]
 
 [tool.ruff.lint.per-file-ignores]
 "**/tests/**" = ["S101"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["scope_common"]
