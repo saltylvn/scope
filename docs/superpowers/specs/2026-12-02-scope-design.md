@@ -301,7 +301,7 @@ The model writes SQL against a short list of approved views only. The SQL is par
 ### 9.5 Models and spend
 
 - Two tiers set in configuration, never hard-coded: `small` for routing, classification, and short replies; `main` for reasoning and write-ups. The builder picks current Bedrock models at build time from the pricing page.
-- Each deployment has a monthly token budget. A counter in DynamoDB is checked before every model call. At 80% the owner is alerted; at 100% agents fall back to rule-based output without narrative until the month resets or the budget is raised.
+- Each deployment has a monthly token budget. In the owner's account it must fit inside the $25-per-year cap (section 18) together with everything else; start at $1 per month and raise only with the owner's approval. A counter in DynamoDB is checked before every model call. At 80% the owner is alerted; at 100% agents fall back to rule-based output without narrative until the month resets or the budget is raised.
 - Strands is model-agnostic, so a deployment can point at another provider through configuration.
 
 ## 10. Slack
@@ -443,7 +443,7 @@ Where a VM is the right tool, and how the project uses that for learning:
 
 **Guardrails that ship in the template**
 
-1. An AWS Budget with email alerts at $1, $5, and the client's chosen ceiling.
+1. AWS Budgets with email alerts. **Owner's account (demo and test deployments):** a hard cap of $25 per year set by the owner on 2026-12-02. One annual cost budget of $25 with alerts at 50%, 80%, and 100% of actual spend and at 100% of forecast; one monthly cost budget of $2 with alerts at $1 and $2. Both measure cost before credits, so credits are not used up either. **Client accounts:** alerts at $1, $5, and the client's chosen ceiling. Budgets alert; they do not stop spending. The other guardrails below are what keep spend low.
 2. The model token budget in section 9.5.
 3. Reserved concurrency on every function.
 4. Log retention set to 14 days on every log group.
@@ -506,6 +506,8 @@ Structured JSON logs through Powertools for AWS Lambda; a correlation id carried
 ## 23. Decision log
 
 **Decided by the owner:** per-client deployment in the client's AWS account · serverless on always-free services with Lambda · Slack integration with bots instead of built-in chat · React and DuckDB · an MCP server · HubSpot first · all four insights · pipeline hygiene, ask-your-data, approval queue · readiness check, agent library, hours-saved tracker · public demo with marketing agency, IT managed services, and home services companies · public repository, kept current as a showcase.
+
+**2026-12-02, owner:** the owner's own AWS spend on Scope is capped at $25 per year, measured before credits. A Paid-plan account with budget alerts is accepted (alerts do not stop spending). Changed: section 18 guardrail 1, section 9.5 token budget, build plan task 0.2, AGENTS.md rule 1.
 
 **Builder's calls, open to change:** Pipedrive as second CRM · Strands Agents as the agent framework · DuckDB in both Lambda and the browser · Python for Lambda code, TypeScript for React and CDK · CloudFront with function URLs instead of API Gateway · Cognito for sign-in · Parameter Store for secrets · `us-west-2` · one Slack app with personas · read-only MCP in version 1 · the home-services demo company running on Pipedrive-shaped data · rule-based forecasting and health scores · Paid-plan AWS accounts with budgets.
 

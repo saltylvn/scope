@@ -2,7 +2,7 @@
 
 **Last updated:** 2026-12-02
 **Current phase:** 0 — Foundations (in progress)
-**Next task:** 0.1 / 0.2 — owner tasks (account, MFA, Identity Center, budget). Blocked on the owner's cost decision below. Then 0.4 deploy/destroy and 0.6 OIDC role, which need AWS.
+**Next task:** 0.1 / 0.2 — owner tasks (account, MFA, Identity Center, budget). Cost decision made (see below). Then 0.4 deploy/destroy and 0.6 OIDC role, which need AWS.
 
 ## Phases
 
@@ -32,13 +32,12 @@
 
 ## Open questions for the owner
 
-1. **Hard spending rule (new, 2026-12-02).** The owner does not want any project to spend AWS credits or money beyond what is free. This conflicts with parts of the design and must be decided before any AWS work:
-   - Budgets only *alert*; they do not stop spending. The design's Paid plan with $1/$5 alerts allows charges.
-   - A Free-plan account cannot be charged (it closes at 6 months or when credits run out), but the design says the CloudFront flat-rate Free plan is not available to Free-plan accounts **(verify)**.
-   - Bedrock model calls (Phase 5 onward) always cost tokens. Options: skip live model calls, use rule-based output only, or accept a small capped spend.
-   Proposed next step: the builder writes a short options note; the owner decides; the decision goes into design section 23.
-2. Is the AWS account new (created after 15 July 2025) or older? It decides which free-tier programme applies.
-3. Slack risk R1: confirm with Slack before the first paying client.
+1. Is the AWS account new (created after 15 July 2025) or older? It decides which free-tier programme applies.
+2. Slack risk R1: confirm with Slack before the first paying client.
+
+## Decisions this session
+
+- 2026-12-02, owner: **$25 per year hard cap** on the owner's AWS spend for Scope, measured before credits. Paid plan with budget alerts is fine. Recorded in design section 23, section 18, section 9.5, build plan 0.2, and AGENTS.md rule 1.
 
 ## Verified facts log
 

@@ -42,7 +42,7 @@ docs/                     design, this plan, mentorship, runbooks, STATUS.md
 | # | Task | Acceptance check |
 |---|---|---|
 | 0.1 | Owner: create or confirm a Paid-plan AWS account; root MFA; IAM Identity Center user; no root access keys | Owner signs in through Identity Center; root has MFA |
-| 0.2 | Owner + builder: AWS Budget with alerts at $1 and $5 to the owner's email | Test alert received |
+| 0.2 | Owner + builder: annual AWS Budget of $25 (alerts at 50%, 80%, 100% actual and 100% forecast) and monthly budget of $2 (alerts at $1 and $2), both before credits, to the owner's email | Test alert received |
 | 0.3 | Scaffold the repository layout above; Python tooling (uv, ruff, pytest); Node tooling (pnpm, eslint, vitest) | `make check` passes locally and in CI |
 | 0.4 | CDK app with one empty stack; `cdk bootstrap` in `us-west-2` | `cdk synth` in CI; `cdk deploy` then `cdk destroy` leaves nothing behind |
 | 0.5 | `infra/approved-services.json` and a CI step that fails if the synthesized template contains a resource type outside it | CI fails on a test branch that adds a NAT gateway |
