@@ -21,6 +21,17 @@ The point of the cycle is that each stage leaves a written artifact in this repo
 | **Ship** | Is it live, and did anything cost money? | The public demo (from Phase 2), the cost estimate in design §18, the [cost guard](../infra/approved-services.json) | CI green; cost guard green; README updated so it never claims something unbuilt |
 | **Review** | What did we learn, and what changes next time? | [Phase reviews](reviews/): what was built, what was verified, what surprised us, design changes, and the owner's "what I built and why" note. [STATUS](STATUS.md) hands the next session the exact next task | Owner answers that phase's "explain it" questions in the [mentorship track](aws-mentorship.md) |
 
+## Foresight: a habit, not a phase
+
+The cycle produces code; foresight is what makes it age well. Each task group answers four questions in writing, in its pull request and in the design where it matters:
+
+1. **What future problem does this head off?** Choices are recorded with the problem they prevent, not just what they do. Example: the connector's approval carries a fingerprint so an action edited after approval cannot be written ([design §7](superpowers/specs/2026-12-02-scope-design.md#7-connectors)).
+2. **What did we leave room for?** Seams for later phases are named: one connector interface so a third CRM is a new file, an `org_id` on every row so multi-tenant stays possible, a `ChatAdapter` so Teams can follow Slack.
+3. **Which risks moved?** The [risk register](superpowers/specs/2026-12-02-scope-design.md#20-risks-and-open-questions) is updated when work makes a risk larger, smaller, or newly visible.
+4. **What comes next, and what could block it?** [STATUS](STATUS.md) names the next task and anything that could stop it, such as a pending owner decision or an unverified fact.
+
+The [architecture overview](architecture/README.md) gathers the views and the decisions in one place and is kept current as the system grows.
+
 ## Rules that keep the cycle honest
 
 - **Design before code.** No task starts without a design section and an acceptance check to point at.

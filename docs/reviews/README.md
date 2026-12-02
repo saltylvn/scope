@@ -27,6 +27,9 @@ Estimate versus measured, against the always-free allowances and the $25-per-yea
 ## What I built and why (owner's note)
 A short note in the owner's words, written for a hiring manager.
 
+## Looking ahead
+Decisions made this phase for the sake of later phases, risks that moved, and what could block the next phase.
+
 ## Next
 What the next phase starts with, and any carried-over risks.
 ```

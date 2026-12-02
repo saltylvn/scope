@@ -32,6 +32,8 @@ An AWS solutions architect with strong SQL, Python, and revenue-leadership exper
 11. **Slack.** Do not call `conversations.history` or `conversations.replies`. Read risk R1 before anything involving distribution to clients.
 12. **Follow the build cycle.** Plan → design → build → test → ship → review ([docs/engineering-process.md](docs/engineering-process.md)). Fill every section of the pull request template. When a phase's acceptance checks pass, write its review in `docs/reviews/phase-N.md` from the template there, and ask the owner for their "what I built and why" note.
 
+13. **Write down foresight.** For every task group, record what future problem each significant choice heads off, what room it leaves for later, which risks moved, and what comes next (see "Foresight" in [docs/engineering-process.md](docs/engineering-process.md)). Keep [docs/architecture/README.md](docs/architecture/README.md) current when the system's shape changes.
+
 ## When you finish a session
 
 Update `docs/STATUS.md` with: phase and task reached, what was verified and when, anything discovered that changes the design, open questions for the owner, and the exact next task. The next model starts from that file.

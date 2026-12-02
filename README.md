@@ -60,6 +60,8 @@ flowchart LR
 | **Ship** | The public demo (from Phase 2); the README never claims something that isn't built |
 | **Review** | [Phase reviews](docs/reviews/) with what was verified, what surprised us, and a "what I built and why" note; [STATUS](docs/STATUS.md) hands off the exact next task |
 
+**Foresight is a habit here, not a phase.** Every pull request records what future problem it heads off, what room it leaves for later, which risks moved, and what comes next. The [architecture overview](docs/architecture/README.md) collects the views and decisions in one place.
+
 The full process, with a worked example of a constraint that arrived mid-build, is in [docs/engineering-process.md](docs/engineering-process.md).
 
 **What was settled before any code was written:** who Scope is for and what it must never do; four alternatives for deployment, compute, agent runtime, and analytics, each with a recorded choice; a data model; every AWS service checked against its always-free allowance; ten risks with a position on each; and a learning track so I can explain every service in the diagram.
@@ -80,6 +82,7 @@ The full process, with a worked example of a constraint that arrived mid-build, 
 | [Build plan](docs/build-plan.md) | Ten phases, each with tasks and acceptance checks |
 | [AWS mentorship track](docs/aws-mentorship.md) | What to learn and practise by hand in each phase |
 | [Engineering process](docs/engineering-process.md) | The plan → design → build → test → ship → review cycle, with a worked example |
+| [Architecture overview](docs/architecture/README.md) | System views, quality goals, decisions, and the seams left for later |
 | [Phase reviews](docs/reviews/) | What each phase delivered and what it taught |
 | [Status](docs/STATUS.md) | Where the build is now |
 | [AGENTS.md](AGENTS.md) | Working rules for AI models contributing to this repository |
