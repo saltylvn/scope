@@ -12,10 +12,11 @@ import { Clients } from "./pages/Clients";
 import { Leads } from "./pages/Leads";
 import { Overview } from "./pages/Overview";
 import { Pipeline } from "./pages/Pipeline";
+import { Settings } from "./pages/Settings";
 
 function Home() {
   const companies = useCompanies();
-  if (companies.isError) return <p className="text-bad-ink">Could not load the demo companies.</p>;
+  if (companies.isError) return <p className="text-bad-ink">Could not load the company list.</p>;
   const first = companies.data?.[0];
   return first ? <Navigate to={`/${first.org_id}/overview`} replace /> : null;
 }
@@ -42,6 +43,7 @@ export const routes = [
       { path: ":org/pipeline", element: <Pipeline /> },
       { path: ":org/leads", element: <Leads /> },
       { path: ":org/clients", element: <Clients /> },
+      { path: ":org/settings", element: <Settings /> },
       { path: "*", element: <Navigate to="/" replace /> },
     ],
   },

@@ -1,0 +1,15 @@
+{
+  "$comment": "A private, client-style deployment on seeded data (build plan Phase 3 demo outcome). One file per deployment; CI validates every connector list against the connector registry (services/connectors/tests/test_deploy_configs.py).",
+  "orgId": "lumen-lark-creative",
+  "companyName": "Lumen & Lark Creative",
+  "connectors": [
+    {
+      "name": "crm",
+      "type": "fixture",
+      "options": { "company_dir": "${SEED_DIR}/lumen-lark-creative" }
+    }
+  ],
+  "nightlySchedule": "cron(23 10 * * ? *)",
+  "scheduleTimeZone": "UTC",
+  "authDomainPrefix": "scope-lumen-lark"
+}

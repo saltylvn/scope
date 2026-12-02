@@ -3,7 +3,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { Providers, routes } from "./App";
-import type { DataSource, MetricDef, Row } from "./data/types";
+import { AccessDenied, type DataSource, type Health, type MetricDef, type Row } from "./data/types";
 
 const METRICS: MetricDef[] = [
   { id: "won_revenue_qtd", label: "Won this quarter", description: "Won since the quarter began.", unit: "usd", grain: "quarter", sql: "SELECT 1 AS value", records: "RECORDS won" },
@@ -12,7 +12,15 @@ const METRICS: MetricDef[] = [
 ];
 
 /** A data source with fixed answers; `queries` records every SQL string the screens ran. */
-function fakeSource(): DataSource & { queries: string[] } {
+const HEALTH: Health = {
+  latest: [
+    { component: "transform", status: "failed", started_at: "2026-12-02T10:24:00Z", finished_at: "2026-12-02T10:24:05Z", detail: { error: "FileNotFoundError" } },
+    { component: "sync", status: "succeeded", started_at: "2026-12-02T10:23:00Z", finished_at: "2026-12-02T10:23:40Z", detail: { seconds: 40 } },
+  ],
+  runs: [],
+};
+
+function fakeSource(health: () => Promise<Health> = async () => HEALTH): DataSource & { queries: string[] } {
   const queries: string[] = [];
   const rows: Record<string, Row[]> = {
     "RECORDS stale": [
@@ -37,6 +45,7 @@ function fakeSource(): DataSource & { queries: string[] } {
       queries.push(sql);
       return rows[sql] ?? [];
     },
+    health,
   };
 }
 
@@ -97,5 +106,19 @@ describe("app", () => {
     renderAt("/architecture");
     expect(await screen.findByRole("heading", { name: "How this demo works" })).toBeTruthy();
     expect(screen.getByRole("table", { name: "Free-tier budget" })).toBeTruthy();
+  });
+
+  it("Settings shows each pipeline step's health, in order, and flags a failure", async () => {
+    renderAt("/acme/settings");
+    const steps = await screen.findByRole("list", { name: "Pipeline steps" });
+    const items = within(steps).getAllByRole("listitem").map((li) => li.textContent);
+    expect(items[0]).toMatch(/^Sync.*Working/);
+    expect(items[1]).toMatch(/^Transform.*Failed/);
+    expect(screen.getByText("Needs attention")).toBeTruthy();
+  });
+
+  it("Settings tells a member that health is for owners and leads", async () => {
+    renderAt("/acme/settings", fakeSource(async () => { throw new AccessDenied("no"); }));
+    expect(await screen.findByText(/Only the owner and leads/)).toBeTruthy();
   });
 });

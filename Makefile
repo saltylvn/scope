@@ -2,7 +2,7 @@
 # environment so `cdk synth` cannot reach an account, and nothing here deploys.
 NO_AWS := env -u AWS_ACCESS_KEY_ID -u AWS_SECRET_ACCESS_KEY -u AWS_SESSION_TOKEN -u AWS_PROFILE CDK_DISABLE_CLI_TELEMETRY=true
 
-.PHONY: install check lint test synth check-services seed demo-data web e2e
+.PHONY: install check lint test synth check-services seed demo-data web web-client e2e lambdas lambda-smoke
 
 install:
 	uv sync
@@ -41,6 +41,19 @@ demo-data:
 web: demo-data
 	cd apps/web && pnpm build
 
+# The same app for a client deployment: sign-in on, data from the API, no demo files (3.8).
+web-client:
+	cd apps/web && pnpm build:client
+
 # The demo in real browsers. Locally: E2E_BROWSERS=chromium make e2e (only Chromium may be installed).
 e2e: web
 	cd apps/web && pnpm e2e
+
+# Lambda bundles for deploy (arm64), into dist/lambda/ (build plan 3.3). Downloads wheels only.
+lambdas:
+	uv run python infra/scripts/build_lambdas.py
+
+# Build the pipeline bundle for this machine and build the demo marts with nothing else on the
+# path: proves the trimmed bundle is complete.
+lambda-smoke:
+	uv run python infra/scripts/build_lambdas.py --smoke

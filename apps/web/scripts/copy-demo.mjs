@@ -1,7 +1,7 @@
 /* global console, process */
 // Copy the browser's demo files from `make demo-data` (dist/demo) into public/demo.
-// Only what the browser loads: companies.json, metrics.json, and per company snapshot.json and
-// marts/*.arrow. The Parquet copies and curated tables stay in the lake.
+// Only what the browser loads: companies.json, metrics.json, and per company snapshot.json,
+// health.json and marts/*.arrow. The Parquet copies and curated tables stay in the lake.
 import { cpSync, existsSync, mkdirSync, readdirSync, rmSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -20,7 +20,7 @@ for (const file of ["companies.json", "metrics.json"]) cpSync(join(from, file), 
 let count = 0;
 for (const org of readdirSync(from, { withFileTypes: true }).filter((d) => d.isDirectory())) {
   mkdirSync(join(to, org.name, "marts"), { recursive: true });
-  cpSync(join(from, org.name, "snapshot.json"), join(to, org.name, "snapshot.json"));
+  for (const file of ["snapshot.json", "health.json"]) cpSync(join(from, org.name, file), join(to, org.name, file));
   for (const mart of readdirSync(join(from, org.name, "marts")).filter((f) => f.endsWith(".arrow"))) {
     cpSync(join(from, org.name, "marts", mart), join(to, org.name, "marts", mart));
     count++;

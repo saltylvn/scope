@@ -65,7 +65,7 @@ test("DuckDB in the browser computes the same counts as the snapshot", async ({ 
 
 test("every screen renders for every company without errors", async ({ page }) => {
   for (const c of companies) {
-    for (const screen of ["overview", "pipeline", "leads", "clients"]) {
+    for (const screen of ["overview", "pipeline", "leads", "clients", "settings"]) {
       await page.goto(`/${c.org_id}/${screen}`);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       await expect(page.getByRole("navigation", { name: "Breadcrumbs" })).toContainText(c.company_name);

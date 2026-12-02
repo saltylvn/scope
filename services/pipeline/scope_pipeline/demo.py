@@ -3,7 +3,8 @@
     python -m scope_pipeline.demo --seed 42 --out dist/demo
 
 Writes `dist/demo/<org>/curated/*.parquet`, `dist/demo/<org>/marts/*.{parquet,arrow}`,
-`dist/demo/<org>/snapshot.json` (every metric's value and the list of marts), and
+`dist/demo/<org>/snapshot.json` (every metric's value and the list of marts),
+`dist/demo/<org>/health.json` (the build's step times, for Settings), and
 `dist/demo/companies.json` (the company switcher's list), and `dist/demo/metrics.json` (the
 metric catalogue with references expanded).
 """
@@ -17,6 +18,7 @@ import tempfile
 from datetime import UTC, date, datetime, time
 from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
+from time import monotonic
 
 from scope_common.model import Deal, Goal, Row
 from scope_connectors.mapping import map_company
@@ -80,6 +82,29 @@ def write_snapshot(company_out: Path, as_of: date) -> dict:
     return snapshot
 
 
+def write_health(company_out: Path, ran_at: datetime, timings: dict[str, float]) -> dict:
+    """What Settings shows as system health (3.8). In the demo the pipeline runs when the site
+    is built, so these are that build's real step times; a deployment reads its own runs."""
+    at = ran_at.isoformat().replace("+00:00", "Z")
+    latest = [
+        {
+            "component": component,
+            "status": "succeeded",
+            "started_at": at,
+            "finished_at": at,
+            "detail": {"seconds": round(seconds, 2)},
+        }
+        for component, seconds in timings.items()
+    ]
+    health = {
+        "latest": latest,
+        "runs": latest,
+        "note": "In the demo, the pipeline runs on seeded data each time the site is built.",
+    }
+    (company_out / "health.json").write_text(json.dumps(health, indent=2) + "\n")
+    return health
+
+
 def build_demo(seed: int, today: date, out: Path) -> list[dict]:
     out = Path(out)
     synced = datetime.combine(today, time(6), tzinfo=UTC)
@@ -87,18 +112,26 @@ def build_demo(seed: int, today: date, out: Path) -> list[dict]:
         manifest = generate(seed=seed, today=today, out=Path(tmp))
         for entry in manifest:
             org = entry["org_id"]
+            timings = {}
+            t0 = monotonic()
             tables = map_company(Path(tmp) / org, synced)
             tables["goals"] = demo_goals(tables, org, today)
+            timings["sync"] = monotonic() - t0
             target = out / org
             if target.exists():
                 shutil.rmtree(target)
+            t0 = monotonic()
             con = build(
                 tables,
                 BuildInfo(org, entry["company_name"], entry["source_system"], today),
                 target,
             )
             con.close()
+            timings["transform"] = monotonic() - t0
+            t0 = monotonic()
             write_snapshot(target, today)
+            timings["metrics"] = monotonic() - t0
+            write_health(target, synced, timings)
     load_metrics().export_json(out / "metrics.json")
     (out / "companies.json").write_text(json.dumps(manifest, indent=2) + "\n")
     return manifest

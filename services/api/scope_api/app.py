@@ -2,7 +2,8 @@
 
 Environment (set by the CDK stack):
     DATA_BUCKET, TABLE_NAME, ORG_ID
-    USER_POOL_ID, CLIENT_ID, AUTH_DOMAIN (the managed sign-in page's host)
+    USER_POOL_ID, AUTH_DOMAIN (the sign-in page's host)
+    CLIENT_ID, or CLIENT_ID_PARAMETER: the Parameter Store name holding it
 """
 
 from __future__ import annotations
@@ -53,6 +54,9 @@ class Api:
         )
         table = (dynamodb or boto3.resource("dynamodb")).Table(env["TABLE_NAME"])
         self.store = OpsStore(table, env["ORG_ID"])
+        if not env.get("CLIENT_ID"):
+            name = env["CLIENT_ID_PARAMETER"]
+            env["CLIENT_ID"] = boto3.client("ssm").get_parameter(Name=name)["Parameter"]["Value"]
         self.verifier = TokenVerifier(region, env["USER_POOL_ID"], env["CLIENT_ID"], keys)
         self.routes: dict[tuple[str, str], tuple[str | None, Callable[[Caller | None], Any]]] = {
             ("GET", "/api/config"): (None, self.config),

@@ -11,6 +11,14 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
+    # The operational table's access-pattern tests run against DynamoDB Local here (build plan 3.2);
+    # locally they use moto.
+    services:
+      dynamodb:
+        image: amazon/dynamodb-local:latest
+        ports: ["8000:8000"]
+    env:
+      DYNAMODB_ENDPOINT: http://localhost:8000
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
@@ -22,6 +30,8 @@ jobs:
       - run: make install
       # Lint, tests, cdk synth, and the approved-services guard. No AWS credentials exist here.
       - run: make check
+      # The Lambda bundle builds and runs with nothing else on the path (build plan 3.3).
+      - run: make lambda-smoke
 
   # The demo in Safari's engine (WebKit) on iPhone, iPad and Mac sizes, plus Chrome, Android Chrome
   # and Firefox. Apple devices are the main audience (owner, 2026-12-02).

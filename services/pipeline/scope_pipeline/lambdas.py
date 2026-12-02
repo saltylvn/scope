@@ -96,8 +96,9 @@ def _timed(ctx: Context, component: str, step: Callable[[], dict[str, Any]]) -> 
 
 
 def _today(event: dict[str, Any] | None) -> date:
+    """The run's date: from the scheduler's time (`2026-12-02T10:23:00Z`), a date, or now."""
     given = (event or {}).get("today")
-    return date.fromisoformat(given) if given else datetime.now(UTC).date()
+    return date.fromisoformat(given[:10]) if given else datetime.now(UTC).date()
 
 
 # ------------------------------------------------------------------ steps

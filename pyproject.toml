@@ -38,6 +38,8 @@ select = ["E", "F", "W", "I", "B", "UP", "S", "SIM"]
 
 [tool.ruff.lint.per-file-ignores]
 "**/tests/**" = ["S101"]
+# Build scripts run fixed commands (uv, python) with arguments from this repository.
+"infra/scripts/*.py" = ["S603", "S607"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["scope_api", "scope_common", "scope_connectors", "scope_pipeline", "scope_seed"]
