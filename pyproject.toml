@@ -21,7 +21,7 @@ package = false
 
 [tool.pytest.ini_options]
 testpaths = ["services", "data"]
-pythonpath = ["services/common", "services/connectors", "services/connectors/tests", "data/seed", "data/seed/tests"]
+pythonpath = ["services/common", "services/connectors", "services/pipeline", "services/connectors/tests", "data/seed", "data/seed/tests"]
 addopts = "-q --strict-markers"
 
 [tool.ruff]
@@ -37,4 +37,4 @@ select = ["E", "F", "W", "I", "B", "UP", "S", "SIM"]
 "**/tests/**" = ["S101"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["scope_common", "scope_connectors", "scope_seed"]
+known-first-party = ["scope_common", "scope_connectors", "scope_pipeline", "scope_seed"]

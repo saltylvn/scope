@@ -2,7 +2,7 @@
 # environment so `cdk synth` cannot reach an account, and nothing here deploys.
 NO_AWS := env -u AWS_ACCESS_KEY_ID -u AWS_SECRET_ACCESS_KEY -u AWS_SESSION_TOKEN -u AWS_PROFILE CDK_DISABLE_CLI_TELEMETRY=true
 
-.PHONY: install check lint test synth check-services seed
+.PHONY: install check lint test synth check-services seed demo-data
 
 install:
 	uv sync
@@ -30,3 +30,8 @@ check-services:
 SEED ?= 42
 seed:
 	PYTHONPATH=data/seed uv run python -m scope_seed --seed $(SEED) --out dist/seed
+
+# Seed, map, transform, and write the demo marts and metric catalogue to dist/demo (1.5, 1.6).
+PY_PATH := services/common:services/connectors:services/pipeline:data/seed
+demo-data:
+	PYTHONPATH=$(PY_PATH) uv run python -m scope_pipeline.demo --seed $(SEED) --out dist/demo

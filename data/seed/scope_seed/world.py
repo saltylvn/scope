@@ -287,7 +287,9 @@ class Builder:
     def closed_deal(self, org: Org, created: datetime, won: bool | None = None):
         if won is None:
             won = self.rng.random() < self.p.win_rate
-        closed_at = (created + DAY * self.rng.uniform(20, 90)).replace(microsecond=0)
+        closed_at = created + DAY * self.rng.uniform(20, 90)
+        # A deal never closes in the future: recent deals close in the last few days at latest.
+        closed_at = min(closed_at, self.now - DAY * self.rng.uniform(1, 6)).replace(microsecond=0)
         stage = len(self.p.stages) - 1 if won else self.rng.randrange(len(self.p.stages))
         deal = self.new_deal(
             org, created, "won" if won else "lost", stage, closed_at.date(), closed_at
@@ -326,6 +328,9 @@ class Builder:
             for _ in range(self.rng.choices((0, 1, 2, 3), (30, 45, 20, 5))[0]):
                 d_created = self.between(created + DAY, self.now - DAY * 5)
                 if d_created < self.now - DAY * 100:
+                    self.closed_deal(org, d_created)
+                elif d_created < self.now - DAY * 25 and self.rng.random() < 0.5:
+                    # recent deals close too, so this quarter has wins and losses to show
                     self.closed_deal(org, d_created)
                 else:
                     self.open_deal(org, d_created)

@@ -1,0 +1,167 @@
+# Every number Scope shows is defined here once (design 6.3). The dashboards, agents,
+# ask-your-data, and the MCP server all read this file.
+#
+# Each metric's `sql` runs against the marts (data/sql/marts) and returns one row with a
+# `value` column. `records` (optional) returns the rows behind the number, for drill-down.
+# A metric may use another with {{ other_metric_id }}, which expands to that metric's value.
+# Times are "as of" the build date in `meta`; nothing here reads the clock.
+version: 1
+metrics:
+  - id: won_revenue_qtd
+    label: Won this quarter
+    description: Total amount of deals won since the start of the current quarter.
+    unit: usd
+    grain: quarter
+    sql: |
+      SELECT coalesce(sum(d.amount), 0) AS value
+      FROM deals d, meta m
+      WHERE d.status = 'won' AND d.closed_at >= m.quarter_start
+    records: |
+      SELECT d.id, d.company_name, d.owner_name, d.amount, d.closed_at
+      FROM deals d, meta m
+      WHERE d.status = 'won' AND d.closed_at >= m.quarter_start
+      ORDER BY d.closed_at DESC
+
+  - id: revenue_goal
+    label: Quarter goal
+    description: The revenue goal for the current quarter, as entered in Settings.
+    unit: usd
+    grain: quarter
+    sql: |
+      SELECT max(g.target) AS value
+      FROM goals g, meta m
+      WHERE g.period = m.quarter_label AND g.metric = 'won_revenue' AND g.owner_id IS NULL
+
+  - id: weighted_forecast
+    label: Likely to close this quarter
+    description: >-
+      Open deals due by the end of the quarter, each counted at the share of deals that
+      reached its stage and were won in the last year.
+    unit: usd
+    grain: quarter
+    sql: |
+      SELECT coalesce(round(sum(d.amount * w.win_rate), 2), 0) AS value
+      FROM deals d JOIN stage_win_rates w ON w.stage = d.stage, meta m
+      WHERE d.status = 'open' AND d.close_date <= m.quarter_end
+    records: |
+      SELECT d.id, d.company_name, d.stage, d.amount, w.win_rate,
+             round(d.amount * w.win_rate, 2) AS weighted_amount, d.close_date
+      FROM deals d JOIN stage_win_rates w ON w.stage = d.stage, meta m
+      WHERE d.status = 'open' AND d.close_date <= m.quarter_end
+      ORDER BY weighted_amount DESC
+
+  - id: pace
+    label: Pace to goal
+    description: Won this quarter plus what is likely to close, as a share of the goal.
+    unit: percent
+    grain: quarter
+    sql: |
+      SELECT CASE WHEN {{ revenue_goal }} IS NULL OR {{ revenue_goal }} = 0 THEN NULL
+             ELSE round(({{ won_revenue_qtd }} + {{ weighted_forecast }}) / {{ revenue_goal }}, 4)
+             END AS value
+
+  - id: goal_gap
+    label: Gap to goal
+    description: How much more needs to close this quarter to reach the goal, if anything.
+    unit: usd
+    grain: quarter
+    sql: |
+      SELECT greatest({{ revenue_goal }} - {{ won_revenue_qtd }} - {{ weighted_forecast }}, 0)
+        AS value
+
+  - id: open_pipeline
+    label: Open pipeline
+    description: Total amount of all open deals.
+    unit: usd
+    grain: snapshot
+    sql: |
+      SELECT coalesce(sum(amount), 0) AS value FROM deals WHERE status = 'open'
+    records: |
+      SELECT id, company_name, owner_name, stage, amount, close_date
+      FROM deals WHERE status = 'open' ORDER BY amount DESC
+
+  - id: win_rate
+    label: Win rate
+    description: Of the deals closed in the last 365 days, the share that were won.
+    unit: percent
+    grain: trailing_365_days
+    sql: |
+      SELECT round(count(*) FILTER (WHERE d.status = 'won') / nullif(count(*), 0), 4) AS value
+      FROM deals d, meta m
+      WHERE d.status IN ('won', 'lost') AND d.closed_at >= m.now_ts - INTERVAL 365 DAY
+
+  - id: stale_deals
+    label: Stale deals
+    description: Open deals with no stage change and no activity in 30 days.
+    unit: count
+    grain: snapshot
+    sql: SELECT count(*) AS value FROM deals WHERE is_stale
+    records: |
+      SELECT id, company_name, owner_name, stage, amount, days_since_touch
+      FROM deals WHERE is_stale ORDER BY days_since_touch DESC
+
+  - id: past_due_deals
+    label: Past their close date
+    description: Open deals whose expected close date has passed.
+    unit: count
+    grain: snapshot
+    sql: SELECT count(*) AS value FROM deals WHERE is_past_due
+    records: |
+      SELECT id, company_name, owner_name, stage, amount, close_date
+      FROM deals WHERE is_past_due ORDER BY close_date
+
+  - id: median_response_minutes
+    label: Typical time to first reply
+    description: Median minutes from a new lead to the first call or email, for leads in the last 30 days.
+    unit: minutes
+    grain: trailing_30_days
+    sql: |
+      SELECT median(l.response_minutes) AS value
+      FROM leads l, meta m
+      WHERE l.created_at >= m.now_ts - INTERVAL 30 DAY AND l.response_minutes IS NOT NULL
+
+  - id: leads_in_target
+    label: Leads answered within an hour
+    description: Share of leads from the last 30 days that got a first call or email within 60 minutes.
+    unit: percent
+    grain: trailing_30_days
+    sql: |
+      SELECT round(count(*) FILTER (WHERE l.status = 'in_target') / nullif(count(*), 0), 4)
+        AS value
+      FROM leads l, meta m
+      WHERE l.created_at >= m.now_ts - INTERVAL 30 DAY
+
+  - id: waiting_leads
+    label: Leads still waiting
+    description: Leads from the last 30 days that nobody has called or emailed yet.
+    unit: count
+    grain: snapshot
+    sql: |
+      SELECT count(*) AS value
+      FROM leads l, meta m
+      WHERE l.status = 'waiting' AND l.created_at >= m.now_ts - INTERVAL 30 DAY
+    records: |
+      SELECT l.id, l.company_name, l.source, l.created_at, l.hours_open
+      FROM leads l, meta m
+      WHERE l.status = 'waiting' AND l.created_at >= m.now_ts - INTERVAL 30 DAY
+      ORDER BY l.created_at
+
+  - id: clients_at_risk
+    label: Clients at risk
+    description: Customers with no reply or meeting in more than 45 days.
+    unit: count
+    grain: snapshot
+    sql: SELECT count(*) AS value FROM clients WHERE health = 'red'
+    records: |
+      SELECT id, name, owner_name, days_since_two_way, next_renewal_date, reasons
+      FROM clients WHERE health = 'red' ORDER BY days_since_two_way DESC
+
+  - id: clients_to_watch
+    label: Clients to watch
+    description: Customers with no reply or meeting in 22 to 45 days.
+    unit: count
+    grain: snapshot
+    sql: SELECT count(*) AS value FROM clients WHERE health = 'yellow'
+    records: |
+      SELECT id, name, owner_name, days_since_two_way, next_renewal_date, reasons
+      FROM clients WHERE health = 'yellow' ORDER BY days_since_two_way DESC
