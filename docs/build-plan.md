@@ -4,13 +4,15 @@ Read `docs/superpowers/specs/2026-12-02-scope-design.md` first. This plan turns 
 
 ## How to work this plan
 
+Every task group goes through plan → design → build → test → ship → review ([engineering process](engineering-process.md)).
+
 - Do phases in order. Inside a phase, do tasks in order unless marked *(parallel)*.
 - One branch and one pull request per task group. Never commit to `main` directly.
 - Write the test first. A task is done when its acceptance checks pass in CI, not when the code exists.
 - Before using any SDK, API, or price from memory, check current documentation. Items marked **(verify)** in the design must be checked the first time they are touched, and the design updated with what you found.
 - If a task needs an AWS service that is not on the approved list in `infra/approved-services.json`, stop and ask the owner.
 - If a task would cost money beyond model tokens and a few cents of S3, stop and ask the owner.
-- At the end of each phase: update the cost estimate (design section 18), update `docs/STATUS.md`, and prompt the owner to write their portfolio note.
+- At the end of each phase: update the cost estimate (design section 18), update `docs/STATUS.md`, write the phase review in `docs/reviews/`, and prompt the owner to write their portfolio note.
 
 ## Repository layout
 

@@ -30,6 +30,7 @@ An AWS solutions architect with strong SQL, Python, and revenue-leadership exper
 9. **Stay in scope.** Items under "Deferred" in the plan are not built without the owner asking.
 10. **Keep the README current.** This is a public showcase repository. At the end of every phase, update `README.md`: the status table, the demo link, screenshots, and the "what's built" list. Never let the README claim something that is not built.
 11. **Slack.** Do not call `conversations.history` or `conversations.replies`. Read risk R1 before anything involving distribution to clients.
+12. **Follow the build cycle.** Plan → design → build → test → ship → review ([docs/engineering-process.md](docs/engineering-process.md)). Fill every section of the pull request template. When a phase's acceptance checks pass, write its review in `docs/reviews/phase-N.md` from the template there, and ask the owner for their "what I built and why" note.
 
 ## When you finish a session
 

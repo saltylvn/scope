@@ -41,6 +41,29 @@ flowchart LR
 - **Infrastructure:** AWS CDK. One template deploys a complete copy per client into the client's own AWS account.
 - **Cost:** designed to stay inside AWS always-free allowances. The only expected spend is model tokens.
 
+## How this project is built
+
+Scope is also a record of how I approach software engineering. Every phase, and every task inside it, goes through the same cycle, and each stage leaves an artifact in this repository:
+
+```mermaid
+flowchart LR
+  P[Plan] --> D[Design] --> B[Build] --> T[Test] --> S[Ship] --> R[Review]
+  R -. lessons feed the next plan .-> P
+```
+
+| Stage | Where to see it |
+|---|---|
+| **Plan** | [Intent, users, goals, and anti-goals](docs/superpowers/specs/2026-12-02-scope-design.md#1-intent): what Scope is for, and what would make it a failure even if it worked. [Build plan](docs/build-plan.md): ten phases, each ending in something demoable |
+| **Design** | [Approaches considered](docs/superpowers/specs/2026-12-02-scope-design.md#4-approaches-considered) with trade-offs, architecture, data model, security, [cost guardrails](docs/superpowers/specs/2026-12-02-scope-design.md#18-cost-guardrails), [risks](docs/superpowers/specs/2026-12-02-scope-design.md#20-risks-and-open-questions), and a [decision log](docs/superpowers/specs/2026-12-02-scope-design.md#23-decision-log) |
+| **Build** | One pull request per task group, written by AI coding models under [working rules](AGENTS.md) I set; every PR follows the [cycle template](.github/pull_request_template.md) |
+| **Test** | Acceptance checks for every task; tests written first; CI runs lint, types, tests, infrastructure synth, and a [cost guard](infra/approved-services.json) that blocks expensive AWS services |
+| **Ship** | The public demo (from Phase 2); the README never claims something that isn't built |
+| **Review** | [Phase reviews](docs/reviews/) with what was verified, what surprised us, and a "what I built and why" note; [STATUS](docs/STATUS.md) hands off the exact next task |
+
+The full process, with a worked example of a constraint that arrived mid-build, is in [docs/engineering-process.md](docs/engineering-process.md).
+
+**What was settled before any code was written:** who Scope is for and what it must never do; four alternatives for deployment, compute, agent runtime, and analytics, each with a recorded choice; a data model; every AWS service checked against its always-free allowance; ten risks with a position on each; and a learning track so I can explain every service in the diagram.
+
 ## Design principles
 
 1. No agent changes anything without a person approving it.
@@ -56,6 +79,8 @@ flowchart LR
 | [Design](docs/superpowers/specs/2026-12-02-scope-design.md) | Intent, constraints, architecture, data model, agents, Slack, MCP, security, cost, risks |
 | [Build plan](docs/build-plan.md) | Ten phases, each with tasks and acceptance checks |
 | [AWS mentorship track](docs/aws-mentorship.md) | What to learn and practise by hand in each phase |
+| [Engineering process](docs/engineering-process.md) | The plan → design → build → test → ship → review cycle, with a worked example |
+| [Phase reviews](docs/reviews/) | What each phase delivered and what it taught |
 | [Status](docs/STATUS.md) | Where the build is now |
 | [AGENTS.md](AGENTS.md) | Working rules for AI models contributing to this repository |
 
@@ -63,7 +88,7 @@ flowchart LR
 
 | Phase | Outcome | Status |
 |---|---|---|
-| 0 | Foundations: AWS account guardrails, project scaffold, CI | Not started |
+| 0 | Foundations: AWS account guardrails, project scaffold, CI | In progress: scaffold, CI, and cost guard done; AWS account steps pending |
 | 1 | Seeded data and the common model | Not started |
 | 2 | Public demo, version 1 | Not started |
 | 3 | Backend core: sign-in, API, lake, nightly pipeline | Not started |
