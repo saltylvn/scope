@@ -9,6 +9,7 @@ from datetime import UTC, date, datetime, timedelta
 
 import pytest
 from conftest import SEED, TODAY, now_utc, read, truth
+
 from scope_seed import generate
 
 COMPANIES = {

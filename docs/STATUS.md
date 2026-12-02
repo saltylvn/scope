@@ -2,7 +2,7 @@
 
 **Last updated:** 2026-12-02
 **Current phase:** 0 — Foundations (in progress; AWS steps pending) and 1 — Seeded data (in progress, all local)
-**Next task:** 0.1 / 0.2 — owner tasks (account, MFA, Identity Center, budget). Cost decision made (see below). Then 0.4 deploy/destroy and 0.6 OIDC role, which need AWS. **Builder's next task: 1.3** — `CrmConnector` interface and the fixture connector.
+**Next task:** 0.1 / 0.2 — owner tasks (account, MFA, Identity Center, budget). Cost decision made (see below). Then 0.4 deploy/destroy and 0.6 OIDC role, which need AWS. **Builder's next task: 1.4** — map each raw shape onto the common model.
 
 ## Phases
 
@@ -36,7 +36,8 @@
 |---|---|---|
 | 1.1 | Done | `services/common/scope_common/model.py`: seven tables as pydantic models with lineage columns, UTC timestamps, enums, hashed contact emails; Arrow/Parquet schemas generated from the models |
 | 1.2 | Done | `data/seed/scope_seed`: three invented companies (two HubSpot-shaped, one Pipedrive-shaped); deterministic by seed and date; plants stale deals, past-due deals, slow and waiting leads, one quiet client before a renewal, and two drifting clients. Tests find each problem from the raw files independently of the generator. `make seed` writes `dist/seed/` (~600 KB) |
-| 1.3–1.6 | Not started | |
+| 1.3 | Done | `services/connectors`: `CrmConnector` interface, a contract suite every connector must pass, and the fixture connector. Writes refuse anything without a matching, unused human approval. Design choices recorded in design §7 |
+| 1.4–1.6 | Not started | |
 
 ## Open questions for the owner
 

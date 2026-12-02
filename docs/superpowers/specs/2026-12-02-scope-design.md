@@ -251,6 +251,16 @@ class CrmConnector:
 - **Pipedrive (second):** API token, same storage. Its job in version 1 is to prove the interface holds for a second CRM.
 - **Fixture connector:** reads seeded files instead of an API. The demo and all automated tests use it.
 
+**How it is built (Phase 1, task 1.3) and the future problems each choice heads off:**
+
+| Choice | Why, looking ahead |
+|---|---|
+| One shared **contract test suite** every connector must pass (`services/connectors/tests/contract.py`) | HubSpot and Pipedrive (Phase 9) and any later CRM are proven against the same rules as the fixture, so swapping CRMs cannot quietly change behaviour |
+| **Keyset cursors** (last record's modified-time and id), opaque to callers | The same cursor resumes an interrupted backfill and starts the next incremental sync, so sync needs one code path, not two. Ids are not offsets, so records added mid-sync are not skipped |
+| `ApprovedAction` carries a **fingerprint** of the exact action approved | An action edited after approval is refused. Phase 5's "edit" button must create a new proposal that is approved again, which keeps the audit log honest |
+| **Replay refused:** each approved action executes once | A retried queue message or double click cannot write twice to a client's CRM |
+| Approvals must name a person and a past, timezone-aware time | Every write in the audit log has a who and a when |
+
 ## 8. Insights
 
 All four are explainable arithmetic over the common model. Each produces an *insight card*: a headline, the number, the trend, the records behind it, and a suggested next step.
@@ -530,6 +540,8 @@ Structured JSON logs through Powertools for AWS Lambda; a correlation id carried
 **Decided by the owner:** per-client deployment in the client's AWS account · serverless on always-free services with Lambda · Slack integration with bots instead of built-in chat · React and DuckDB · an MCP server · HubSpot first · all four insights · pipeline hygiene, ask-your-data, approval queue · readiness check, agent library, hours-saved tracker · public demo with marketing agency, IT managed services, and home services companies · public repository, kept current as a showcase.
 
 **2026-12-02, owner:** Scope must be self-sustaining on price and never need paid scaling. The owner's AWS credits (about $100) may be used; out-of-pocket cash is capped at $25 per year. A Paid-plan account with budget alerts is accepted (alerts do not stop spending). Changed: section 18 guardrail 1, section 9.5 token budget and six-layer model spend plan, build plan task 0.2, AGENTS.md rule 1. Later the same day the owner set two stages: use the credits in the first year, then free-cost tools only (section 18, "Two cost stages").
+
+**2026-12-02, builder (task 1.3):** connector contract suite, keyset cursors, fingerprinted approvals with replay protection. See section 7.
 
 **Builder's calls, open to change:** Pipedrive as second CRM · Strands Agents as the agent framework · DuckDB in both Lambda and the browser · Python for Lambda code, TypeScript for React and CDK · CloudFront with function URLs instead of API Gateway · Cognito for sign-in · Parameter Store for secrets · `us-west-2` · one Slack app with personas · read-only MCP in version 1 · the home-services demo company running on Pipedrive-shaped data · rule-based forecasting and health scores · Paid-plan AWS accounts with budgets.
 
