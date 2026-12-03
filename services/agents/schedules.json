@@ -1,0 +1,9 @@
+{
+  "$comment": "Scheduled agents for the CDK stack, one EventBridge Scheduler schedule each, in the org's time zone. Must match the definitions' triggers; services/agents/tests/test_schedules.py checks it.",
+  "schedules": [
+    { "agent": "pipeline_hygiene", "cron": "15 6 * * 1-5" },
+    { "agent": "briefing", "cron": "40 7 * * 1" },
+    { "agent": "lead_watch", "cron": "5 9-16 * * 1-5" },
+    { "agent": "client_watch", "cron": "30 6 * * *" }
+  ]
+}

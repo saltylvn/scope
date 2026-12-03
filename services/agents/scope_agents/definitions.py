@@ -20,10 +20,11 @@ import yaml
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from .actions import LOW_RISK, ActionKind
-from .models import Tier
 
 DEFINITIONS_DIR = Path(__file__).resolve().parents[1] / "definitions"
 Autonomy = Literal["suggest", "act_with_approval", "act_automatically"]
+# The same tiers as models.Tier; repeated so the API can read definitions without Strands.
+Tier = Literal["small", "main"]
 
 
 class Trigger(BaseModel):

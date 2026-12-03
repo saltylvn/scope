@@ -88,11 +88,13 @@ def run_agent(
     result = RunResult(defn.id, ctx.run_id, "off", "", [])
     if not enabled:
         result.text = "Switched off."
-    elif defn.mode == "rules":
+    elif defn.mode == "rules" or models.provider == "none":
         if logic is None:
             raise KeyError(f"{defn.id} is a rules agent with no rule logic in library.py")
         out = logic.rules(ctx, settings)
         result.outcome, result.text = "rules", out.text
+        if defn.mode == "agent":
+            result.reason = "models are off for this deployment"
     else:
         result = _run_model(defn, ctx, settings, models, budget, replies, logic)
 

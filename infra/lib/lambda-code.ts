@@ -12,7 +12,7 @@ const DIST = fileURLToPath(new URL("../../dist/lambda/", import.meta.url));
  * without building ~200 MB of wheels. Without it (a deploy), a missing bundle fails loudly, so a
  * placeholder is never deployed by accident.
  */
-export function lambdaCode(scope: Construct, name: "pipeline" | "api"): Code {
+export function lambdaCode(scope: Construct, name: "pipeline" | "api" | "agents"): Code {
   const placeholder = String(scope.node.tryGetContext("placeholderCode")) === "true";
   if (placeholder) {
     return Code.fromInline("def handler(event, context):\n    raise RuntimeError('placeholder')\n");

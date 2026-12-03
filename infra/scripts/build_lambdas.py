@@ -3,9 +3,9 @@
     uv run python infra/scripts/build_lambdas.py            # arm64 bundles for deploy
     uv run python infra/scripts/build_lambdas.py --smoke    # host-arch bundles, then run them
 
-Writes dist/lambda/pipeline and dist/lambda/api: our packages, the SQL and metric catalogue,
-and their third-party wheels, pinned to the versions in uv.lock. Lambda's Python runtime already
-has boto3, so it is not packed.
+Writes dist/lambda/pipeline, dist/lambda/api and dist/lambda/agents: our packages, the SQL and
+metric catalogue, and their third-party wheels, pinned to the versions in uv.lock. Lambda's
+Python runtime already has boto3, so it is not packed.
 
 The pipeline bundle is large (DuckDB and pyarrow) and must stay under Lambda's 250 MB unzipped
 limit, so the parts of pyarrow Scope never loads are removed (Flight, Substrait, C++ headers,
@@ -41,9 +41,26 @@ BUNDLES = {
         "data": True,
     },
     "api": {
-        "wheels": ["pyjwt", "cryptography", "pydantic", "tzdata"],
-        "packages": ["services/common/scope_common", "services/api/scope_api"],
+        "wheels": ["pyjwt", "cryptography", "pydantic", "pyyaml", "tzdata"],
+        # The API reads agent definitions and the approval path, never Strands or a model.
+        "packages": [
+            "services/common/scope_common",
+            "services/api/scope_api",
+            "services/agents/scope_agents",
+        ],
         "data": False,
+        "extra": ["services/agents/definitions"],
+    },
+    # Agents read the marts with DuckDB and the catalogue from metrics.yaml; no pyarrow.
+    "agents": {
+        "wheels": ["duckdb", "pydantic", "pyyaml", "tzdata", "strands-agents"],
+        "packages": [
+            "services/common/scope_common",
+            "services/pipeline/scope_pipeline",
+            "services/agents/scope_agents",
+        ],
+        "data": True,
+        "extra": ["services/agents/definitions"],
     },
 }
 
@@ -101,6 +118,8 @@ def build(name: str, target: Path, python_platform: str) -> int:
     )  # fmt: skip
     for pkg in spec["packages"]:
         shutil.copytree(ROOT / pkg, target / Path(pkg).name, ignore=shutil.ignore_patterns("tests"))
+    for extra in spec.get("extra", []):
+        shutil.copytree(ROOT / extra, target / Path(extra).name)
     if spec["data"]:
         (target / "data").mkdir()
         shutil.copytree(ROOT / "data" / "sql", target / "data" / "sql")

@@ -5,8 +5,10 @@ Agents name a tier (`small` or `main`), never a model. The tier resolves through
 code and permissions cannot disagree. Any model id outside that file is refused here before a
 request is built, and refused again by IAM if this check were ever bypassed.
 
-Three providers:
+Providers:
 
+- `none`: models are off; every agent runs its rule logic. The default for a deployment until
+  the owner enables Bedrock model access and sets a budget.
 - `bedrock`: Amazon Bedrock through Strands' `BedrockModel`. The only one that costs money.
 - `ollama`: a free local model for development (needs `pip install ollama` and a running Ollama).
 - `recorded`: `RecordedModel`, replies written in advance. Every test uses it, so the suite
@@ -27,7 +29,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from strands.models.model import Model
 
 Tier = Literal["small", "main"]
-Provider = Literal["bedrock", "ollama", "recorded"]
+Provider = Literal["none", "bedrock", "ollama", "recorded"]
 APPROVED_FILE = Path(__file__).with_name("approved_models.json")
 
 
@@ -108,6 +110,8 @@ def build_model(settings: ModelSettings, tier: Tier, replies: Iterable[dict] = (
     """The Strands model for a tier. Imports are local so the recorded provider needs no AWS
     client and the Lambda package does not load Ollama."""
     model_id, max_tokens = settings.resolve(tier)
+    if settings.provider == "none":
+        raise RuntimeError("models are off for this deployment")
     if settings.provider == "bedrock":
         from strands.models.bedrock import BedrockModel
 

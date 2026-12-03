@@ -204,3 +204,108 @@ def test_only_the_owner_changes_lead_response_settings(api):
     assert (body["can_edit_goals"], body["can_edit_settings"]) == (False, False)
     bad = {"lead_response": {"day_start": "18:00", "day_end": "08:00"}}
     assert write(api, "/api/settings", bad, token(["owner"]))[0] == 400
+
+
+# ---------------------------------------------------------------- Phase 5 (5.5, 5.9, 5.10)
+
+
+def _proposal(api, target="d1"):
+    from scope_agents.actions import Approvals, Proposal
+
+    p = Proposal(
+        kind="create_task",
+        target={"type": "deal", "id": target, "name": "Acme"},
+        title="Follow up on Acme",
+        preview="Call Acme.",
+        reason="Quiet for 40 days.",
+    )
+    return Approvals(api.store).propose(
+        p, agent_id="pipeline_hygiene", run_id="r1", minutes_saved=6
+    )
+
+
+def test_a_lead_approves_and_it_is_recorded(api):
+    a = _proposal(api)
+    status, body = call(api, "/api/actions", token())
+    assert status == 200 and [x["id"] for x in body["pending"]] == [a["id"]]
+    assert write(api, "/api/actions", {"id": a["id"], "decision": "approve"}, token())[0] == 403
+    status, body = write(
+        api, "/api/actions", {"id": a["id"], "decision": "approve"}, token(["lead"], sub="lead-1")
+    )
+    assert status == 200 and body["action"]["decided_by"] == "user:lead-1"
+    status, body = write(
+        api, "/api/actions", {"id": a["id"], "decision": "reject"}, token(["lead"])
+    )
+    assert status == 400 and "already approved" in body["error"]
+
+
+def test_edit_and_reject_are_recorded_with_who(api):
+    a = _proposal(api)
+    edit = {"id": a["id"], "decision": "edit", "changes": {"preview": "Email Acme."}}
+    status, body = write(api, "/api/actions", edit, token(["owner"], sub="own-1"))
+    assert status == 200 and body["action"]["edited_by"] == "user:own-1"
+    status, body = write(
+        api,
+        "/api/actions",
+        {"id": a["id"], "decision": "reject", "note": "not now"},
+        token(["owner"]),
+    )
+    assert status == 200 and body["action"]["status"] == "rejected"
+    events = [e["event"] for e in api.store.audit_log(datetime.now(UTC).strftime("%Y-%m"))]
+    assert {"action.proposed", "action.edited", "action.rejected"} <= set(events)
+    bad = {"id": a["id"], "decision": "delete"}
+    assert write(api, "/api/actions", bad, token(["owner"]))[0] == 400
+
+
+def test_agents_catalogue_switches_and_hours_saved(api):
+    status, body = call(api, "/api/agents", token())
+    assert status == 200 and {a["id"] for a in body["agents"]} >= {"pipeline_hygiene", "briefing"}
+    assert body["hours_saved"]["total_minutes"] == 0
+    a = _proposal(api)
+    write(api, "/api/actions", {"id": a["id"], "decision": "approve"}, token(["lead"]))
+    assert call(api, "/api/agents", token())[1]["hours_saved"]["total_minutes"] == 6
+    off = {"agent": "lead_watch", "enabled": False}
+    assert write(api, "/api/agents", off, token(["lead"]))[0] == 403
+    assert write(api, "/api/agents", off, token(["owner"]))[0] == 200
+    assert (
+        write(
+            api, "/api/agents", {"agent": "pipeline_hygiene", "minutes_saved": 4}, token(["owner"])
+        )[0]
+        == 200
+    )
+    body = call(api, "/api/agents", token())[1]
+    lead = next(x for x in body["agents"] if x["id"] == "lead_watch")
+    assert lead["enabled"] is False
+    assert body["hours_saved"]["total_minutes"] == 4
+    assert write(api, "/api/agents", {"agent": "nope"}, token(["owner"]))[0] == 400
+    assert (
+        write(api, "/api/agents", {"agent": "briefing", "settings": {"x": 1}}, token(["owner"]))[0]
+        == 400
+    )
+
+
+def test_settings_writes_keep_agent_switches(api):
+    write(api, "/api/agents", {"agent": "lead_watch", "enabled": False}, token(["owner"]))
+    write(api, "/api/settings", {"time_zone": "America/Denver"}, token(["owner"]))
+    assert api.store.settings()["agents"]["lead_watch"]["enabled"] is False
+
+
+def test_api_does_not_load_strands_or_duckdb():
+    """The API bundle carries no model or analytics engine (build_lambdas.py)."""
+    import subprocess
+    import sys
+
+    code = (
+        "import builtins\n"
+        "real = builtins.__import__\n"
+        "def guard(name, *a, **k):\n"
+        "    if name.split('.')[0] in ('strands', 'duckdb'):\n"
+        "        raise ImportError(name)\n"
+        "    return real(name, *a, **k)\n"
+        "builtins.__import__ = guard\n"
+        "import scope_api.app\n"
+    )
+    import os
+
+    env = {**os.environ, "PYTHONPATH": os.pathsep.join(p for p in sys.path if p)}
+    subprocess.run([sys.executable, "-c", code], check=True, env=env)  # noqa: S603
