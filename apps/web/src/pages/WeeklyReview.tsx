@@ -85,7 +85,7 @@ export function WeeklyReview() {
               </ul>
             )}
             <p className="mt-3 text-sm text-ink-3">
-              {review.narrative ?? "A written summary of these changes arrives with the briefing agent in Phase 5. Every sentence it writes will point back to a number on this page."}
+              {review.narrative ?? "The Weekly briefing agent writes a short summary of these changes each Monday. Every number it writes must match a number on this page, or the plain review is shown instead."}
             </p>
           </Card>
           <Card title="Every measure">

@@ -136,7 +136,6 @@ export function Overview() {
 
       <SectionRule>Needs you this week</SectionRule>
       <InsightCards org={org} />
-      <p className="text-sm text-ink-3">Hours saved by agents arrive in Phase 5.</p>
       <WorksWith />
     </>
   );

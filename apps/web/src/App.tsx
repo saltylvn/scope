@@ -17,6 +17,7 @@ import { Readiness } from "./pages/Readiness";
 import { Approvals } from "./pages/Approvals";
 import { Agents } from "./pages/Agents";
 import { WeeklyReview } from "./pages/WeeklyReview";
+import { HowAiHelps } from "./pages/HowAiHelps";
 
 function Home() {
   const companies = useCompanies();
@@ -51,6 +52,7 @@ export const routes = [
       { path: ":org/readiness", element: <Readiness /> },
       { path: ":org/approvals", element: <Approvals /> },
       { path: ":org/agents", element: <Agents /> },
+      { path: ":org/how-ai-helps", element: <HowAiHelps /> },
       { path: ":org/settings", element: <Settings /> },
       { path: "*", element: <Navigate to="/" replace /> },
     ],
