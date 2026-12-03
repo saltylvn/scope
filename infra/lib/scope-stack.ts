@@ -31,12 +31,12 @@ import {
   FunctionUrlAuthType,
   Runtime,
 } from "aws-cdk-lib/aws-lambda";
-import { PolicyStatement } from "aws-cdk-lib/aws-iam";
+import { Effect, ManagedPolicy, PolicyStatement, Role, ServicePrincipal } from "aws-cdk-lib/aws-iam";
 import { LogGroup, RetentionDays } from "aws-cdk-lib/aws-logs";
 import { StringParameter } from "aws-cdk-lib/aws-ssm";
 import { ContextAttribute, Schedule, ScheduleExpression, ScheduleTargetInput } from "aws-cdk-lib/aws-scheduler";
 import { LambdaInvoke as ScheduleLambda, StepFunctionsStartExecution } from "aws-cdk-lib/aws-scheduler-targets";
-import { CfnBudget } from "aws-cdk-lib/aws-budgets";
+import { CfnBudget, CfnBudgetsAction } from "aws-cdk-lib/aws-budgets";
 import {
   BlockPublicAccess,
   Bucket,
@@ -348,10 +348,13 @@ export class ScopeStack extends Stack {
           resources: bedrockModelArns(this.account, this.region),
         }),
       );
-      // Layer 5 (design 9.5): a Bedrock-only budget that emails the owner. The deny-InvokeModel
-      // budget action needs AWS::Budgets::BudgetsAction, not yet on the approved list.
+      // Layer 5 (design 9.5): a Bedrock-only budget that emails the owner at 80% and 100%, and at
+      // 100% attaches a deny-InvokeModel policy to the agents' role (owner-approved 2026-12-03).
+      // The first two action-enabled budgets are free (AWS Budgets pricing, checked 2026-12-03).
+      // AWS does not undo the action by itself: the owner reverses it in the Budgets console once
+      // the month resets, and until then the agents run on their rules.
       if (config.alarmEmail) {
-        new CfnBudget(this, "BedrockBudget", {
+        const budget = new CfnBudget(this, "BedrockBudget", {
           budget: {
             budgetName: `scope-bedrock-${config.orgId}`,
             budgetType: "COST",
@@ -369,6 +372,41 @@ export class ScopeStack extends Stack {
             subscribers: [{ subscriptionType: "EMAIL", address: config.alarmEmail as string }],
           })),
         });
+        const denyModels = new ManagedPolicy(this, "BedrockStop", {
+          description: "Attached by the Bedrock budget at 100%: stops every model call by the agents.",
+          statements: [
+            new PolicyStatement({
+              effect: Effect.DENY,
+              actions: ["bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream"],
+              resources: ["*"],
+            }),
+          ],
+        });
+        const agentsRole = agents.role as Role;
+        // The role AWS Budgets assumes to run the action: it may attach or detach that one policy
+        // on the agents' role, nothing else.
+        const actionRole = new Role(this, "BedrockStopRole", {
+          assumedBy: new ServicePrincipal("budgets.amazonaws.com"),
+          description: "Lets AWS Budgets attach the Bedrock stop policy to the agents' role.",
+        });
+        actionRole.addToPolicy(
+          new PolicyStatement({
+            actions: ["iam:AttachRolePolicy", "iam:DetachRolePolicy"],
+            resources: [agentsRole.roleArn],
+            conditions: { ArnEquals: { "iam:PolicyARN": denyModels.managedPolicyArn } },
+          }),
+        );
+        const stop = new CfnBudgetsAction(this, "BedrockStopAction", {
+          budgetName: budget.ref,
+          actionType: "APPLY_IAM_POLICY",
+          actionThreshold: { type: "PERCENTAGE", value: 100 },
+          approvalModel: "AUTOMATIC",
+          notificationType: "ACTUAL",
+          executionRoleArn: actionRole.roleArn,
+          definition: { iamActionDefinition: { policyArn: denyModels.managedPolicyArn, roles: [agentsRole.roleName] } },
+          subscribers: [{ type: "EMAIL", address: config.alarmEmail }],
+        });
+        stop.node.addDependency(actionRole);
       }
     }
     for (const s of AGENT_SCHEDULES) {

@@ -175,6 +175,7 @@ describe("ScopeStack", () => {
     expect(agents.Properties.ReservedConcurrentExecutions).toBe(1);
     expect(JSON.stringify(template.toJSON())).not.toContain("bedrock:");
     expect(ofType("AWS::Budgets::Budget")).toHaveLength(0);
+    expect(ofType("AWS::Budgets::BudgetsAction")).toHaveLength(0);
   });
 
   it("5.3 one schedule per scheduled agent, in the company's time zone", () => {
@@ -219,5 +220,38 @@ describe("ScopeStack with models on", () => {
     expect(budget.Properties.Budget.BudgetLimit.Amount).toBe(1);
     expect(budget.Properties.NotificationsWithSubscribers.map((n: Json) => n.Notification.Threshold)).toEqual([80, 100]);
     expect(checkTemplate(json, rules)).toEqual([]);
+  });
+
+  it("5.2 at 100% the budget attaches a deny-InvokeModel policy to the agents' role", () => {
+    const actions = all.filter((r) => r.Type === "AWS::Budgets::BudgetsAction");
+    expect(actions).toHaveLength(1);
+    const a = actions[0]!.Properties;
+    expect(a).toMatchObject({
+      ActionType: "APPLY_IAM_POLICY",
+      ActionThreshold: { Type: "PERCENTAGE", Value: 100 },
+      ApprovalModel: "AUTOMATIC",
+      NotificationType: "ACTUAL",
+      Subscribers: [{ Type: "EMAIL", Address: "owner@example.com" }],
+    });
+    // The policy it attaches denies model calls, and nothing else.
+    const policyId = a.Definition.IamActionDefinition.PolicyArn.Ref as string;
+    const policy = json.Resources[policyId]!;
+    expect(policy.Type).toBe("AWS::IAM::ManagedPolicy");
+    expect(policy.Properties.PolicyDocument.Statement).toEqual([
+      { Effect: "Deny", Action: ["bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream"], Resource: "*" },
+    ]);
+    // It goes on the agents function's role.
+    const agentsFn = all.find((r) => r.Type === "AWS::Lambda::Function" && r.Properties.Handler === "scope_agents.lambdas.handler")!;
+    const agentsRoleId = agentsFn.Properties.Role["Fn::GetAtt"][0] as string;
+    expect(a.Definition.IamActionDefinition.Roles).toEqual([{ Ref: agentsRoleId }]);
+    // The role AWS Budgets assumes may only attach or detach that policy on that role.
+    const roleId = a.ExecutionRoleArn["Fn::GetAtt"][0] as string;
+    expect(json.Resources[roleId]!.Properties.AssumeRolePolicyDocument.Statement[0].Principal).toEqual({ Service: "budgets.amazonaws.com" });
+    const grants = all
+      .filter((r) => r.Type === "AWS::IAM::Policy" && JSON.stringify(r.Properties.Roles).includes(roleId))
+      .flatMap((p) => p.Properties.PolicyDocument.Statement as Json[]);
+    expect(grants).toHaveLength(1);
+    expect(grants[0]!.Action).toEqual(["iam:AttachRolePolicy", "iam:DetachRolePolicy"]);
+    expect(grants[0]!.Condition).toEqual({ ArnEquals: { "iam:PolicyARN": { Ref: policyId } } });
   });
 });
