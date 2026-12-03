@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { columnKind, columnLabel, formatCell, formatDate, formatMetric } from "./format";
+import { columnKind, columnLabel, formatBusinessHours, formatCell, formatDate, formatMetric } from "./format";
 
 describe("formatMetric", () => {
   it("formats each unit", () => {
@@ -38,5 +38,12 @@ describe("columns", () => {
     expect(formatDate("2026-12-02")).toBe("Dec 2, 2026");
     expect(formatCell("list", ["a", "b"])).toBe("a; b");
     expect(formatCell("text", "closed_won")).toBe("closed won");
+  });
+});
+
+describe("formatBusinessHours", () => {
+  it("collapses runs of days and prints a 24-hour clock", () => {
+    expect(formatBusinessHours([1, 2, 3, 4, 5], 540, 1020)).toBe("Mon–Fri, 9:00–17:00");
+    expect(formatBusinessHours([6, 1, 2], 450, 990)).toBe("Mon, Tue, Sat, 7:30–16:30");
   });
 });

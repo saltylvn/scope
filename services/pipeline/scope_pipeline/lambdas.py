@@ -27,6 +27,7 @@ from typing import Any
 import boto3
 
 from scope_common.model import Goal
+from scope_common.settings import OrgSettings
 from scope_common.store import OpsStore
 from scope_connectors.mapping import map_company
 from scope_connectors.registry import resolve_options, validate
@@ -156,7 +157,8 @@ def run_transform(ctx: Context, today: date) -> dict[str, Any]:
         tables["goals"] = _goals(ctx, tables, today)
         source = next(p.name for p in (company / "raw").iterdir() if p.is_dir())
         out = ctx.fresh("out")
-        con = build(tables, BuildInfo(ctx.org, ctx.company_name, source, today), out)
+        settings = OrgSettings.from_store(ctx.store.settings(), ctx.env.get("TIME_ZONE"))
+        con = build(tables, BuildInfo(ctx.org, ctx.company_name, source, today, settings), out)
         con.close()
         uploaded = ctx.lake.upload(out / "curated", "curated", "*.parquet")
         uploaded += ctx.lake.upload(out / "marts", "marts", "*.parquet")

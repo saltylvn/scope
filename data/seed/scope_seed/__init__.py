@@ -42,12 +42,15 @@ def generate(seed: int, today: date, out: Path) -> list[dict]:
             "org_id": profile.org_id,
             "company_name": profile.name,
             "source_system": profile.source,
+            "time_zone": profile.tz,
             "seed": seed,
             "today": today.isoformat(),
             "counts": {obj: len(rows) for obj, rows in sorted(objects.items())},
             "planted": planted,
         }
         (root / "truth.json").write_text(json.dumps(truth, indent=2, sort_keys=True) + "\n")
-        manifest.append({k: truth[k] for k in ("org_id", "company_name", "source_system")})
+        manifest.append(
+            {k: truth[k] for k in ("org_id", "company_name", "source_system", "time_zone")}
+        )
     (out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
     return manifest

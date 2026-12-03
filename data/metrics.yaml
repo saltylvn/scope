@@ -112,17 +112,21 @@ metrics:
 
   - id: median_response_minutes
     label: Typical time to first reply
-    description: Median minutes from a new lead to the first call or email, for leads in the last 30 days.
+    description: >-
+      Median business minutes from a new lead to the first call or email, for leads in the last
+      30 days. Only minutes inside the company's working hours count (Settings).
     unit: minutes
     grain: trailing_30_days
     sql: |
-      SELECT median(l.response_minutes) AS value
+      SELECT median(l.business_response_minutes) AS value
       FROM leads l, meta m
-      WHERE l.created_at >= m.now_ts - INTERVAL 30 DAY AND l.response_minutes IS NOT NULL
+      WHERE l.created_at >= m.now_ts - INTERVAL 30 DAY AND l.business_response_minutes IS NOT NULL
 
   - id: leads_in_target
-    label: Leads answered within an hour
-    description: Share of leads from the last 30 days that got a first call or email within 60 minutes.
+    label: Leads answered in target
+    description: >-
+      Share of leads from the last 30 days that got a first call or email within the response
+      target, counted in business hours (default: one business hour).
     unit: percent
     grain: trailing_30_days
     sql: |
@@ -141,7 +145,8 @@ metrics:
       FROM leads l, meta m
       WHERE l.status = 'waiting' AND l.created_at >= m.now_ts - INTERVAL 30 DAY
     records: |
-      SELECT l.id, l.company_name, l.source, l.created_at, l.hours_open
+      SELECT l.id, l.company_name, l.source, l.created_at, l.business_minutes_open,
+             l.is_overdue, l.hours_open
       FROM leads l, meta m
       WHERE l.status = 'waiting' AND l.created_at >= m.now_ts - INTERVAL 30 DAY
       ORDER BY l.created_at

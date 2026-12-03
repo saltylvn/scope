@@ -59,3 +59,34 @@ export function useRecords(org: string, metricId: string | null) {
   const sql = metricId ? (defs.data?.get(metricId)?.records ?? null) : null;
   return useSql(org, sql);
 }
+
+export interface OrgMeta {
+  time_zone: string;
+  lead_target_minutes: number;
+  business_days: number[];
+  day_start_minute: number;
+  day_end_minute: number;
+  quarter_label: string;
+}
+
+/** The build's facts and the org settings it used (meta mart, tasks 4.1 and 4.3). */
+export function useOrgMeta(org: string) {
+  const rows = useSql(
+    org,
+    "SELECT time_zone, lead_target_minutes, business_days, day_start_minute, day_end_minute, quarter_label FROM meta",
+  );
+  const row = rows.data?.[0];
+  return {
+    ...rows,
+    data: row
+      ? ({
+          time_zone: String(row.time_zone),
+          lead_target_minutes: Number(row.lead_target_minutes),
+          business_days: (row.business_days as number[]).map(Number),
+          day_start_minute: Number(row.day_start_minute),
+          day_end_minute: Number(row.day_end_minute),
+          quarter_label: String(row.quarter_label),
+        } satisfies OrgMeta)
+      : undefined,
+  };
+}

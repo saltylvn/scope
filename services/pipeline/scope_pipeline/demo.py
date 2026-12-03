@@ -21,6 +21,7 @@ from pathlib import Path
 from time import monotonic
 
 from scope_common.model import Deal, Goal, Row
+from scope_common.settings import OrgSettings
 from scope_connectors.mapping import map_company
 from scope_seed import generate
 
@@ -123,7 +124,13 @@ def build_demo(seed: int, today: date, out: Path) -> list[dict]:
             t0 = monotonic()
             con = build(
                 tables,
-                BuildInfo(org, entry["company_name"], entry["source_system"], today),
+                BuildInfo(
+                    org,
+                    entry["company_name"],
+                    entry["source_system"],
+                    today,
+                    OrgSettings(time_zone=entry["time_zone"]),
+                ),
                 target,
             )
             con.close()

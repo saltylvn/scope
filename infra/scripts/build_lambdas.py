@@ -31,7 +31,7 @@ HEADROOM_BYTES = 20 * 1024 * 1024
 
 BUNDLES = {
     "pipeline": {
-        "wheels": ["duckdb", "pyarrow", "pydantic", "pyyaml"],
+        "wheels": ["duckdb", "pyarrow", "pydantic", "pyyaml", "tzdata"],
         "packages": [
             "services/common/scope_common",
             "services/connectors/scope_connectors",
@@ -41,7 +41,7 @@ BUNDLES = {
         "data": True,
     },
     "api": {
-        "wheels": ["pyjwt", "cryptography"],
+        "wheels": ["pyjwt", "cryptography", "pydantic", "tzdata"],
         "packages": ["services/common/scope_common", "services/api/scope_api"],
         "data": False,
     },

@@ -90,3 +90,25 @@ export function formatCell(kind: ColumnKind, value: Value): string {
       return String(value).replace(/_/g, " ");
   }
 }
+
+const DAY_NAMES = ["", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+function clock(minutes: number): string {
+  return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`;
+}
+
+/** Working hours as people read them: ISO weekdays and minutes after midnight → "Mon–Fri, 9:00–17:00".
+ * Consecutive days collapse into a range. */
+export function formatBusinessHours(days: number[], startMinute: number, endMinute: number): string {
+  const sorted = [...days].sort((a, b) => a - b);
+  const runs: number[][] = [];
+  for (const d of sorted) {
+    const last = runs.at(-1);
+    if (last && d === last[last.length - 1]! + 1) last.push(d);
+    else runs.push([d]);
+  }
+  const dayText = runs
+    .map((r) => (r.length > 2 ? `${DAY_NAMES[r[0]!]}–${DAY_NAMES[r.at(-1)!]}` : r.map((d) => DAY_NAMES[d]).join(", ")))
+    .join(", ");
+  return `${dayText}, ${clock(startMinute)}–${clock(endMinute)}`;
+}

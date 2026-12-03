@@ -20,7 +20,7 @@ timestamps the metric SQL runs unchanged in both places.
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
 
@@ -29,6 +29,7 @@ import pyarrow as pa
 import pyarrow.ipc
 
 from scope_common.model import TABLES, Row, to_arrow
+from scope_common.settings import OrgSettings, minutes_of
 
 from .paths import DATA_DIR
 
@@ -42,6 +43,25 @@ class BuildInfo:
     company_name: str
     source_system: str
     as_of: date
+    settings: OrgSettings = field(default_factory=OrgSettings)
+
+
+def build_info_table(info: BuildInfo) -> pa.Table:
+    """One row of build facts and the org settings that shape the marts (meta mart)."""
+    lead = info.settings.lead_response
+    return pa.table(
+        {
+            "org_id": [info.org_id],
+            "company_name": [info.company_name],
+            "source_system": [info.source_system],
+            "as_of": pa.array([info.as_of], pa.date32()),
+            "time_zone": [info.settings.time_zone],
+            "lead_target_minutes": pa.array([lead.target_minutes], pa.int32()),
+            "business_days": pa.array([list(lead.business_days)], pa.list_(pa.int32())),
+            "day_start_minute": pa.array([minutes_of(lead.day_start)], pa.int32()),
+            "day_end_minute": pa.array([minutes_of(lead.day_end)], pa.int32()),
+        }
+    )
 
 
 def ordered_sql(folder: Path) -> list[tuple[str, str]]:
@@ -101,17 +121,7 @@ def build(
     for table in TABLES:
         arrow = to_arrow(table, tables.get(table, []))
         con.register(f"mapped_{table}", arrow)
-    con.register(
-        "build_info",
-        pa.table(
-            {
-                "org_id": [info.org_id],
-                "company_name": [info.company_name],
-                "source_system": [info.source_system],
-                "as_of": pa.array([info.as_of], pa.date32()),
-            }
-        ),
-    )
+    con.register("build_info", build_info_table(info))
 
     for name, sql in ordered_sql(sql_dir / "curated"):
         con.execute(f"CREATE TABLE main.{name} AS {sql}")
