@@ -15,7 +15,7 @@ const ITEMS: Item[] = [
   { name: "Any browser", tone: "info" },
 ];
 
-const SWATCH = { brand: "bg-brand-solid", info: "bg-info", caution: "bg-caution", ai: "bg-ai" } as const;
+const SWATCH = { brand: "bg-brand-solid", info: "bg-info", caution: "bg-caution yellow-edge", ai: "bg-ai" } as const;
 
 function Row({ hidden }: { hidden?: boolean }) {
   return (

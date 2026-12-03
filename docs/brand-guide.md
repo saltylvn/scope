@@ -66,7 +66,7 @@ Scope uses only the four colours in its logo, in this order of how often they ap
 |---|---|---|---|
 | 1 (main) | **Orange** | `#FF9900` | Scope's identity, primary buttons, focus rings, the active navigation item, the goal, "needs you", and at risk / behind pace |
 | 1 (main) | **Blue** | `#5C95EE` | Links, the frontend, information, the first chart series, and healthy / on pace |
-| 2 | **Yellow** | `#FFF100` | The backend and pipeline, and watch / stale |
+| 2 | **Yellow** | `#FFF100` (edge `#EDDD0C`) | The backend and pipeline, and watch / stale; the demo notice strip and the logo's fourth square |
 | 3 (least) | **Purple** | `#D27FE3` | The logo, and AI agents only (from Phase 5). Never a status. |
 
 **Text stays neutral.** Words are the ink colours (black on light, off-white on dark); the colour sits in the shape beside the word (● healthy, ■ watch, ▲ at risk, ◆ needs you), so status is never colour alone and no brown or olive "ink shades" are needed. The one exception is links, in a deeper blue (`#2F62C0` on light, `#5C95EE` on dark) so they pass WCAG AA. Text on an orange or yellow fill is the dark ink. `apps/web/src/lib/contrast.test.ts` checks every pairing on every build.

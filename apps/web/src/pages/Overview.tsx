@@ -15,7 +15,7 @@ import type { Insight } from "../data/types";
 import { formatMetric } from "../lib/format";
 
 /** A pixel block in the Amplify palette beside a card's label, coloured by the card's meaning. */
-const PIXEL: Record<string, string> = { bad: "bg-bad", caution: "bg-caution", warn: "bg-warn", good: "bg-good", info: "bg-info" };
+const PIXEL: Record<string, string> = { bad: "bg-bad", caution: "bg-caution yellow-edge", warn: "bg-warn", good: "bg-good", info: "bg-info" };
 
 /** One insight card from the latest pipeline run (design §8, task 4.5): the headline and its
  * number, the trend from the weekly review, and a suggested next step. */

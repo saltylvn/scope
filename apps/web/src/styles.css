@@ -47,6 +47,8 @@
   --c-ai-ink: #171717;
   --c-caution: #fff100;
   --c-caution-ink: #171717;
+  /* DuckDB's yellow edge: a hairline that keeps the bright yellow visible on white. */
+  --c-caution-edge: #eddd0c;
 
   --c-good: #5c95ee;
   --c-good-ink: #171717;
@@ -148,6 +150,7 @@
   --color-ai-ink: var(--c-ai-ink);
   --color-caution: var(--c-caution);
   --color-caution-ink: var(--c-caution-ink);
+  --color-caution-edge: var(--c-caution-edge);
   --color-good: var(--c-good);
   --color-good-ink: var(--c-good-ink);
   --color-bad: var(--c-bad);
@@ -216,9 +219,16 @@ body {
   }
 }
 
-/* The demo notice: a soft yellow strip that fades out, after duckdb.org's announcement bar. */
+/* The demo notice: the logo yellow, after duckdb.org's announcement bar. Dark ink in both themes. */
 .demo-strip {
-  background: linear-gradient(90deg, color-mix(in oklab, var(--c-caution) 34%, var(--surface)), var(--surface) 70%);
+  background: linear-gradient(90deg, var(--c-caution), color-mix(in oklab, var(--c-caution) 45%, #ffffff) 50%, var(--c-caution));
+  border-color: var(--c-caution-edge);
+  color: #171717;
+}
+
+/* A yellow fill with its edge, so it reads on white (swatches, pills). */
+.yellow-edge {
+  box-shadow: inset 0 0 0 1px var(--c-caution-edge);
 }
 
 /* A small boxed mono tag, like "DEMO" or "PHASE 5". */
