@@ -2,7 +2,7 @@
 <!-- Scope's social preview card (Open Graph and the GitHub repository preview).
      Light theme, as the owner asked (2026-12-03). Rendered to PNG by scripts/render-social.mjs; edit here, then run `pnpm social`.
      Style: docs/brand-guide.md (warm near-black, hairlines, 12 px corners, no shadows,
-     Manrope / Inter / Source Code Pro, Amazon-orange brand, DuckDB-yellow and React-blue accents). -->
+     Manrope / Inter / Source Code Pro, only the four logo colours: orange, blue, lilac, yellow). -->
 <html lang="en">
 <head>
 <meta charset="utf-8" />
@@ -13,9 +13,9 @@
   @font-face { font-family: "Source Code Pro"; src: url("../../node_modules/@fontsource/source-code-pro/files/source-code-pro-latin-600-normal.woff2") format("woff2"); font-weight: 600; }
   :root {
     /* Scope's light theme (src/styles.css): warm paper, brown ink. Bright accents are fills only;
-       text in an accent uses its ink shade (orange #A35400, pink #B0306A, green #1D7A4D). */
+       text in an accent uses its ink shade (orange #A35400, blue #2F62C0, lilac #8E3BA6, yellow #6B6400). */
     --canvas: #f5f7fa; --surface: #ffffff; --track: #edf0f5; --line: #dde3eb; --ink: #0f1419; --ink-2: #454e59; --ink-3: #5e6773;
-    --orange: #ff9900; --orange-ink: #a35400; --yellow: #fff100; --react: #149eca; --good-ink: #1d7a4d; --good: #30a46c; --caution: #ffd940; --caution-ink: #7a5c00; --bad: #e5484d; --bad-ink: #b4232a; --info: #5c95ee;
+    --orange: #ff9900; --orange-ink: #a35400; --yellow: #fff100; --react: #5c95ee; --good-ink: #2f62c0; --good: #5c95ee; --caution: #fff100; --caution-ink: #6b6400; --bad: #d27fe3; --bad-ink: #8e3ba6; --info: #5c95ee;
   }
   * { box-sizing: border-box; margin: 0; }
   html, body { width: 100vw; height: 100vh; overflow: hidden; background: var(--canvas); color: var(--ink); font-family: Inter, sans-serif;
@@ -105,7 +105,7 @@
 </div>
 <script>
   // A fixed pattern, so every render is identical: mostly empty cells, a few blocks in the palette.
-  const colors = ["#ff9900", "#fff100", "#58c4dc", "#ff77a9", "#5c95ee", "#d27fe3"];
+  const colors = ["#ff9900", "#fff100", "#5c95ee", "#ff9900", "#5c95ee", "#d27fe3"];
   const map = { o: 0, y: 1, r: 2, p: 3, b: 4, l: 5 };
   const pattern = ["......... o .b".replace(/ /g, "."), "...........y.p", ".............l"];
   const g = document.getElementById("glyphs");
