@@ -1,0 +1,112 @@
+<!doctype html>
+<!-- Scope's social preview card (Open Graph and the GitHub repository preview).
+     Light theme, as the owner asked (2026-12-03). Rendered to PNG by scripts/render-social.mjs; edit here, then run `pnpm social`.
+     Style: docs/brand-guide.md (warm near-black, hairlines, 12 px corners, no shadows,
+     Manrope / Inter / Source Code Pro, Amazon-orange brand, DuckDB-yellow and React-blue accents). -->
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<style>
+  @font-face { font-family: Manrope; src: url("../../node_modules/@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2") format("woff2"); font-weight: 200 800; }
+  @font-face { font-family: Inter; src: url("../../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; }
+  @font-face { font-family: "Source Code Pro"; src: url("../../node_modules/@fontsource/source-code-pro/files/source-code-pro-latin-500-normal.woff2") format("woff2"); font-weight: 500; }
+  @font-face { font-family: "Source Code Pro"; src: url("../../node_modules/@fontsource/source-code-pro/files/source-code-pro-latin-600-normal.woff2") format("woff2"); font-weight: 600; }
+  :root {
+    /* Scope's light theme (src/styles.css): warm paper, brown ink. Bright accents are fills only;
+       text in an accent uses its ink shade (orange #A35400, pink #B0306A, green #1D7A4D). */
+    --canvas: #f3f0e8; --surface: #fbfaf6; --track: #ebe5d8; --line: #e0d8c8; --ink: #3b2720; --ink-2: #665247; --ink-3: #7a685e;
+    --orange: #ff9900; --orange-ink: #a35400; --yellow: #fff100; --react: #149eca; --pink-ink: #b0306a; --good-ink: #1d7a4d;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 100vw; height: 100vh; overflow: hidden; background: var(--canvas); color: var(--ink); font-family: Inter, sans-serif; }
+  .frame { position: relative; width: 100%; height: 100%; padding: 40px 72px 92px; display: grid; grid-template-columns: 1.08fr 0.92fr; gap: 56px; align-items: center; }
+  /* pixel-glyph field along the top edge: Scope's own motif in the Amplify palette */
+  .glyphs { position: absolute; top: 0; right: 0; display: grid; grid-template-columns: repeat(14, 18px); gap: 6px; padding: 18px 22px; opacity: .9; }
+  .glyphs i { width: 18px; height: 18px; border-radius: 4px; display: block; }
+  .glyphs i[style] { box-shadow: inset 0 0 0 1px rgb(59 39 32 / .12); }
+  .rule { position: absolute; left: 72px; right: 72px; bottom: 40px; height: 1px; background: var(--line); }
+  .rule::before, .rule::after { content: ""; position: absolute; top: -4px; width: 1px; height: 9px; background: var(--orange); }
+  .rule::before { left: 0; } .rule::after { right: 0; }
+  /* The AWS line: a plain statement in text, no AWS logos or artwork (brand guide §1a, §8). */
+  .aws { position: absolute; left: 72px; right: 72px; bottom: 58px; display: flex; align-items: center; gap: 16px; }
+  .aws .label { color: var(--orange-ink); }
+  .aws .svc { font: 500 15px "Source Code Pro"; color: var(--ink-2); }
+  .aws .free { margin-left: auto; font: 500 13px "Source Code Pro"; color: var(--ink-3); }
+  .brand { display: flex; align-items: center; gap: 14px; margin-bottom: 30px; }
+  .mark { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; width: 44px; height: 44px; padding: 7px; border-radius: 10px; background: #13100b; }
+  .mark i { border-radius: 3px; display: block; }
+  .word { font-family: Manrope; font-weight: 800; font-size: 34px; letter-spacing: -.01em; }
+  .tag { margin-left: 6px; font: 600 13px/1 "Source Code Pro"; letter-spacing: .14em; text-transform: uppercase; color: var(--orange-ink); border: 1px solid #e8c48a; padding: 7px 10px; border-radius: 7px; }
+  h1 { font-family: Manrope; font-weight: 800; font-size: 60px; line-height: 1.04; letter-spacing: -.025em; text-wrap: balance; }
+  h1 em { font-style: normal; color: var(--orange-ink); }
+  p.sub { margin-top: 22px; font-size: 22px; line-height: 1.45; color: var(--ink-2); max-width: 30ch; }
+  .stack { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 34px; }
+  .chip { background: var(--surface); display: inline-flex; align-items: center; gap: 9px; font: 500 15px/1 "Source Code Pro"; color: var(--ink-2); border: 1px solid var(--line); border-radius: 999px; padding: 9px 14px 9px 11px; }
+  .chip b { width: 10px; height: 10px; border-radius: 3px; display: block; box-shadow: inset 0 0 0 1px rgb(59 39 32 / .18); }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 26px 28px; }
+  .label { font: 600 12px/1 "Source Code Pro"; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); }
+  .head { display: flex; justify-content: space-between; align-items: baseline; }
+  .big { margin-top: 14px; font: 600 50px/1 "Source Code Pro"; letter-spacing: -.02em; }
+  .big small { font: 500 19px Inter; color: var(--ink-3); margin-left: 8px; letter-spacing: 0; }
+  .bar { position: relative; margin-top: 22px; height: 14px; border-radius: 4px; background: var(--track); }
+  .won { position: absolute; inset: 0 auto 0 0; width: 62.7%; border-radius: 4px 0 0 4px; background: var(--orange); }
+  .likely { position: absolute; top: 0; bottom: 0; left: calc(62.7% + 2px); width: 21.5%; border-radius: 0 4px 4px 0;
+    background: repeating-linear-gradient(135deg, var(--orange) 0 2px, transparent 2px 7px); opacity: .85; }
+  .goal { position: absolute; top: -6px; bottom: -6px; left: 96%; width: 2px; background: var(--ink); }
+  .legend { display: flex; gap: 18px; margin-top: 14px; font: 500 13px "Source Code Pro"; color: var(--ink-3); }
+  .legend span { display: inline-flex; align-items: center; gap: 7px; }
+  .legend i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+  .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 14px; }
+  .tile { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 16px 15px; }
+  .tile .v { margin-top: 10px; font: 600 28px/1 "Source Code Pro"; }
+  .tile .s { margin-top: 9px; font-size: 13.5px; color: var(--ink-2); display: flex; align-items: center; gap: 6px; }
+  .badge { font: 500 13px Inter; color: var(--ink-2); display: inline-flex; gap: 6px; align-items: center; }
+</style>
+</head>
+<body>
+<div class="frame">
+  <div class="glyphs" aria-hidden="true" id="glyphs"></div>
+  <div>
+    <div class="brand">
+      <div class="mark"><i style="background:#ff9900"></i><i style="background:#5c95ee"></i><i style="background:#d27fe3"></i><i style="background:#fff100"></i></div>
+      <span class="word">Scope</span>
+      <span class="tag">Live demo</span>
+    </div>
+    <h1>An elevated view of a <em>small business</em>.</h1>
+    <p class="sub">Pipeline pace, speed-to-lead, client health and AI readiness, from the CRM you already use.</p>
+    <div class="stack">
+      <span class="chip"><b style="background:var(--orange)"></b>AWS serverless</span>
+      <span class="chip"><b style="background:var(--yellow)"></b>DuckDB</span>
+      <span class="chip"><b style="background:var(--react)"></b>React</span>
+    </div>
+  </div>
+  <div>
+    <div class="card">
+      <div class="head"><span class="label">Pace this quarter</span><span class="badge">85% of goal, with likely deals</span></div>
+      <div class="big">$260.9K<small>won · $416K goal</small></div>
+      <div class="bar"><div class="won"></div><div class="likely"></div><div class="goal"></div></div>
+      <div class="legend"><span><i style="background:var(--orange)"></i>Won</span><span><i style="background:repeating-linear-gradient(135deg,var(--orange) 0 2px,transparent 2px 4px)"></i>Likely</span><span><i style="background:var(--ink);width:2px"></i>Goal</span></div>
+    </div>
+    <div class="tiles">
+      <div class="tile"><div class="label">First reply</div><div class="v">39m</div><div class="s">business hours</div></div>
+      <div class="tile"><div class="label">Clients</div><div class="v">1</div><div class="s"><span style="color:var(--pink-ink)">▲</span> at risk</div></div>
+      <div class="tile"><div class="label">AI ready</div><div class="v">93</div><div class="s"><span style="color:var(--good-ink)">✓</span> 5 of 5 agents</div></div>
+    </div>
+  </div>
+  <div class="aws"><span class="label">Built on AWS</span><span class="svc">Lambda · Step Functions · DynamoDB · S3 · CloudFront · Cognito · CDK</span><span class="free">always-free tier</span></div>
+  <div class="rule"></div>
+</div>
+<script>
+  // A fixed pattern, so every render is identical: mostly empty cells, a few blocks in the palette.
+  const colors = ["#ff9900", "#fff100", "#58c4dc", "#ff77a9", "#5c95ee", "#d27fe3"];
+  const map = { o: 0, y: 1, r: 2, p: 3, b: 4, l: 5 };
+  const pattern = ["......... o .b".replace(/ /g, "."), "...........y.p", ".............l"];
+  const g = document.getElementById("glyphs");
+  for (const row of pattern) for (const ch of row) {
+    const i = document.createElement("i");
+    if (ch in map) i.style.background = colors[map[ch]];
+    g.appendChild(i);
+  }
+</script>
+</body>
+</html>

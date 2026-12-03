@@ -28,7 +28,7 @@ The owner wants Scope to feel familiar to anyone who uses AWS, while the skin st
 
 **From Atlas (the skin):** hairline borders, no shadows, 12 px corners, Inter, Manrope, and Source Code Pro, quiet tinted badges, and colour by meaning (sections 1 and 4).
 
-**Where the line sits.** Scope must never look like an AWS product or page. It uses no AWS, Amazon, or Amplify logos, no Amazon Ember font, and no copied AWS artwork, and it does not say "AWS" in its name or headings. "Built on AWS" appears only in the architecture page and README, as a plain statement. This keeps the familiarity honest and avoids implying AWS made or endorses Scope.
+**Where the line sits.** Scope must never look like an AWS product or page. It uses no AWS, Amazon, or Amplify logos, no Amazon Ember font, and no copied AWS artwork, and it does not say "AWS" in its name or headings. "Built on AWS" appears only in the architecture page, the README and the social preview card (owner, 2026-12-03), as a plain statement in text with the services named. This keeps the familiarity honest and avoids implying AWS made or endorses Scope.
 
 ## 1b. Influence: nitro-ui.com (owner, 2026-12-02)
 
@@ -141,3 +141,7 @@ Architecture diagrams (README, `docs/architecture/`) colour nodes by layer: back
 ## 8. Logos and names
 
 The colours only signal the stack. Scope does not use the Amazon, AWS, DuckDB, or React logos except where their published guidelines allow (for example, a "built with" list). Scope is not affiliated with any of them.
+
+## 9. Social preview card
+
+`apps/web/scripts/social/preview.html`, rendered by `pnpm social` (in `apps/web`) to `apps/web/public/og.png` (1200 × 630, the link preview for the demo) and `docs/images/social-preview.png` (1280 × 640, for the GitHub repository's social preview, uploaded by hand in Settings → General). Light theme (owner, 2026-12-03). It shows demo numbers from Lumen & Lark, so re-render when the seed changes. The Open Graph and X tags are added to the demo build only (`vite.config.ts`, `socialTags`); a client deployment is private and gets none.
