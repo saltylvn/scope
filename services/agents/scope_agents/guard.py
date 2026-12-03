@@ -112,3 +112,11 @@ def stopped_by_guard(exc: BaseException) -> BaseException | None:
             return seen
         seen = seen.__cause__ or seen.__context__
     return None
+
+
+def root_cause(exc: BaseException) -> BaseException:
+    """The first error behind Strands' wrappers, for the run's reason and the log."""
+    seen = exc
+    while (nxt := seen.__cause__ or seen.__context__) is not None:
+        seen = nxt
+    return seen

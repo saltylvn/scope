@@ -20,7 +20,7 @@ from scope_agents.models import (
 
 def test_tiers_resolve_to_cheap_approved_models():
     s = ModelSettings()
-    assert s.resolve("small") == ("us.amazon.nova-micro-v1:0", 400)
+    assert s.resolve("small") == ("us.amazon.nova-micro-v1:0", 1000)
     assert s.resolve("main") == ("us.amazon.nova-lite-v1:0", 900)
 
 
@@ -46,7 +46,7 @@ def test_tiers_can_be_repointed_inside_the_list():
 def test_bedrock_provider_builds_without_calling(monkeypatch):
     m = build_model(ModelSettings(provider="bedrock"), "small")
     assert m.get_config()["model_id"] == "us.amazon.nova-micro-v1:0"
-    assert m.get_config()["max_tokens"] == 400
+    assert m.get_config()["max_tokens"] == 1000
 
 
 def test_recorded_model_drives_a_strands_tool_loop():

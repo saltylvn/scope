@@ -12,7 +12,7 @@ from scope_agents.budget import Budget
 from scope_agents.definitions import AgentDefinition, library, load_definition
 from scope_agents.library import allowed_numbers, unsupported_numbers
 from scope_agents.models import ModelSettings
-from scope_agents.runner import run_agent
+from scope_agents.runner import run_agent, visible_text
 from scope_agents.tools import REGISTRY
 
 NOW = lambda: datetime(2026, 12, 3, 12, tzinfo=UTC)  # noqa: E731
@@ -144,6 +144,11 @@ def test_hygiene_model_run_is_checked_and_gaps_filled(ctx, store, table, planted
     tasks = {p["target"]["id"] for p in r.proposals if p["kind"] == "create_task"}
     assert tasks == set(planted["stale_deals"]), "the check filled what the model missed"
     assert "rules added" in r.note
+    n = len(r.proposals)
+    assert r.text.startswith("I proposed 1 follow-up. ")
+    assert r.text.endswith(
+        f"added from the rules, so {n} follow-ups proposed for stale or past-due deals."
+    )
 
 
 def test_budget_used_up_falls_back_to_rules_with_no_model_call(ctx, store, table, planted):
@@ -264,3 +269,32 @@ def test_demo_output_needs_no_model_and_lists_every_agent(demo_root, table):
     assert out["if_all_approved"]["total_minutes"] == sum(
         a["minutes_saved"] for a in out["pending"]
     )
+
+
+@pytest.mark.parametrize(
+    ("raw", "shown"),
+    [
+        ("<thinking>I have the data.</thinking>\n\nA strong week.", "A strong week."),
+        ("A strong week.<THINKING>note</THINKING> Keep going.", "A strong week. Keep going."),
+        ("A strong week.\n<thinking>unfinished", "A strong week."),
+        ("No tags here.", "No tags here."),
+    ],
+)
+def test_the_models_thinking_is_never_shown(raw, shown):
+    """Nova Lite and Micro wrote <thinking> blocks in the 5.1 smoke test (2026-12-03)."""
+    assert visible_text(raw) == shown
+
+
+def test_a_briefing_with_thinking_tags_shows_only_the_answer(ctx, store, table):
+    top = ctx.review["top"][0]["headline"]
+    raw = f"<thinking>I will write the review.</thinking>\n\nA strong week. {top}."
+    r = run_agent(
+        library()["briefing"],
+        ctx,
+        models=MODELS,
+        budget=budget(table),
+        store=store,
+        replies=[{"tool": "get_weekly_review", "input": {}}, {"text": raw}],
+        clock=NOW,
+    )
+    assert r.outcome == "model" and r.text == f"A strong week. {top}."

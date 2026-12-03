@@ -16,6 +16,7 @@ outcome, proposals, model turns, tokens, cost, and each tool call, so wasted tur
 from __future__ import annotations
 
 import logging
+import re
 import time
 import uuid
 from dataclasses import asdict, dataclass, field
@@ -26,7 +27,7 @@ from strands import Agent
 
 from .budget import Budget
 from .definitions import AgentDefinition
-from .guard import GuardedModel, stopped_by_guard
+from .guard import GuardedModel, root_cause, stopped_by_guard
 from .library import LOGIC, Outcome
 from .models import ModelSettings, approved, build_model
 from .tools import REGISTRY, RunContext
@@ -108,6 +109,15 @@ def run_agent(
     return result
 
 
+THINKING = re.compile(r"<thinking>.*?(?:</thinking>|$)", re.DOTALL | re.IGNORECASE)
+
+
+def visible_text(text: str) -> str:
+    """The reply a person reads: Nova writes its reasoning in <thinking> tags before tool calls
+    and sometimes before the answer (seen in the 5.1 smoke test); that part is never shown."""
+    return re.sub(r"\n{3,}", "\n\n", THINKING.sub("", text)).strip()
+
+
 def _run_model(
     defn: AgentDefinition,
     ctx: RunContext,
@@ -135,13 +145,15 @@ def _run_model(
     )
     result = RunResult(defn.id, ctx.run_id, "model", "", [])
     try:
-        text = str(agent(defn.task.format(**settings))).strip()
+        text = visible_text(str(agent(defn.task.format(**settings))))
         out = logic.check(ctx, settings, text) if logic and logic.check else Outcome(text, True)
         result.text, result.note = out.text, out.note
     except Exception as exc:
         stop = stopped_by_guard(exc)
-        result.reason = str(stop) if stop else f"model error: {type(exc).__name__}"
-        log.warning("agent.fallback %s %s", defn.id, result.reason)
+        root = root_cause(exc)
+        result.reason = str(stop) if stop else f"model error: {type(root).__name__}"
+        # The provider's message names the problem (bad request, throttling); it holds no secrets.
+        log.warning("agent.fallback %s %s: %.300s", defn.id, result.reason, root)
         if logic is None:
             result.outcome = "fallback"
         else:

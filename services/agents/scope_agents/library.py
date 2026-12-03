@@ -103,7 +103,13 @@ def hygiene_check(ctx: RunContext, s: Settings, text: str) -> Outcome:
     note = f"rules added {filled} the model missed" if filled else ""
     n = len(ctx.proposals)
     summary = f"{n} follow-up{'s' if n != 1 else ''} proposed for stale or past-due deals."
-    return Outcome(text.strip() or summary, before > 0, note)
+    if not text.strip():
+        return Outcome(summary, False, note)
+    if filled:
+        # The model's own count is now short; say what was added so the total adds up.
+        more = f"{filled} more {'was' if filled == 1 else 'were'} added from the rules"
+        text = f"{text.strip()} {more}, so {summary[0].lower()}{summary[1:]}"
+    return Outcome(text.strip(), before > 0, note)
 
 
 # ---------------------------------------------------------------- briefing (5.7)

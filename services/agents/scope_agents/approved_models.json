@@ -19,7 +19,7 @@
     }
   },
   "tiers": {
-    "small": { "model": "us.amazon.nova-micro-v1:0", "max_tokens": 400 },
+    "small": { "model": "us.amazon.nova-micro-v1:0", "max_tokens": 1000 },
     "main": { "model": "us.amazon.nova-lite-v1:0", "max_tokens": 900 }
   }
 }
