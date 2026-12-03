@@ -292,6 +292,8 @@ All four are explainable arithmetic over the common model. Each produces an *ins
 | **Speed-to-lead** | Time from a new contact or deal to the first outbound activity; share answered inside the target (default 1 business hour); list of leads still waiting. | Median, percent in target, waiting list |
 | **Client health and renewal risk** | A green/yellow/red score from days since last two-way activity, activity trend, open deal or renewal date proximity, and owner changes. Every score lists its reasons. | Client list sorted by risk |
 
+**As built in Phase 4 (2026-12-03).** Cards are written by the pipeline (`scope_pipeline/insights.py`) to the operational table and to `insights.json`, and Overview shows them; every number on a card is a metric value or a record from `metrics.yaml`. Speed-to-lead counts business minutes in the org's time zone and working hours (org settings, default Monday–Friday 9:00–17:00, target 60 minutes). The weekly review covers pipeline created, revenue and deals won, deals lost, new leads, typical first reply, leads answered in target, and clients that went quiet; pace is a quarter-to-date figure with no weekly history, so it is on its own card instead. Client health does not yet use owner changes: the common model keeps only the current owner, and owner history arrives with incremental sync in Phase 9.
+
 ## 9. Agents
 
 ### 9.1 Shape
@@ -577,6 +579,16 @@ Structured JSON logs through Powertools for AWS Lambda; a correlation id carried
 - *Each deployment is one config file* (`infra/config/<name>.json`) whose connector list is validated by the registry in CI.
 - *Functions run on arm64, Python 3.13,* with reserved concurrency summing to 9. AWS keeps 10 unreserved, so an account limited to 10 concurrent executions must request more first (free; runbook `docs/runbooks/backend.md`).
 - *Structured logs are plain JSON lines for now;* Powertools (§19) joins with the agents in Phase 5, where correlation ids matter.
+
+**2026-12-03, builder (Phase 4), open to change:**
+- *Business minutes are computed in the pipeline,* with DuckDB's ICU time-zone functions. The browser's DuckDB has no ICU, so the leads mart carries the result. The time zone comes from the deployment config (`timeZone`) or the stored org settings.
+- *Org settings are one validated model* (`scope_common/settings.py`): time zone and the lead response target and hours. A change applies at the next nightly run.
+- *A saved goal moves pace and the gap at once.* The snapshot records the goals it was built with; when the saved goals differ, the browser replaces the `goals` table in DuckDB and reruns only the metrics whose SQL reads it. The demo keeps a visitor's goal in that browser; a client deployment saves it through `PUT /api/goals` (lead or owner). Settings writes need the owner.
+- *Writes carry the body's SHA-256 in `x-amz-content-sha256`,* because CloudFront's origin access control needs it to sign a PUT or POST to a function URL (CloudFront developer guide, checked 2026-12-03). The API checks the hash again, accepts at most 4 KB, never echoes the input in an error, and audits every write.
+- *CloudFront turns only 404 into the app,* not 403, so a member's 403 from the API reaches the app as a 403. S3 answers 404 for a missing path because origin access control may list the site bucket. An API with no data yet answers 503, not 404.
+- *The weekly review is rule-based:* each measure against the week before and the 8-week average, in the org's local weeks. A change is "top" when it moves at least 25% against the average, with a floor so tiny averages do not exaggerate.
+- *The readiness check scores 13 checks in SQL* (`marts/40_readiness.sql`): 100 points at 98% of records passing, 0 at 60%. The words and the agent gates are in `scope_pipeline/readiness.py`; an agent is "safe to switch on" when every area it relies on scores 70 or more.
+- *The seed plants data-quality problems only on records older than 180 days,* so the readiness scores differ by company while every recent insight stays the same.
 
 **Builder's calls, open to change:** Pipedrive as second CRM · Strands Agents as the agent framework · DuckDB in both Lambda and the browser · Python for Lambda code, TypeScript for React and CDK · CloudFront with function URLs instead of API Gateway · Cognito for sign-in · Parameter Store for secrets · `us-west-2` · one Slack app with personas · read-only MCP in version 1 · the home-services demo company running on Pipedrive-shaped data · rule-based forecasting and health scores · Paid-plan AWS accounts with budgets.
 

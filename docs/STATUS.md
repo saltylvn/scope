@@ -1,8 +1,8 @@
 # Status
 
-**Last updated:** 2026-12-02
-**Current phase:** 0 — Foundations (AWS steps pending on the owner) · 1 — done · 2 — code complete, not deployed · 3 — code complete, not deployed
-**Next task:** 0.1 / 0.2: owner tasks (account, MFA, Identity Center, budget). Then 0.4 (bootstrap) and 0.6 (OIDC role), which need AWS. Then deploy `ScopeWeb` (runbook `docs/runbooks/web.md`) and `Scope` (runbook `docs/runbooks/backend.md`) to run the Phase 2 and 3 checks that need a real account. **Builder's next task: 4.1** (Phase 4 can proceed locally on the demo).
+**Last updated:** 2026-12-03
+**Current phase:** 0 — Foundations (AWS steps pending on the owner) · 1 — done · 2 — code complete, not deployed · 3 — code complete, not deployed · 4 — done on the demo, not deployed
+**Next task:** 0.1 / 0.2: owner tasks (account, MFA, Identity Center, budget). Then 0.4 (bootstrap) and 0.6 (OIDC role), which need AWS. Then deploy `ScopeWeb` (runbook `docs/runbooks/web.md`) and `Scope` (runbook `docs/runbooks/backend.md`) to run the Phase 2 and 3 checks that need a real account. **Builder's next task: 5.1**, which needs Bedrock model access in the owner's account, so Phase 5 waits for the account. Phase 4 is reviewed ([review](reviews/phase-4.md)).
 
 ## Phases
 
@@ -10,7 +10,7 @@
 - [x] 1 Seeded data and the common model ([review](reviews/phase-1.md))
 - [x] 2 Public demo, version 1 — code complete, not deployed ([review](reviews/phase-2.md))
 - [x] 3 Backend core: code complete, not deployed ([review](reviews/phase-3.md))
-- [ ] 4 Insights complete
+- [x] 4 Insights complete: done on the demo, not deployed ([review](reviews/phase-4.md))
 - [ ] 5 Agents, approvals, and hours saved
 - [ ] 6 Ask-your-data
 - [ ] 7 Slack
@@ -69,6 +69,22 @@ All code is written and tested locally and in CI. Nothing is deployed: each acce
 | 3.8 | Done locally | `ApiDataSource` + `VITE_SCOPE_MODE=client` build (`make web-client`); Settings → System health, also in the public demo from the demo build's real step times |
 | 3.9 | Done | CDK tests: every function has reserved concurrency (sum 9), a 14-day log group, an error alarm; plus a workflow alarm (6 of 10 free); no wildcard IAM resources |
 | 3.10 | Done | `scope_connectors/registry.py`: `kind`, reads, writes, enabled; unknown or not-yet-available connectors fail validation; every `infra/config/*.json` is validated in CI |
+
+## Phase 4 tasks
+
+Built and tested on the three demo companies. The client-deployment checks run after deploy (runbook `docs/runbooks/backend.md`, rows 4.x).
+
+| # | State | Notes |
+|---|---|---|
+| 4.1 | Done locally | Settings → Revenue goal. A saved goal reruns pace and the gap in the browser at once (DuckDB swaps the `goals` table and reruns the 3 metrics that use it). Demo: kept in the visitor's browser. Client: `PUT /api/goals` (lead or owner) with the body hash CloudFront needs; audited. `PUT /api/settings` for the owner |
+| 4.2 | Done | Forecast and gap card on Pipeline, with the deals that close the gap; new metric `forecast_upside` (15 metrics), checked by hand |
+| 4.3 | Done | Business minutes in the org's time zone and hours (`timeZone` in the deployment config; settings in the table); overdue badge; planted slow leads stay slow |
+| 4.4 | Done | Every red or yellow client lists its reasons; owner changes wait for Phase 9 (no owner history yet) |
+| 4.5 | Done locally | Cards built by `insights.py`, stored as `INSIGHTS` and `app/insights.json`, shown on Overview |
+| 4.6 | Done locally | Readiness mart (13 SQL checks, 5 areas) + `readiness.py`; Readiness screen. Scores: Lumen & Lark 93, Ridgeline 81, Cedar & Pine 78; 5, 4 and 2 of 5 agents safe to switch on |
+| 4.7 | Done locally | Weekly review screen: last 4 weeks, top changes against the 8-week average; narrative in Phase 5 |
+
+Also fixed: a Phase 3 bug where CloudFront sent the API's 403s to the app's page (only 404 now goes there; the API answers 503 before the first run).
 
 ## Open questions for the owner
 

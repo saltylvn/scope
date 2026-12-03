@@ -26,6 +26,7 @@ Every resource is on `infra/approved-services.json`, and CI checks the template.
 2. **Check the account's Lambda concurrency limit.** Scope reserves 9 concurrent executions (the cost blast shield), and AWS requires 10 to stay unreserved. New accounts sometimes start at a limit of 10, and then the deploy fails. In the console: Service Quotas → AWS Lambda → *Concurrent executions*. If it is below 100, request 1,000. The increase is free. *Mentorship track 3.*
 3. Choose a unique sign-in prefix: `authDomainPrefix` in the config becomes `<prefix>.auth.us-west-2.amazoncognito.com`, which must be unique across AWS.
 4. Optional: add `"alarmEmail": "you@example.com"` to the config for alarm and nightly-run emails. Confirm the subscription email when it arrives.
+5. Set `timeZone` in the config to the company's time zone (an IANA name such as `America/Chicago`). Speed-to-lead counts business hours in it, and the weekly review uses its weeks. The owner can change it later in Settings; a change applies at the next nightly run.
 
 ## Deploy
 
@@ -37,7 +38,7 @@ make lambdas
 cd infra && pnpm cdk deploy Scope -c deployment=client-demo
 ```
 
-`make lambdas` builds the arm64 bundles into `dist/lambda/`. The pipeline bundle is ~181 MB unzipped, inside Lambda's 250 MB. A deploy without the bundles fails on purpose, so a placeholder is never deployed.
+`make lambdas` builds the arm64 bundles into `dist/lambda/`. The pipeline bundle is ~200 MB unzipped (it carries time-zone data since Phase 4), inside Lambda's 250 MB. A deploy without the bundles fails on purpose, so a placeholder is never deployed.
 
 Then build the app and upload it:
 
@@ -73,6 +74,10 @@ Cognito emails a temporary password. Groups are the roles: `owner`, `lead`, `mem
 | 3.7 | `curl -i <SiteUrl>/api/me` returns 401. As a `member`, `/api/health` and `/api/admin/users` return 403. The function URL called directly (not through CloudFront) returns 403 |
 | 3.8 | The dashboards show the same numbers as the public demo for Lumen & Lark Creative. Settings shows each step as working |
 | 3.9 | Covered by `infra/test/scope-stack.test.ts`. Also check one alarm in the console |
+| 4.1 | As a `lead`, save a goal in Settings: Pipeline shows the new gap at once, and the audit log has a `goal.set` entry. As a `member`, the goal is read-only. `curl -X PUT <SiteUrl>/api/goals` with a body but no `x-amz-content-sha256` is refused |
+| 4.5 / 4.6 / 4.7 | After a nightly run, `/api/insights`, `/api/reviews` and `/api/readiness` answer 200 (503 before the first run). Overview, Weekly review and Readiness match the public demo for the same company |
+
+**What the API answers:** 401 without a valid sign-in, 403 for a role that may not use the route, 400 for a write that is too large, altered, or not valid (the reason names the field, never the value), and 503 when the pipeline has not run yet. CloudFront turns only a 404 into the app's page, so every other status reaches the app unchanged.
 
 ## Take it down
 

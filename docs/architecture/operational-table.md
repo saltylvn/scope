@@ -1,6 +1,6 @@
 # The operational table (build plan 3.2, design §6.4)
 
-One DynamoDB table holds everything that is not analytics: settings, people and roles, connector settings, sync cursors, goals, pipeline health, the audit log, and (from Phase 5) proposed actions and the model-spend counter.
+One DynamoDB table holds everything that is not analytics: settings, people and roles, connector settings, sync cursors, goals, pipeline health, the audit log, insight cards, weekly reviews, the readiness report, and (from Phase 5) proposed actions and the model-spend counter.
 
 **Capacity:** provisioned at a fixed 10 read and 10 write units, plus one index at 5/5, with no auto scaling. The account's always-free allowance is 25/25 in total, which leaves 10/10 for a scratch deployment. Keys and capacity are in [`table_schema.json`](../../services/common/scope_common/table_schema.json), read by both the CDK stack and the Python store, so the two cannot drift.
 
@@ -16,6 +16,9 @@ One DynamoDB table holds everything that is not analytics: settings, people and 
 | `ORG#<org>` | `HEALTH#<component>` | Latest run of each pipeline step | Settings → System health |
 | `ORG#<org>#RUNS#<yyyy-mm>` | `<iso time>#<component>` | Run history | Settings |
 | `ORG#<org>#AUDIT#<yyyy-mm>` | `<iso time>#<id>` | Audit log, append-only | Owner, reviews |
+| `ORG#<org>` | `INSIGHTS` | The latest insight cards, replaced each run (4.5) | Overview, API, Phase 5 agents |
+| `ORG#<org>` | `REVIEW#<week start>` | One weekly business review (4.7); the Phase 5 narrative updates the same item | Weekly review |
+| `ORG#<org>` | `READINESS` | The latest AI readiness report (4.6) | Readiness, Phase 8 MCP tool |
 | `ORG#<org>` | `ACTION#<id>` | A proposed action (Phase 5) | Approval queue |
 
 **Index `gsi1`:** `gsi1pk = ORG#<org>#ACTIONS#<status>`, `gsi1sk = <created time>`. It serves one question: "pending actions, oldest first".
