@@ -33,6 +33,7 @@ from .actions import Approvals
 from .budget import Budget, BudgetState
 from .definitions import library
 from .models import ModelSettings
+from .outside_tools import parse_allowlist, toolsets_for
 from .runner import run_agent
 from .tools import RunContext
 
@@ -88,15 +89,25 @@ def run(event: dict[str, Any], env: dict[str, str], *, s3=None, dynamodb=None, s
         ),
         review=reviews[0] if reviews else None,
     )
-    result = run_agent(
-        defn,
-        ctx,
-        models=ModelSettings(provider=env.get("MODEL_PROVIDER", "none")),  # type: ignore[arg-type]
-        budget=Budget(table, float(env.get("MONTHLY_BUDGET_USD", "1")), on_alert=alert),
-        store=store,
-        enabled=enabled,
-        overrides=switches.get("settings"),
-    )
+    provider = env.get("MODEL_PROVIDER", "none")
+    # Outside MCP servers (5.12): only for a model run, only servers the definition names, and
+    # only hosts on this deployment's allowlist (empty unless its config sets one).
+    servers = defn.mcp_servers if enabled and provider != "none" else ()
+    with toolsets_for(
+        servers,
+        store.settings().get("mcp_servers"),
+        parse_allowlist(env.get("MCP_ALLOWLIST")),
+    ) as outside:
+        result = run_agent(
+            defn,
+            ctx,
+            models=ModelSettings(provider=provider),  # type: ignore[arg-type]
+            budget=Budget(table, float(env.get("MONTHLY_BUDGET_USD", "1")), on_alert=alert),
+            store=store,
+            enabled=enabled,
+            overrides=switches.get("settings"),
+            outside=outside,
+        )
     if defn.id == "briefing" and result.text and reviews:
         store.put_review({**reviews[0], "narrative": result.text, "narrative_by": result.outcome})
     summary = result.summary()

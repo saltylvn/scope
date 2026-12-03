@@ -72,6 +72,7 @@ def run_agent(
     enabled: bool = True,
     overrides: dict | None = None,
     replies: list[dict] | None = None,
+    outside: dict[str, Any] | None = None,
     clock=lambda: datetime.now(UTC),
 ) -> RunResult:
     """Run one agent once. `replies` feeds the recorded model in tests and the demo."""
@@ -97,7 +98,7 @@ def run_agent(
         if defn.mode == "agent":
             result.reason = "models are off for this deployment"
     else:
-        result = _run_model(defn, ctx, settings, models, budget, replies, logic)
+        result = _run_model(defn, ctx, settings, models, budget, replies, logic, outside)
 
     result.proposals = list(ctx.proposals)
     result.tool_calls = list(ctx.tool_calls)
@@ -126,6 +127,7 @@ def _run_model(
     budget: Budget,
     replies: list[dict] | None,
     logic: Any,
+    outside: dict[str, Any] | None = None,
 ) -> RunResult:
     model_id, max_tokens = models.resolve(defn.model_tier)
     guarded = GuardedModel(
@@ -136,6 +138,11 @@ def _run_model(
         max_steps=defn.max_steps,
     )
     tools = REGISTRY.resolve(list(defn.tools), ctx)
+    # Outside MCP tools (5.12): only from servers this definition names and the run was given,
+    # each already checked against the deployment's allowlist by `outside_tools.Toolset`.
+    for name in defn.mcp_servers:
+        if outside and name in outside:
+            tools += outside[name].tools(ctx)
     agent = Agent(
         model=guarded,
         tools=tools,

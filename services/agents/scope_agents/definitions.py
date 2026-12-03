@@ -65,6 +65,9 @@ class AgentDefinition(BaseModel):
     trigger: Trigger
     mode: Literal["agent", "rules"] = "agent"
     tools: tuple[str, ...] = ()
+    # Outside MCP servers (by the name in the client's settings) whose allowed tools this agent
+    # may use (5.12). None by default; a server must also be on the deployment's allowlist.
+    mcp_servers: tuple[str, ...] = ()
     autonomy: Autonomy = "act_with_approval"
     action_kinds: tuple[ActionKind, ...] = ()
     settings: dict[str, Setting] = Field(default_factory=dict)
@@ -84,6 +87,8 @@ class AgentDefinition(BaseModel):
         if self.autonomy == "act_automatically" and set(self.action_kinds) - LOW_RISK:
             risky = sorted(set(self.action_kinds) - LOW_RISK)
             raise ValueError(f"act_automatically is only for low-risk kinds, not {risky}")
+        if self.mcp_servers and self.mode != "agent":
+            raise ValueError("only a model-run agent can use outside MCP tools")
         if self.mode == "agent" and not (self.instructions and self.task):
             raise ValueError("a model-run agent needs instructions and a task")
         return self

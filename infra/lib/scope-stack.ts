@@ -72,7 +72,12 @@ export interface DeploymentConfig {
    * Bedrock permission, no model spend. `"bedrock"` grants InvokeModel on the approved model
    * ARNs only and adds a Bedrock-only AWS Budget that emails `alarmEmail`.
    */
-  agents?: { modelProvider: "none" | "bedrock"; monthlyBudgetUsd: number };
+  agents?: {
+    modelProvider: "none" | "bedrock";
+    monthlyBudgetUsd: number;
+    /** Exact host names of outside MCP servers agents may call (5.12). Empty or absent: none. */
+    mcpAllowlist?: string[];
+  };
 }
 
 export interface ScopeStackProps extends StackProps {
@@ -108,6 +113,16 @@ const US_PROFILE_REGIONS = ["us-east-1", "us-east-2", "us-west-2"];
  * this account and Region, and the foundation model behind it in the Regions the profile routes
  * to. Nothing else, so a configuration mistake cannot reach an expensive model.
  */
+/** The MCP allowlist as exact, lower-case host names; anything else stops the synth. */
+export function mcpAllowlist(hosts: string[] = []): string[] {
+  for (const h of hosts) {
+    if (!/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/i.test(h)) {
+      throw new Error(`mcpAllowlist: ${JSON.stringify(h)} is not an exact host name (no scheme, path or wildcard)`);
+    }
+  }
+  return hosts.map((h) => h.toLowerCase());
+}
+
 export function bedrockModelArns(account: string, region: string): string[] {
   const out: string[] = [];
   for (const [profile, m] of Object.entries(APPROVED_MODELS.models)) {
@@ -336,6 +351,7 @@ export class ScopeStack extends Stack {
         TOPIC_ARN: alerts.topicArn,
         MODEL_PROVIDER: agentsConfig.modelProvider,
         MONTHLY_BUDGET_USD: String(agentsConfig.monthlyBudgetUsd),
+        MCP_ALLOWLIST: JSON.stringify(mcpAllowlist(agentsConfig.mcpAllowlist)),
       },
     });
     data.grantRead(agents, "marts/*");

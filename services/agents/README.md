@@ -10,6 +10,8 @@
 | `scope_agents/actions.py` | Proposed actions and the approval path; `execute_write` refuses anything not approved. |
 | `scope_agents/library.py` | Each agent's rule logic (fallback) and the check that verifies a model's output. |
 | `scope_agents/runner.py` | The shared runner. |
+| `scope_agents/outside_tools.py` | Scope as an MCP client: allowlisted outside servers (none by default); read tools return quoted data, write tools only propose. |
+| `scope_agents/smoke.py` | The live model test (`make model-smoke`): real Bedrock calls, run by hand with the owner's approval, capped at $0.25. |
 | `scope_agents/hours.py` | Hours saved. |
 | `scope_agents/lambdas.py` | The scheduled Lambda entry point. |
 | `scope_agents/demo.py` | Demo output for the public site, models off. |

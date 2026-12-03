@@ -1,8 +1,8 @@
 # Status
 
 **Last updated:** 2026-12-03
-**Current phase:** 0 — Foundations (done except `Scope` backend checks) · 1 — done · 2 — **demo live** at https://d2xvb8ftrwrxk8.cloudfront.net (2026-12-03) · 3 — code complete, not deployed · 4 — done on the demo, not deployed · 5 — 5.1–5.11 code complete with models off (2026-12-03), not deployed; 5.12 next
-**Next task:** deploy `Scope` (runbook `docs/runbooks/backend.md`, open questions 4 and 5) to run the Phase 3 checks that need a real account. **Builder's next task: 5.12** (MCP client). The 5.1 smoke test (one real call per tier) waits for the owner to enable Bedrock model access in `us-east-2` and say go. (The CloudFront flat-rate Free plan is not available on this account type; the demo stays inside the always-free allowance, runbook `web.md` §2.)
+**Current phase:** 0 — Foundations (done except `Scope` backend checks) · 1 — done · 2 — **demo live** at https://d2xvb8ftrwrxk8.cloudfront.net (2026-12-03) · 3 — code complete, not deployed · 4 — done on the demo, not deployed · 5 — **code complete** (2026-12-03): live model test passed, hard stop and MCP client built; not deployed · 6 — next
+**Next task:** deploy `Scope` (runbook `docs/runbooks/backend.md`, open questions 4 and 5) to run the Phase 3 checks that need a real account. **Builder's next task: Phase 6** (ask-your-data). (The CloudFront flat-rate Free plan is not available on this account type; the demo stays inside the always-free allowance, runbook `web.md` §2.)
 
 ## Phases
 
@@ -11,7 +11,7 @@
 - [x] 2 Public demo, version 1 — code complete, not deployed ([review](reviews/phase-2.md))
 - [x] 3 Backend core: code complete, not deployed ([review](reviews/phase-3.md))
 - [x] 4 Insights complete: done on the demo, not deployed ([review](reviews/phase-4.md))
-- [ ] 5 Agents, approvals, and hours saved: 5.1–5.11 code complete with models off; 5.12 and the live smoke test to do
+- [x] 5 Agents, approvals, and hours saved: code complete; live model test passed 2026-12-03; not deployed
 - [ ] 6 Ask-your-data
 - [ ] 7 Slack
 - [ ] 8 MCP server
@@ -102,8 +102,8 @@ Everything runs with **models off** (`MODEL_PROVIDER=none`): each agent falls ba
 | 5.8 | Done locally | Lead watch and client watch run on rules only (no model cost); planted waiting leads and drifting clients are flagged; one open proposal per record |
 | 5.9 | Done locally | Agents screen (library, on/off state, latest run, time saved); `PUT /api/agents` (owner) turns an agent off, and the next run does nothing (test). On/off switch on each agent (owner only; a lead sees why it was refused; the demo keeps switches in the browser) |
 | 5.10 | Done locally | Hours saved: plain sums over approved items and written reports, editable minutes per agent; totals equal the sum (test) |
-| 5.11 | Partly done | Demo output built with models off (`scope_agents.demo`, `agents.json`), $0. Model-written demo output in batch mode waits for the owner's go on Bedrock spend |
-| 5.12 | Not started | MCP client |
+| 5.11 | Done | Demo output built with models off (`scope_agents.demo`, `agents.json`), $0. Owner decision 2026-12-03: the public demo stays rules-only (no batch model output) |
+| 5.12 | Done locally | `scope_agents/outside_tools.py`: a deployment allowlist of exact hosts (`agents.mcpAllowlist` in its config, `MCP_ALLOWLIST`, **empty by default**), https only; a client's `settings.mcp_servers` names each server's read and write tools, and only those are exposed; a write tool is never called, it creates a pending proposal; read output goes to the model inside untrusted-data markers, capped at 4,000 characters, with markers inside it neutralised. Tests run a real MCP server in memory: a write proposes and never reaches the server, a refused server is never contacted, an agent that follows an injected instruction still only proposes. Executing an approved outside write is not built yet (no client needs it) |
 
 ## Open questions for the owner
 

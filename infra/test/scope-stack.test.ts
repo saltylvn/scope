@@ -4,7 +4,7 @@ import { Match, Template } from "aws-cdk-lib/assertions";
 import { Vpc } from "aws-cdk-lib/aws-ec2";
 import { beforeAll, describe, expect, it } from "vitest";
 import { checkTemplate, type ApprovedServices } from "../lib/approved-services.js";
-import { bedrockModelArns, type DeploymentConfig, schedulerCron, ScopeStack } from "../lib/scope-stack.js";
+import { bedrockModelArns, type DeploymentConfig, mcpAllowlist, schedulerCron, ScopeStack } from "../lib/scope-stack.js";
 
 const rules = JSON.parse(
   readFileSync(new URL("../approved-services.json", import.meta.url), "utf8"),
@@ -253,5 +253,24 @@ describe("ScopeStack with models on", () => {
     expect(grants).toHaveLength(1);
     expect(grants[0]!.Action).toEqual(["iam:AttachRolePolicy", "iam:DetachRolePolicy"]);
     expect(grants[0]!.Condition).toEqual({ ArnEquals: { "iam:PolicyARN": { Ref: policyId } } });
+  });
+});
+
+describe("5.12 MCP allowlist", () => {
+  it("is empty by default, so agents reach no outside MCP server", () => {
+    const stack = new ScopeStack(new App({ context: { placeholderCode: "true" } }), "ScopeMcp", {
+      env: { account: "111122223333", region: "us-east-2" },
+      config,
+    });
+    const fns = Object.values((Template.fromStack(stack).toJSON() as { Resources: Resources }).Resources);
+    const agentsFn = fns.find((r) => r.Type === "AWS::Lambda::Function" && r.Properties.Handler === "scope_agents.lambdas.handler")!;
+    expect(agentsFn.Properties.Environment.Variables.MCP_ALLOWLIST).toBe("[]");
+  });
+
+  it("takes exact host names only", () => {
+    expect(mcpAllowlist(["MCP.HubSpot.com"])).toEqual(["mcp.hubspot.com"]);
+    for (const bad of ["https://mcp.hubspot.com", "*.hubspot.com", "mcp.hubspot.com/mcp", "localhost"]) {
+      expect(() => mcpAllowlist([bad])).toThrow(/not an exact host name/);
+    }
   });
 });
