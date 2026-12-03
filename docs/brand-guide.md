@@ -50,41 +50,39 @@ Not taken: its yellow accent (Scope's brand stays Amazon orange and the accents 
 
 ## 2. The four logo colours (owner, 2026-12-03)
 
-Scope uses only the four colours in its logo. Everything else is a slate neutral (section 1c): canvas, surfaces, lines, text and the grey `--c-data`. No other hue appears in the app, the social card or diagrams.
+Scope uses only the four colours in its logo, in this order of how often they appear. Everything else is a slate neutral (section 1c): canvas, surfaces, lines, text and the grey `--c-data`. No other hue appears in the app, the social card or diagrams.
 
-| Colour | Hex | Ink for text on light | Was | Used for |
-|---|---|---|---|---|
-| **Orange** (brand) | `#FF9900` | `#A35400` | Amazon orange | Scope's identity, primary buttons, focus rings, the active navigation item, the goal, and "needs you" (approvals and leads waiting) |
-| **Blue** | `#5C95EE` | `#2F62C0` | Amplify blue | Links, the frontend, information, the first chart series, and good / healthy / on pace |
-| **Lilac** | `#D27FE3` | `#8E3BA6` | Amplify lilac | AI and agents, and bad / at risk / behind pace |
-| **Yellow** | `#FFF100` | `#6B6400` | DuckDB yellow | The backend and pipeline, and caution / watch / stale |
+| Rank | Colour | Hex | Used for |
+|---|---|---|---|
+| 1 (main) | **Orange** | `#FF9900` | Scope's identity, primary buttons, focus rings, the active navigation item, the goal, "needs you", and at risk / behind pace |
+| 1 (main) | **Blue** | `#5C95EE` | Links, the frontend, information, the first chart series, and healthy / on pace |
+| 2 | **Yellow** | `#FFF100` | The backend and pipeline, and watch / stale |
+| 3 (least) | **Purple** | `#D27FE3` | The logo, and AI agents only (from Phase 5). Never a status. |
 
-On dark backgrounds the four colours themselves are the text colours. Text on an orange or yellow fill is the dark ink, never white. `apps/web/src/lib/contrast.test.ts` checks every pairing on every build.
+**Text stays neutral.** Words are the ink colours (black on light, off-white on dark); the colour sits in the shape beside the word (● healthy, ■ watch, ▲ at risk, ◆ needs you), so status is never colour alone and no brown or olive "ink shades" are needed. The one exception is links, in a deeper blue (`#2F62C0` on light, `#5C95EE` on dark) so they pass WCAG AA. Text on an orange or yellow fill is the dark ink. `apps/web/src/lib/contrast.test.ts` checks every pairing on every build.
 
-**Removed** on the owner's request: React blue (`#149ECA`, the frontend now uses the logo blue), Amplify pink (`#FF77A9`), the warmer Amplify yellow (`#FFD940`, the logo's yellow is now `#FFF100` everywhere, including the top-bar logo), dark olive (`#333A00`), and Atlas's green and red for good and bad.
-
-**Why lilac, not orange, for "at risk".** Orange is the brand and the "your move" colour; if it also meant "bad", the brand would read as a warning. Lilac also marks AI, so status is never colour alone: every status carries an icon and a word (● healthy, ■ watch, ▲ at risk, ◆ needs you).
+**Removed** on the owner's request: React blue (`#149ECA`), the brown orange ink (`#A35400`), the olive yellow ink (`#6B6400`), lilac as a status colour, Amplify pink (`#FF77A9`), the warmer yellow (`#FFD940`), dark olive (`#333A00`), and Atlas's green and red.
 
 ## 3. Where the colours came from
 
-The orange is Amazon's classic brand orange. The blue and lilac come from the pixel-glyph illustration on the [AWS Amplify product page](https://aws.amazon.com/amplify/) (read 2026-12-02 from the owner's screenshot), and the yellow from the [DuckDB design manual](https://duckdb.org/design/manual/). Together they make the four blocks of the Scope logo.
+The orange is Amazon's classic brand orange. The blue and purple come from the pixel-glyph illustration on the [AWS Amplify product page](https://aws.amazon.com/amplify/) (read 2026-12-02 from the owner's screenshot), and the yellow from the [DuckDB design manual](https://duckdb.org/design/manual/). Together they make the four blocks of the Scope logo.
 
 ## 4. Colour meanings
 
 | Meaning | Token | Colour | Notes |
 |---|---|---|---|
-| Brand, primary action | `--brand` | Orange | One primary button per view |
-| Needs you (approvals, leads waiting) | `--c-warn` | Orange | With ◆ and a word |
-| Backend, data pipeline, system | `--c-backend` | Yellow | Text uses `--c-backend-ink` |
-| Caution (watch, stale) | `--c-caution` | Yellow | With ■ and a word |
-| Frontend, app, links | `--c-frontend` | Blue | |
+| Brand, primary action | `--brand-solid` | Orange | One primary button per view |
+| Needs you (approvals, leads waiting) | `--c-warn` | Orange | ◆ and a word |
+| Bad, at risk, behind pace | `--c-bad` | Orange | ▲ and a word |
+| Frontend, app, links | `--c-frontend` | Blue | Link text `--c-frontend-ink` |
 | Information, tips | `--c-info` | Blue | |
-| Good, on pace, healthy client | `--c-good` | Blue | With ● and a word |
-| AI and agents | `--c-ai` | Lilac | |
-| Bad, at risk, behind pace, error | `--c-bad` | Lilac | With ▲ and a word; **never orange** |
+| Good, on pace, healthy client | `--c-good` | Blue | ● and a word |
+| Backend, data pipeline, system | `--c-backend` | Yellow | |
+| Caution (watch, stale) | `--c-caution` | Yellow | ■ and a word |
+| AI and agents | `--c-ai` | Purple | The least-used colour |
 | Data and neutral categories | `--c-data` | slate grey | A neutral, not a colour |
 
-Chart series take colours in this order: blue, lilac, yellow, then slate grey. A chart that needs more than four series folds the rest into "Other". The orange marks only "you are here" and the goal.
+Every `-ink` token other than the link blue is the neutral ink. Chart series take colours in this order: blue, orange, yellow, then slate grey; purple only for an AI series. A chart that needs more than four series folds the rest into "Other".
 
 ## 5. Design tokens
 
@@ -98,11 +96,12 @@ The single source of the values is [`apps/web/src/styles.css`](../apps/web/src/s
 | `--line`, `--line-strong` | `#DDE3EB`, `#C5CED9` | `#2A313A`, `#34404C` | Hairlines |
 | `--ink`, `--ink-2`, `--ink-3` | `#0F1419`, `#454E59`, `#5E6773` | `#F2F0EB`, `#C9CDD2`, `#98A1AC` | Text, secondary text, hints |
 | `--topbar` | `#0F1419` | `#0F1419` | The console-style top bar, dark in both themes |
-| `--brand` / `--brand-solid` | `#A35400` / `#FF9900` | `#FF9900` | Orange: brand text and focus / fills |
-| `--c-backend(-ink)`, `--c-caution(-ink)` | `#FFF100` / `#6B6400` | `#FFF100` | Yellow |
-| `--c-frontend(-ink)`, `--c-info(-ink)`, `--c-good(-ink)` | `#5C95EE` / `#2F62C0` | `#5C95EE` | Blue |
-| `--c-ai(-ink)`, `--c-bad(-ink)` | `#D27FE3` / `#8E3BA6` | `#D27FE3` | Lilac |
-| `--c-warn(-ink)` | `#FF9900` / `#A35400` | `#FF9900` | Orange: needs you |
+| `--brand` / `--brand-solid` | `#0F1419` / `#FF9900` | `#F2F0EB` / `#FF9900` | Active-item text (neutral) / orange fills, focus |
+| `--c-warn`, `--c-bad` | `#FF9900` | `#FF9900` | Orange: needs you, at risk |
+| `--c-frontend`, `--c-info`, `--c-good` | `#5C95EE` | `#5C95EE` | Blue; link text `--c-frontend-ink` / `--c-info-ink` is `#2F62C0` on light |
+| `--c-backend`, `--c-caution` | `#FFF100` | `#FFF100` | Yellow |
+| `--c-ai` | `#D27FE3` | `#D27FE3` | Purple, least used |
+| other `-ink` tokens | `#0F1419` | `#F2F0EB` | Neutral text beside a coloured shape |
 | `--radius` | 12 px cards, 6–8 px controls | | Atlas |
 
 ## 6. Charts

@@ -185,7 +185,7 @@ export function PageHeader({ title, description }: { title: string; description:
         </Link>
         {company && <> › {company.company_name}</>} › {title}
       </nav>
-      <h1 className="font-display text-2xl font-bold sm:text-3xl">{title}</h1>
+      <h1 className="font-display text-2xl font-bold tracking-[-0.015em] sm:text-3xl">{title}</h1>
       <p className="text-ink-2">
         {description}
         {snapshot.data && <span className="text-ink-3"> · Data as of {formatDate(snapshot.data.as_of)}</span>}

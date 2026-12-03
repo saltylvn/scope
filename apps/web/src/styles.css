@@ -15,7 +15,7 @@
   src/lib/contrast.test.ts checks every text pairing below against WCAG AA.
 */
 :root {
-  --brand: #a35400;
+  --brand: #0f1419;
   --brand-solid: #ff9900;
   --brand-solid-hover: #e68a00;
   --on-brand: #0f1419;
@@ -23,7 +23,7 @@
   --brand-border: color-mix(in oklab, #ff9900 45%, transparent);
 
   --c-backend: #fff100;
-  --c-backend-ink: #6b6400;
+  --c-backend-ink: #0f1419;
   --c-backend-soft: color-mix(in oklab, #fff100 18%, transparent);
 
   --c-frontend: #5c95ee;
@@ -40,18 +40,18 @@
   --ink-3: #5e6773;
 
   --c-warn: #ff9900;
-  --c-warn-ink: #a35400;
+  --c-warn-ink: #0f1419;
   --c-info: #5c95ee;
   --c-info-ink: #2f62c0;
   --c-ai: #d27fe3;
-  --c-ai-ink: #8e3ba6;
+  --c-ai-ink: #0f1419;
   --c-caution: #fff100;
-  --c-caution-ink: #6b6400;
+  --c-caution-ink: #0f1419;
 
   --c-good: #5c95ee;
-  --c-good-ink: #2f62c0;
-  --c-bad: #d27fe3;
-  --c-bad-ink: #8e3ba6;
+  --c-good-ink: #0f1419;
+  --c-bad: #ff9900;
+  --c-bad-ink: #0f1419;
   --c-data: #7c8591;
 
   --topbar: #0f1419;
@@ -62,11 +62,11 @@
 
 @media (prefers-color-scheme: dark) {
   :root[data-theme="system"] {
-    --brand: #ff9900;
+    --brand: #f2f0eb;
     --brand-solid: #ff9900;
     --brand-solid-hover: #ffad33;
     --on-brand: #0f1419;
-    --c-backend-ink: #fff100;
+    --c-backend-ink: #f2f0eb;
     --c-backend-soft: color-mix(in oklab, #fff100 14%, transparent);
     --c-frontend: #5c95ee;
     --c-frontend-ink: #5c95ee;
@@ -78,24 +78,24 @@
     --ink: #f2f0eb;
     --ink-2: #c9cdd2;
     --ink-3: #98a1ac;
-    --c-warn-ink: #ff9900;
+    --c-warn-ink: #f2f0eb;
     --c-info-ink: #5c95ee;
-    --c-ai-ink: #d27fe3;
-    --c-caution-ink: #fff100;
+    --c-ai-ink: #f2f0eb;
+    --c-caution-ink: #f2f0eb;
     --c-good: #5c95ee;
-    --c-good-ink: #5c95ee;
-    --c-bad: #d27fe3;
-    --c-bad-ink: #d27fe3;
+    --c-good-ink: #f2f0eb;
+    --c-bad: #ff9900;
+    --c-bad-ink: #f2f0eb;
     --c-data: #7c8591;
     color-scheme: dark;
   }
 }
 
 :root[data-theme="dark"] {
-  --brand: #ff9900;
+  --brand: #f2f0eb;
   --brand-solid-hover: #ffad33;
   --on-brand: #0f1419;
-  --c-backend-ink: #fff100;
+  --c-backend-ink: #f2f0eb;
   --c-backend-soft: color-mix(in oklab, #fff100 14%, transparent);
   --c-frontend: #5c95ee;
   --c-frontend-ink: #5c95ee;
@@ -107,14 +107,14 @@
   --ink: #f2f0eb;
   --ink-2: #c9cdd2;
   --ink-3: #98a1ac;
-  --c-warn-ink: #ff9900;
+  --c-warn-ink: #f2f0eb;
   --c-info-ink: #5c95ee;
-  --c-ai-ink: #d27fe3;
-  --c-caution-ink: #fff100;
+  --c-ai-ink: #f2f0eb;
+  --c-caution-ink: #f2f0eb;
   --c-good: #5c95ee;
-  --c-good-ink: #5c95ee;
-  --c-bad: #d27fe3;
-  --c-bad-ink: #d27fe3;
+  --c-good-ink: #f2f0eb;
+  --c-bad: #ff9900;
+  --c-bad-ink: #f2f0eb;
   --c-data: #7c8591;
   color-scheme: dark;
 }
@@ -177,7 +177,8 @@ body {
 /* Small uppercase mono labels: section names, chart captions (Atlas's eyebrow). */
 .label {
   font-family: var(--font-mono);
-  font-size: 0.6875rem;
+  font-size: 0.7rem;
+  font-weight: 500;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -199,6 +200,11 @@ body {
   border: 1px solid var(--line-strong);
   border-radius: 2px;
   padding: 0.1rem 0.35rem;
+}
+
+/* Status icons are a coloured shape beside a word in ink; a hairline keeps yellow visible on white. */
+.status-icon {
+  -webkit-text-stroke: 0.6px color-mix(in oklab, var(--ink) 35%, transparent);
 }
 
 /* A soft tint of the same hue: "not yet certain" parts of a chart, like the forecast. */

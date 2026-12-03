@@ -27,7 +27,7 @@ function RouteError() {
   const error = useRouteError();
   return (
     <div className="flex flex-col gap-2">
-      <h1 className="font-display text-2xl font-bold sm:text-3xl">Something went wrong</h1>
+      <h1 className="font-display text-2xl font-bold tracking-[-0.015em] sm:text-3xl">Something went wrong</h1>
       <p className="text-ink-2">{error instanceof Error ? error.message : "This page could not be shown."}</p>
     </div>
   );
