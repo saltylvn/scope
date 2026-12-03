@@ -40,7 +40,8 @@ function vsAverage(c: ReviewChange): string {
 }
 
 /** Weekly business review (design §8, task 4.7): rule-based comparisons of last week against the
- * week before and the 8-week average. The briefing agent adds a written summary in Phase 5. */
+ * week before and the 8-week average. The briefing agent writes the summary
+ * (Phase 5) when a deployment has models on; its numbers are checked against this review. */
 export function WeeklyReview() {
   const { org = "" } = useParams();
   const source = useDataSource();

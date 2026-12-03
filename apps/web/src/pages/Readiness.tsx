@@ -92,7 +92,7 @@ export function Readiness() {
                 </li>
               ))}
             </ul>
-            <p className="mt-2 text-sm text-ink-3">The agents arrive in Phase 5. Each one asks for approval before it changes anything.</p>
+            <p className="mt-2 text-sm text-ink-3">Switch agents on or off on the Agents screen. Each one asks for approval before it changes anything.</p>
           </Card>
 
           <Card title="Every check">

@@ -33,9 +33,10 @@ seed:
 	PYTHONPATH=data/seed uv run python -m scope_seed --seed $(SEED) --out dist/seed
 
 # Seed, map, transform, and write the demo marts and metric catalogue to dist/demo (1.5, 1.6).
-PY_PATH := services/common:services/connectors:services/pipeline:data/seed
+PY_PATH := services/common:services/connectors:services/pipeline:services/agents:data/seed
 demo-data:
 	PYTHONPATH=$(PY_PATH) uv run python -m scope_pipeline.demo --seed $(SEED) --out dist/demo
+	PYTHONPATH=$(PY_PATH) uv run python -m scope_agents.demo --demo dist/demo
 
 # Build the public demo site into apps/web/dist (task 2.1-2.4).
 web: demo-data

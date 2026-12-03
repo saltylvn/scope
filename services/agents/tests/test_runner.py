@@ -250,3 +250,17 @@ def test_client_watch_flags_planted_clients(ctx, store, table, planted):
     expected = {planted["quiet_client"], *planted["drifting_clients"]}
     assert expected & flagged, (expected, flagged)
     assert json.dumps(r.summary())  # run history is serialisable
+
+
+def test_demo_output_needs_no_model_and_lists_every_agent(demo_root, table):
+    from scope_agents.demo import company_agents
+
+    as_of = datetime(2026, 12, 3, tzinfo=UTC)
+    out = company_agents(demo_root / "cedar-pine-home", as_of, table)
+    assert {a["id"] for a in out["agents"]} == set(library())
+    assert all(a["latest_run"]["cost_usd"] == 0 for a in out["agents"])
+    assert all(a["latest_run"]["outcome"] == "rules" for a in out["agents"])
+    assert out["pending"] and len({a["id"] for a in out["pending"]}) == len(out["pending"])
+    assert out["if_all_approved"]["total_minutes"] == sum(
+        a["minutes_saved"] for a in out["pending"]
+    )

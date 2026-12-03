@@ -1,5 +1,19 @@
 import { type ArrowConnection, type CompanyDb, openCompany } from "./engine";
-import type { Company, DataSource, Goal, Health, Insights, MetricDef, Readiness, Review, Row, SettingsView, Snapshot } from "./types";
+import type {
+  AgentsView,
+  Company,
+  DataSource,
+  Decision,
+  Goal,
+  Health,
+  Insights,
+  MetricDef,
+  Readiness,
+  Review,
+  Row,
+  SettingsView,
+  Snapshot,
+} from "./types";
 
 export type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
 
@@ -26,6 +40,8 @@ export abstract class BrowserDataSource implements DataSource {
   abstract insights(org: string): Promise<Insights>;
   abstract readiness(org: string): Promise<Readiness>;
   abstract settings(org: string): Promise<SettingsView>;
+  abstract agents(org: string): Promise<AgentsView>;
+  abstract decide(org: string, id: string, decision: Decision): Promise<AgentsView>;
   abstract saveGoal(org: string, goal: Goal): Promise<Goal[]>;
   /** A URL to fetch each mart's Arrow file from, by mart name. */
   protected abstract martUrls(org: string, snapshot: Snapshot): Promise<Record<string, string>>;

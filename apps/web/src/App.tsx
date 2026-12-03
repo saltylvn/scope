@@ -14,6 +14,8 @@ import { Overview } from "./pages/Overview";
 import { Pipeline } from "./pages/Pipeline";
 import { Settings } from "./pages/Settings";
 import { Readiness } from "./pages/Readiness";
+import { Approvals } from "./pages/Approvals";
+import { Agents } from "./pages/Agents";
 import { WeeklyReview } from "./pages/WeeklyReview";
 
 function Home() {
@@ -47,6 +49,8 @@ export const routes = [
       { path: ":org/clients", element: <Clients /> },
       { path: ":org/review", element: <WeeklyReview /> },
       { path: ":org/readiness", element: <Readiness /> },
+      { path: ":org/approvals", element: <Approvals /> },
+      { path: ":org/agents", element: <Agents /> },
       { path: ":org/settings", element: <Settings /> },
       { path: "*", element: <Navigate to="/" replace /> },
     ],

@@ -164,6 +164,17 @@ def briefing_check(ctx: RunContext, s: Settings, text: str) -> Outcome:
 # ---------------------------------------------------------------- lead watch (5.8)
 
 
+def _via(source: Any) -> str:
+    return f" (from {str(source).replace('_', ' ')})" if source else ""
+
+
+def _business_time(minutes: Any) -> str:
+    m = float(minutes or 0)
+    if m < 120:
+        return f"{m:.0f} business minutes"
+    return f"{m / 60:.0f} business hours"
+
+
 def lead_watch_rules(ctx: RunContext, s: Settings) -> Outcome:
     overdue = [r for r in _records(ctx, "waiting_leads") if r.get("is_overdue")]
     for r in overdue:
@@ -173,8 +184,8 @@ def lead_watch_rules(ctx: RunContext, s: Settings) -> Outcome:
             target={"type": "lead", "id": r["id"], "name": r["company_name"]},
             title=f"New lead from {r['company_name']} is waiting",
             preview=(
-                f"{r['company_name']} came in via {r['source']} and has had no call or email "
-                f"for {r['business_minutes_open']} business minutes."
+                f"{r['company_name']}{_via(r.get('source'))} has had no call or email for "
+                f"{_business_time(r['business_minutes_open'])}."
             ),
             reason=f"Past the {s['target_minutes']}-minute response target.",
         )
