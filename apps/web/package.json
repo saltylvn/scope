@@ -11,7 +11,8 @@
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
     "e2e": "playwright test",
-    "social": "node scripts/render-social.mjs"
+    "social": "node scripts/render-social.mjs",
+    "icons": "node scripts/render-icons.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.63.0",

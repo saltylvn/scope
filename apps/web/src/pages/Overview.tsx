@@ -7,6 +7,7 @@ import { PageHeader } from "../components/Layout";
 import { MetricCard } from "../components/MetricCard";
 import { SectionRule } from "../components/SectionRule";
 import { useShell } from "../components/shell";
+import { WorksWith } from "../components/WorksWith";
 import { StatusBadge } from "../components/StatusBadge";
 import { useDataSource } from "../data/context";
 import { useMetricDefs, useSnapshot } from "../data/hooks";
@@ -14,7 +15,7 @@ import type { Insight } from "../data/types";
 import { formatMetric } from "../lib/format";
 
 /** A pixel block in the Amplify palette beside a card's label, coloured by the card's meaning. */
-const PIXEL: Record<string, string> = { bad: "bg-bad", caution: "bg-caution", warn: "bg-warn", good: "bg-good", info: "bg-info" };
+const PIXEL: Record<string, string> = { bad: "bg-bad", caution: "bg-caution yellow-edge", warn: "bg-warn", good: "bg-good", info: "bg-info" };
 
 /** One insight card from the latest pipeline run (design §8, task 4.5): the headline and its
  * number, the trend from the weekly review, and a suggested next step. */
@@ -136,6 +137,7 @@ export function Overview() {
       <SectionRule>Needs you this week</SectionRule>
       <InsightCards org={org} />
       <p className="text-sm text-ink-3">Hours saved by agents arrive in Phase 5.</p>
+      <WorksWith />
     </>
   );
 }

@@ -64,7 +64,7 @@ function GoalCard({ org }: { org: string }) {
           <button
             type="submit"
             disabled={!valid || save.isPending || target === current?.target}
-            className="min-h-11 rounded-lg bg-brand-solid px-4 font-semibold text-white disabled:opacity-40"
+            className="min-h-11 rounded-full bg-brand-solid px-5 font-semibold text-on-brand hover:bg-brand-solid-hover disabled:opacity-40"
           >
             {save.isPending ? "Saving…" : "Save goal"}
           </button>
@@ -72,7 +72,7 @@ function GoalCard({ org }: { org: string }) {
             <button
               type="button"
               onClick={() => save.mutate(built.target)}
-              className="min-h-11 rounded-lg border border-line px-3 text-sm text-ink-2 hover:bg-surface-2"
+              className="min-h-11 rounded-full border border-line px-4 text-sm text-ink-2 hover:bg-surface-2"
             >
               Back to {formatMetric("usd", built.target, true)}
             </button>

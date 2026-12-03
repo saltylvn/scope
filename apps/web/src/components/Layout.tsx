@@ -163,10 +163,8 @@ function MobileTabs() {
 
 function DemoBanner() {
   return (
-    <div role="note" className="flex items-center gap-2 border-b border-line bg-surface-2 px-4 py-2 text-xs text-ink-2 sm:px-6 sm:text-sm">
-      <span aria-hidden="true" className="text-info-ink">
-        ℹ
-      </span>
+    <div role="note" className="demo-strip flex items-center gap-2 border-b px-4 py-2 text-xs font-medium sm:px-6 sm:text-sm">
+      <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-[2px] bg-[#171717]" />
       This is a demo on generated data for three made-up companies. Nothing here is a real business or person.
     </div>
   );
@@ -185,7 +183,7 @@ export function PageHeader({ title, description }: { title: string; description:
         </Link>
         {company && <> › {company.company_name}</>} › {title}
       </nav>
-      <h1 className="font-display text-2xl font-bold sm:text-3xl">{title}</h1>
+      <h1 className="font-display text-2xl font-bold tracking-[-0.015em] sm:text-3xl">{title}</h1>
       <p className="text-ink-2">
         {description}
         {snapshot.data && <span className="text-ink-3"> · Data as of {formatDate(snapshot.data.as_of)}</span>}
@@ -210,7 +208,7 @@ export function Layout() {
       <div className="flex min-h-0 flex-1">
         <SideNav />
         <div className="flex min-w-0 flex-1 flex-col">
-          <main className="grid-bg flex-1 overflow-y-auto px-4 py-5 sm:px-6">
+          <main className="flex-1 overflow-y-auto px-4 py-5 sm:px-6">
             <div className="mx-auto flex max-w-6xl flex-col gap-5">
               <Outlet />
             </div>

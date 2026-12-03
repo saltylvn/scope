@@ -8,53 +8,55 @@
   Design tokens from docs/brand-guide.md. Change a colour there first, then here.
   Atlas base (hairlines, no shadows, 12px corners). Only the four logo colours are used (owner,
   2026-12-03): orange #FF9900, blue #5C95EE, lilac #D27FE3, yellow #FFF100, each with a deeper ink
-  for text on light backgrounds; everything else is a slate neutral. Cool slate neutrals, the faint
-  grid, mono panel headers, joined metric tiles and boxed mono tags are influenced by runkiri.com.
-  Fonts and mono caps labels are Atlas's. The app follows the
+  for text on light backgrounds; everything else is a slate neutral. Atlas's neutral greys (no blue tint, no grid; owner 2026-12-03), mono panel headers, joined metric tiles and boxed mono tags are influenced by runkiri.com.
+  Pill buttons and the soft yellow notice strip are
+  influenced by duckdb.org. Fonts and mono caps labels are Atlas's. The app follows the
   device's light or dark setting (data-theme="system", the default); "light" or "dark" pins one.
   src/lib/contrast.test.ts checks every text pairing below against WCAG AA.
 */
 :root {
-  --brand: #a35400;
+  --brand: #171717;
   --brand-solid: #ff9900;
   --brand-solid-hover: #e68a00;
-  --on-brand: #0f1419;
+  --on-brand: #171717;
   --brand-soft: color-mix(in oklab, #ff9900 12%, transparent);
   --brand-border: color-mix(in oklab, #ff9900 45%, transparent);
 
   --c-backend: #fff100;
-  --c-backend-ink: #6b6400;
+  --c-backend-ink: #171717;
   --c-backend-soft: color-mix(in oklab, #fff100 18%, transparent);
 
   --c-frontend: #5c95ee;
   --c-frontend-ink: #2f62c0;
   --c-frontend-soft: color-mix(in oklab, #5c95ee 12%, transparent);
 
-  --canvas: #f5f7fa;
+  --canvas: #fcfcfc;
   --surface: #ffffff;
-  --surface-2: #edf0f5;
-  --line: #dde3eb;
-  --line-strong: #c5ced9;
-  --ink: #0f1419;
-  --ink-2: #454e59;
-  --ink-3: #5e6773;
+  --surface-2: #f4f4f4;
+  --line: #e6e6e6;
+  --line-strong: #d4d4d4;
+  --ink: #171717;
+  --ink-2: #525252;
+  --ink-3: #6b6b6b;
 
   --c-warn: #ff9900;
-  --c-warn-ink: #a35400;
+  --c-warn-ink: #171717;
   --c-info: #5c95ee;
   --c-info-ink: #2f62c0;
   --c-ai: #d27fe3;
-  --c-ai-ink: #8e3ba6;
+  --c-ai-ink: #171717;
   --c-caution: #fff100;
-  --c-caution-ink: #6b6400;
+  --c-caution-ink: #171717;
+  /* DuckDB's yellow edge: a hairline that keeps the bright yellow visible on white. */
+  --c-caution-edge: #eddd0c;
 
   --c-good: #5c95ee;
-  --c-good-ink: #2f62c0;
-  --c-bad: #d27fe3;
-  --c-bad-ink: #8e3ba6;
-  --c-data: #7c8591;
+  --c-good-ink: #171717;
+  --c-bad: #ff9900;
+  --c-bad-ink: #171717;
+  --c-data: #808080;
 
-  --topbar: #0f1419;
+  --topbar: #171717;
   --topbar-ink: #ffffff;
   --radius: 12px;
   color-scheme: light;
@@ -62,60 +64,60 @@
 
 @media (prefers-color-scheme: dark) {
   :root[data-theme="system"] {
-    --brand: #ff9900;
+    --brand: #ededed;
     --brand-solid: #ff9900;
     --brand-solid-hover: #ffad33;
-    --on-brand: #0f1419;
-    --c-backend-ink: #fff100;
+    --on-brand: #171717;
+    --c-backend-ink: #ededed;
     --c-backend-soft: color-mix(in oklab, #fff100 14%, transparent);
     --c-frontend: #5c95ee;
     --c-frontend-ink: #5c95ee;
-    --canvas: #0f1419;
-    --surface: #171d24;
-    --surface-2: #1e252d;
-    --line: #2a313a;
-    --line-strong: #34404c;
-    --ink: #f2f0eb;
-    --ink-2: #c9cdd2;
-    --ink-3: #98a1ac;
-    --c-warn-ink: #ff9900;
+    --canvas: #141414;
+    --surface: #1a1a1a;
+    --surface-2: #232323;
+    --line: #2a2a2a;
+    --line-strong: #3a3a3a;
+    --ink: #ededed;
+    --ink-2: #a1a1a1;
+    --ink-3: #8c8c8c;
+    --c-warn-ink: #ededed;
     --c-info-ink: #5c95ee;
-    --c-ai-ink: #d27fe3;
-    --c-caution-ink: #fff100;
+    --c-ai-ink: #ededed;
+    --c-caution-ink: #ededed;
     --c-good: #5c95ee;
-    --c-good-ink: #5c95ee;
-    --c-bad: #d27fe3;
-    --c-bad-ink: #d27fe3;
-    --c-data: #7c8591;
+    --c-good-ink: #ededed;
+    --c-bad: #ff9900;
+    --c-bad-ink: #ededed;
+    --c-data: #808080;
     color-scheme: dark;
   }
 }
 
 :root[data-theme="dark"] {
-  --brand: #ff9900;
+  --brand: #ededed;
   --brand-solid-hover: #ffad33;
-  --on-brand: #0f1419;
-  --c-backend-ink: #fff100;
+  --on-brand: #171717;
+  --c-backend-ink: #ededed;
   --c-backend-soft: color-mix(in oklab, #fff100 14%, transparent);
   --c-frontend: #5c95ee;
   --c-frontend-ink: #5c95ee;
-  --canvas: #0f1419;
-  --surface: #171d24;
-  --surface-2: #1e252d;
-  --line: #2a313a;
-  --line-strong: #34404c;
-  --ink: #f2f0eb;
-  --ink-2: #c9cdd2;
-  --ink-3: #98a1ac;
-  --c-warn-ink: #ff9900;
+  --canvas: #141414;
+  --surface: #1a1a1a;
+  --surface-2: #232323;
+  --line: #2a2a2a;
+  --line-strong: #3a3a3a;
+  --ink: #ededed;
+  --ink-2: #a1a1a1;
+  --ink-3: #8c8c8c;
+  --c-warn-ink: #ededed;
   --c-info-ink: #5c95ee;
-  --c-ai-ink: #d27fe3;
-  --c-caution-ink: #fff100;
+  --c-ai-ink: #ededed;
+  --c-caution-ink: #ededed;
   --c-good: #5c95ee;
-  --c-good-ink: #5c95ee;
-  --c-bad: #d27fe3;
-  --c-bad-ink: #d27fe3;
-  --c-data: #7c8591;
+  --c-good-ink: #ededed;
+  --c-bad: #ff9900;
+  --c-bad-ink: #ededed;
+  --c-data: #808080;
   color-scheme: dark;
 }
 
@@ -148,6 +150,7 @@
   --color-ai-ink: var(--c-ai-ink);
   --color-caution: var(--c-caution);
   --color-caution-ink: var(--c-caution-ink);
+  --color-caution-edge: var(--c-caution-edge);
   --color-good: var(--c-good);
   --color-good-ink: var(--c-good-ink);
   --color-bad: var(--c-bad);
@@ -177,17 +180,55 @@ body {
 /* Small uppercase mono labels: section names, chart captions (Atlas's eyebrow). */
 .label {
   font-family: var(--font-mono);
-  font-size: 0.6875rem;
+  font-size: 0.7rem;
+  font-weight: 500;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
-/* A faint engineering grid behind the page content. */
-.grid-bg {
-  background-image:
-    linear-gradient(color-mix(in oklab, var(--line) 45%, transparent) 1px, transparent 1px),
-    linear-gradient(90deg, color-mix(in oklab, var(--line) 45%, transparent) 1px, transparent 1px);
-  background-size: 40px 40px;
+/* "Works with" row: two copies side by side slide left by one copy, so the loop is seamless.
+   Edges fade out; hover or keyboard focus pauses it; reduced motion shows a still, wrapping row. */
+.works-run {
+  mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+}
+.works-move {
+  animation: works-slide 40s linear infinite;
+}
+.works-run:hover .works-move,
+.works-run:focus-within .works-move {
+  animation-play-state: paused;
+}
+@keyframes works-slide {
+  to {
+    transform: translateX(-50%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .works-run {
+    mask-image: none;
+  }
+  .works-move {
+    animation: none;
+    width: auto;
+  }
+  .works-move .works-row {
+    flex-wrap: wrap;
+  }
+  .works-move .works-row[aria-hidden] {
+    display: none;
+  }
+}
+
+/* The demo notice: the logo yellow, after duckdb.org's announcement bar. Dark ink in both themes. */
+.demo-strip {
+  background: linear-gradient(90deg, var(--c-caution), color-mix(in oklab, var(--c-caution) 45%, #ffffff) 50%, var(--c-caution));
+  border-color: var(--c-caution-edge);
+  color: #171717;
+}
+
+/* A yellow fill with its edge, so it reads on white (swatches, pills). */
+.yellow-edge {
+  box-shadow: inset 0 0 0 1px var(--c-caution-edge);
 }
 
 /* A small boxed mono tag, like "DEMO" or "PHASE 5". */
@@ -199,6 +240,11 @@ body {
   border: 1px solid var(--line-strong);
   border-radius: 2px;
   padding: 0.1rem 0.35rem;
+}
+
+/* Status icons are a coloured shape beside a word in ink; a hairline keeps yellow visible on white. */
+.status-icon {
+  -webkit-text-stroke: 0.6px color-mix(in oklab, var(--ink) 35%, transparent);
 }
 
 /* A soft tint of the same hue: "not yet certain" parts of a chart, like the forecast. */

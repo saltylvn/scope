@@ -33,7 +33,7 @@ export function ChartFrame({
         <button
           type="button"
           onClick={() => setAsTable(!asTable)}
-          className="shrink-0 rounded-md border border-line px-2 py-1 text-xs text-ink-2 hover:border-line-strong hover:text-ink"
+          className="shrink-0 rounded-full border border-line px-3 py-1 text-xs text-ink-2 hover:border-line-strong hover:text-ink"
         >
           {asTable ? "Show chart" : "Show table"}
         </button>

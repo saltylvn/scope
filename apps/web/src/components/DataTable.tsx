@@ -86,7 +86,7 @@ export function DataTable({
           </span>
           <button
             type="button"
-            className="rounded-md border border-line px-2 py-0.5 disabled:opacity-40"
+            className="rounded-full border border-line px-2.5 py-0.5 disabled:opacity-40"
             onClick={() => setPage(current - 1)}
             disabled={current === 0}
             aria-label="Previous page"
@@ -95,7 +95,7 @@ export function DataTable({
           </button>
           <button
             type="button"
-            className="rounded-md border border-line px-2 py-0.5 disabled:opacity-40"
+            className="rounded-full border border-line px-2.5 py-0.5 disabled:opacity-40"
             onClick={() => setPage(current + 1)}
             disabled={current >= pages - 1}
             aria-label="Next page"

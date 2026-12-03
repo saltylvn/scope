@@ -2,12 +2,13 @@ import { Link } from "react-router";
 
 import { Card } from "../components/Card";
 import { REPO_URL } from "../components/Layout";
+import { WorksWith } from "../components/WorksWith";
 
 type Layer = "frontend" | "backend" | "brand" | "info";
 
 const TONE: Record<Layer, string> = {
   frontend: "border-frontend bg-frontend-soft",
-  backend: "border-backend-ink bg-backend-soft",
+  backend: "border-backend bg-backend-soft",
   brand: "border-brand-border bg-brand-soft",
   info: "border-line-strong bg-surface-2",
 };
@@ -49,12 +50,14 @@ export function Architecture() {
           </Link>{" "}
           › Architecture
         </nav>
-        <h1 className="font-display text-2xl font-bold sm:text-3xl">How this demo works</h1>
+        <h1 className="font-display text-2xl font-bold tracking-[-0.015em] sm:text-3xl">How this demo works</h1>
         <p className="text-ink-2">
           A static site and static data files. Every number is computed in your browser by a real SQL database, so a
           traffic spike costs nothing.
         </p>
       </header>
+
+      <WorksWith />
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card title="This demo">
