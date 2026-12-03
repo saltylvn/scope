@@ -187,7 +187,7 @@ flowchart LR
 
 **The flow in words:** on a schedule, sync functions pull changed records from each CRM into S3 as raw files. A DuckDB function reshapes them into one common model and then into small summary files called marts. Agents read the marts, write findings and proposed actions to DynamoDB, and post to Slack. The React app loads the marts straight into DuckDB running in the browser, so charts and filters respond instantly without calling the backend. Slack messages arrive at a small function that acknowledges them immediately and queues the real work. The MCP function exposes the same metrics and findings to outside AI tools.
 
-**Region:** `us-west-2` by default; set per deployment. The builder confirms the chosen models are available there.
+**Region:** `us-east-2` by default; set per deployment. (It was `us-west-2` until 2026-12-03; see §23.) The builder confirms the chosen models are available there.
 
 **Languages:** Python 3.13 for all Lambda code (matches the owner's skills, Strands, and DuckDB). TypeScript for the React app and for the CDK infrastructure code. Both are builder's calls.
 
@@ -347,7 +347,7 @@ The model writes SQL against a short list of approved views only. The SQL is par
 5. **AWS-level stop.** An AWS Budget filtered to Bedrock with a budget action that attaches a deny-`bedrock:InvokeModel` policy to the agent roles when exceeded. Budget-action pricing **(verify)**.
 6. **No AWS spend in development.** Unit and integration tests use recorded model replies. Local development may use a free local model through Strands' Ollama provider. Only the 5.1 smoke test calls Bedrock.
 
-**Prices checked 2026-12-02** (aws.amazon.com/nova/pricing, US East, standard on-demand, per 1M tokens input / output): Nova Micro $0.035 / $0.14 · Nova Lite $0.06 / $0.24 · Nova 2 Lite $0.33 / $2.75 (geo cross-Region) · batch about half. `us-west-2` availability and prices **(verify)**. Estimated demo use for three companies: about $11 per year (weekly reviews ~$1, nightly hygiene ~$6, capped live questions ≤ $4).
+**Prices checked 2026-12-02** (aws.amazon.com/nova/pricing, US East, standard on-demand, per 1M tokens input / output): Nova Micro $0.035 / $0.14 · Nova Lite $0.06 / $0.24 · Nova 2 Lite $0.33 / $2.75 (geo cross-Region) · batch about half. `us-east-2` availability and prices **(verify)**. Estimated demo use for three companies: about $11 per year (weekly reviews ~$1, nightly hygiene ~$6, capped live questions ≤ $4).
 
 ## 10. Slack
 
@@ -590,7 +590,11 @@ Structured JSON logs through Powertools for AWS Lambda; a correlation id carried
 - *The readiness check scores 13 checks in SQL* (`marts/40_readiness.sql`): 100 points at 98% of records passing, 0 at 60%. The words and the agent gates are in `scope_pipeline/readiness.py`; an agent is "safe to switch on" when every area it relies on scores 70 or more.
 - *The seed plants data-quality problems only on records older than 180 days,* so the readiness scores differ by company while every recent insight stays the same.
 
-**Builder's calls, open to change:** Pipedrive as second CRM · Strands Agents as the agent framework · DuckDB in both Lambda and the browser · Python for Lambda code, TypeScript for React and CDK · CloudFront with function URLs instead of API Gateway · Cognito for sign-in · Parameter Store for secrets · `us-west-2` · one Slack app with personas · read-only MCP in version 1 · the home-services demo company running on Pipedrive-shaped data · rule-based forecasting and health scores · Paid-plan AWS accounts with budgets.
+**2026-12-03, builder with the owner (account setup), open to change:**
+- *The default Region is `us-east-2` (Ohio), not `us-west-2`.* The owner's account was made with "Sign up for AWS (new)", which places every Regional resource in the project's Region, chosen from the contact address (US → `us-east-2`). AWS Account Management guide, "AWS Regions for your projects", checked 2026-12-03. A client on a classic account can still pick any Region per deployment.
+- *Advanced features stay off, so there is no IAM Identity Center.* Activating them removes the account's spend limit for good, which breaks guardrail 1. The owner runs one-time setup (the GitHub deploy role, `cdk bootstrap`) in AWS CloudShell, and GitHub Actions deploys with short-lived OIDC credentials; no AWS keys enter a build container.
+
+**Builder's calls, open to change:** Pipedrive as second CRM · Strands Agents as the agent framework · DuckDB in both Lambda and the browser · Python for Lambda code, TypeScript for React and CDK · CloudFront with function URLs instead of API Gateway · Cognito for sign-in · Parameter Store for secrets · `us-east-2` · one Slack app with personas · read-only MCP in version 1 · the home-services demo company running on Pipedrive-shaped data · rule-based forecasting and health scores · Paid-plan AWS accounts with budgets.
 
 ## 24. Sources (checked 2026-12-02)
 

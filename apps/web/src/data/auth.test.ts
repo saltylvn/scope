@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { Auth, challengeFor, claims } from "./auth";
 
-const CONFIG = { region: "us-west-2", userPoolId: "us-west-2_x", clientId: "abc", authDomain: "scope.auth.example" };
+const CONFIG = { region: "us-east-2", userPoolId: "us-east-2_x", clientId: "abc", authDomain: "scope.auth.example" };
 
 function memoryStorage(): Storage {
   const m = new Map<string, string>();

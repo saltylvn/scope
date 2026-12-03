@@ -114,7 +114,7 @@ See design section 24. Add new verifications here with the date.
 - 2026-12-02: versions on PyPI: boto3 1.44.18, moto 5.2.6, PyJWT 2.15.1, cryptography 51.0.0; DynamoDB Local 2.6.1 (Maven Central).
 - 2026-12-02: the pyarrow 26 + DuckDB 2.0.1 Lambda bundle for arm64 is 181 MB unzipped after removing Flight, headers and Cython sources (Lambda limit 250 MB). Removing Substrait breaks `import pyarrow`.
 
-- 2026-12-02: Amazon Nova prices (US East) recorded in design 9.5; `us-west-2` still to verify.
+- 2026-12-02: Amazon Nova prices (US East) recorded in design 9.5; Region later moved to `us-east-2` (design §23, 2026-12-03); availability there still to verify.
 - 2026-12-02: HubSpot and Pipedrive raw shapes in the seed generator are modelled on their public APIs from memory; check field-level fidelity against the live APIs in Phase 9 **(verify)**.
 - 2026-12-02: AWS Free Tier FAQs and CloudFront flat-rate docs checked; findings in design 3.1. Free-plan accounts are suspended at 6 months and cannot use CloudFront flat-rate plans; Paid plan keeps always-free allowances indefinitely and offers a monthly spend limit (minimum $20) that pauses resources.
 - 2026-12-02: DuckDB 2.0.1 on PyPI; the `x -> ...` lambda syntax is deprecated in 2.0.

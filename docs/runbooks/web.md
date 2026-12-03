@@ -6,7 +6,7 @@ Build plan 2.5 and 2.6. Everything here is free at demo traffic: a private S3 bu
 
 - Owner tasks 0.1 (Paid-plan account, MFA, Identity Center) and 0.2 (budgets) are done. The flat-rate plans are not available to Free-plan accounts.
 - You are signed in with AWS IAM Identity Center in a terminal (`aws sso login`).
-- CDK is bootstrapped in `us-west-2` (task 0.4). Bootstrap creates a staging bucket, an empty container repository, roles, and a parameter. None of them costs anything while unused **(verify the repository is empty after bootstrap)**.
+- CDK is bootstrapped in `us-east-2` (task 0.4). Bootstrap creates a staging bucket, an empty container repository, roles, and a parameter. None of them costs anything while unused **(verify the repository is empty after bootstrap)**.
 
 ## 1. Deploy the stack (once, and after infrastructure changes)
 

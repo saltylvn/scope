@@ -9,7 +9,7 @@ const rules = JSON.parse(
   readFileSync(new URL("../approved-services.json", import.meta.url), "utf8"),
 ) as ApprovedServices;
 
-const template = () => Template.fromStack(new WebStack(new App(), "ScopeWeb", { env: { region: "us-west-2" } }));
+const template = () => Template.fromStack(new WebStack(new App(), "ScopeWeb", { env: { region: "us-east-2" } }));
 
 describe("WebStack", () => {
   it("uses only approved resources", () => {

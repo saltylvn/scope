@@ -23,17 +23,17 @@ def dynamodb(monkeypatch):
         monkeypatch.delenv(var, raising=False)
     monkeypatch.setenv("AWS_ACCESS_KEY_ID", "testing")
     monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "testing")
-    monkeypatch.setenv("AWS_DEFAULT_REGION", "us-west-2")
+    monkeypatch.setenv("AWS_DEFAULT_REGION", "us-east-2")
     endpoint = os.environ.get("DYNAMODB_ENDPOINT")
     if endpoint:
         if not endpoint.startswith(("http://localhost", "http://127.0.0.1", "http://dynamodb")):
             raise RuntimeError("DYNAMODB_ENDPOINT must point at a local DynamoDB")
-        yield boto3.resource("dynamodb", endpoint_url=endpoint, region_name="us-west-2")
+        yield boto3.resource("dynamodb", endpoint_url=endpoint, region_name="us-east-2")
     else:
         from moto import mock_aws
 
         with mock_aws():
-            yield boto3.resource("dynamodb", region_name="us-west-2")
+            yield boto3.resource("dynamodb", region_name="us-east-2")
 
 
 @pytest.fixture
@@ -73,16 +73,16 @@ def aws(monkeypatch):
         monkeypatch.delenv(var, raising=False)
     monkeypatch.setenv("AWS_ACCESS_KEY_ID", "testing")
     monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "testing")
-    monkeypatch.setenv("AWS_DEFAULT_REGION", "us-west-2")
+    monkeypatch.setenv("AWS_DEFAULT_REGION", "us-east-2")
     with mock_aws():
-        s3 = boto3.client("s3", region_name="us-west-2")
+        s3 = boto3.client("s3", region_name="us-east-2")
         s3.create_bucket(
             Bucket="scope-test-data",
-            CreateBucketConfiguration={"LocationConstraint": "us-west-2"},
+            CreateBucketConfiguration={"LocationConstraint": "us-east-2"},
         )
-        dynamodb = boto3.resource("dynamodb", region_name="us-west-2")
+        dynamodb = boto3.resource("dynamodb", region_name="us-east-2")
         table = create_table(dynamodb, "scope-test")
-        sns = boto3.client("sns", region_name="us-west-2")
+        sns = boto3.client("sns", region_name="us-east-2")
         topic = sns.create_topic(Name="scope-test")["TopicArn"]
         yield SimpleNamespace(
             s3=s3, dynamodb=dynamodb, table=table, sns=sns, topic=topic, bucket="scope-test-data"

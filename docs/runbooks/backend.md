@@ -24,7 +24,7 @@ Every resource is on `infra/approved-services.json`, and CI checks the template.
 
 1. Owner tasks 0.1 and 0.2 (account, MFA, budgets) and 0.4 (`cdk bootstrap`).
 2. **Check the account's Lambda concurrency limit.** Scope reserves 9 concurrent executions (the cost blast shield), and AWS requires 10 to stay unreserved. New accounts sometimes start at a limit of 10, and then the deploy fails. In the console: Service Quotas → AWS Lambda → *Concurrent executions*. If it is below 100, request 1,000. The increase is free. *Mentorship track 3.*
-3. Choose a unique sign-in prefix: `authDomainPrefix` in the config becomes `<prefix>.auth.us-west-2.amazoncognito.com`, which must be unique across AWS.
+3. Choose a unique sign-in prefix: `authDomainPrefix` in the config becomes `<prefix>.auth.us-east-2.amazoncognito.com`, which must be unique across AWS.
 4. Optional: add `"alarmEmail": "you@example.com"` to the config for alarm and nightly-run emails. Confirm the subscription email when it arrives.
 5. Set `timeZone` in the config to the company's time zone (an IANA name such as `America/Chicago`). Speed-to-lead counts business hours in it, and the weekly review uses its weeks. The owner can change it later in Settings; a change applies at the next nightly run.
 

@@ -7,7 +7,7 @@ const app = new App();
 
 // Region is fixed; the account comes from whoever deploys. Nothing here looks anything up in AWS,
 // so `cdk synth` runs with no credentials.
-const env = { region: "us-west-2" };
+const env = { region: "us-east-2" };
 
 // One client deployment per config file (infra/config/<name>.json); `-c deployment=<name>`.
 const deployment = String(app.node.tryGetContext("deployment") ?? "client-demo");

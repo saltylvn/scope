@@ -18,7 +18,7 @@ const schema = JSON.parse(
 
 const makeStack = () =>
   new ScopeStack(new App({ context: { placeholderCode: "true" } }), "Scope", {
-    env: { region: "us-west-2" },
+    env: { region: "us-east-2" },
     config,
   });
 

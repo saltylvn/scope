@@ -17,7 +17,7 @@ set -euo pipefail
 
 STACK="${1:-ScopeWeb}"
 SITE="${2:-apps/web/dist}"
-REGION="${AWS_REGION:-us-west-2}"
+REGION="${AWS_REGION:-us-east-2}"
 
 [[ -f "$SITE/index.html" ]] || { echo "No build at $SITE. Run 'make web' first." >&2; exit 1; }
 

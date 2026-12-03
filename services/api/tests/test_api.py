@@ -15,9 +15,9 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 
 from scope_api.app import TOKEN_HEADER, Api
 
-POOL = "us-west-2_TestPool"
+POOL = "us-east-2_TestPool"
 CLIENT = "test-client-id"
-ISSUER = f"https://cognito-idp.us-west-2.amazonaws.com/{POOL}"
+ISSUER = f"https://cognito-idp.us-east-2.amazonaws.com/{POOL}"
 KEY = rsa.generate_private_key(public_exponent=65537, key_size=2048)
 OTHER_KEY = rsa.generate_private_key(public_exponent=65537, key_size=2048)
 
@@ -52,7 +52,7 @@ def api(aws):
         "ORG_ID": "acme",
         "USER_POOL_ID": POOL,
         "CLIENT_ID": CLIENT,
-        "AUTH_DOMAIN": "scope-test.auth.us-west-2.amazoncognito.com",
+        "AUTH_DOMAIN": "scope-test.auth.us-east-2.amazoncognito.com",
     }
     return Api(env, s3=aws.s3, dynamodb=aws.dynamodb, keys=lambda _t: KEY.public_key())
 
@@ -82,7 +82,7 @@ def test_unauthenticated_calls_return_401(api, path):
     [
         token(key=OTHER_KEY),
         token(exp=int(time.time()) - 3600),
-        token(iss="https://cognito-idp.us-west-2.amazonaws.com/other"),
+        token(iss="https://cognito-idp.us-east-2.amazonaws.com/other"),
         token(client_id="another-app"),
         token(token_use="id"),  # noqa: S106
         "not-a-jwt",
@@ -115,7 +115,7 @@ def test_marts_are_short_lived_links(api):
     assert body["expires_in"] == 300
     assert "marts/deals.arrow" in body["marts"]["deals"]
     link = body["marts"]["deals"]
-    assert link.startswith(f"https://{api.bucket}.s3.us-west-2.amazonaws.com/marts/deals.arrow?")
+    assert link.startswith(f"https://{api.bucket}.s3.us-east-2.amazonaws.com/marts/deals.arrow?")
     assert "X-Amz-Expires=300" in link and "X-Amz-Signature=" in link
 
 

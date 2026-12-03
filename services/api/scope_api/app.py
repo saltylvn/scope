@@ -85,7 +85,7 @@ class Api:
     def __init__(self, env: dict[str, str], *, s3=None, dynamodb=None, keys=None):
         self.env = env
         self.bucket = env["DATA_BUCKET"]
-        region = env.get("AWS_REGION", "us-west-2")
+        region = env.get("AWS_REGION", "us-east-2")
         self.s3 = s3 or boto3.client("s3")
         # Signature version 4 and the regional endpoint: links work in every Region and say
         # exactly how long they last.
@@ -162,7 +162,7 @@ class Api:
 
     def config(self, _caller: None) -> dict[str, Any]:
         return {
-            "region": self.env.get("AWS_REGION", "us-west-2"),
+            "region": self.env.get("AWS_REGION", "us-east-2"),
             "userPoolId": self.env["USER_POOL_ID"],
             "clientId": self.env["CLIENT_ID"],
             "authDomain": self.env.get("AUTH_DOMAIN", ""),

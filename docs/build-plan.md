@@ -46,7 +46,7 @@ docs/                     design, this plan, mentorship, runbooks, STATUS.md
 | 0.1 | Owner: create or confirm a Paid-plan AWS account; root MFA; IAM Identity Center user; no root access keys | Owner signs in through Identity Center; root has MFA |
 | 0.2 | Owner + builder: budgets per design section 18 guardrail 1 (annual net $25, annual gross credits + $25, monthly gross $10) and the Paid-plan spend limit as a backstop, alerts to the owner's email | Test alert received |
 | 0.3 | Scaffold the repository layout above; Python tooling (uv, ruff, pytest); Node tooling (pnpm, eslint, vitest) | `make check` passes locally and in CI |
-| 0.4 | CDK app with one empty stack; `cdk bootstrap` in `us-west-2` | `cdk synth` in CI; `cdk deploy` then `cdk destroy` leaves nothing behind |
+| 0.4 | CDK app with one empty stack; `cdk bootstrap` in `us-east-2` | `cdk synth` in CI; `cdk deploy` then `cdk destroy` leaves nothing behind |
 | 0.5 | `infra/approved-services.json` and a CI step that fails if the synthesized template contains a resource type outside it | CI fails on a test branch that adds a NAT gateway |
 | 0.6 | GitHub Actions OIDC role for deploys; no stored AWS keys | Workflow deploys the empty stack |
 | 0.7 | `docs/STATUS.md` with the phase checklist | File exists and is linked from README |
