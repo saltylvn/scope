@@ -8,10 +8,10 @@
 
 - [ ] 0 Foundations
 - [x] 1 Seeded data and the common model ([review](reviews/phase-1.md))
-- [x] 2 Public demo, version 1 — code complete, not deployed ([review](reviews/phase-2.md))
+- [x] 2 Public demo, version 1: live at https://d2xvb8ftrwrxk8.cloudfront.net ([review](reviews/phase-2.md))
 - [x] 3 Backend core: code complete, not deployed ([review](reviews/phase-3.md))
 - [x] 4 Insights complete: done on the demo, not deployed ([review](reviews/phase-4.md))
-- [x] 5 Agents, approvals, and hours saved: code complete; live model test passed 2026-12-03; not deployed
+- [x] 5 Agents, approvals, and hours saved: code complete; live model test passed 2026-12-03; not deployed ([review](reviews/phase-5.md))
 - [ ] 6 Ask-your-data
 - [ ] 7 Slack
 - [ ] 8 MCP server
@@ -159,7 +159,7 @@ See design section 24. Add new verifications here with the date.
 
 ## Session notes
 
-- 2026-12-03 (evening): Built the "How AI helps" screen (5.13) and a silent walkthrough video for small business owners (not in the repo; recorded with Playwright from the local build). Removed two lines of copy that still said agents "arrive in Phase 5".
+- 2026-12-03 (evening): Built the "How AI helps" screen (5.13) and a silent walkthrough video for small business owners (`docs/demo/`, recorded with Playwright from the local build by `apps/web/scripts/record-walkthrough.mjs`). README refreshed for visitors: live demo link, video, the three slides, Phase 5 review. Removed two lines of copy that still said agents "arrive in Phase 5".
 
 - 2026-12-03 (later): **First live model calls** (5.1 smoke test, owner-approved). Findings, each fixed with a test: Nova writes its reasoning in `<thinking>` tags, so the runner strips them before anyone sees the text; Nova Micro proposes several actions in one reply and hit the 400-token limit, so the small tier's `max_tokens` is now 1000 (worst case about $0.00014 a call); Micro proposed 4 of 7 follow-ups and the code check added the rest, so the summary now says what the rules added. In AWS's current setup, Amazon's own models need no access request; a short-term Bedrock API key (12 hours at most) was enough.
 

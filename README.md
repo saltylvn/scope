@@ -6,12 +6,29 @@ Scope is a web app and a set of AI agents for small service and professional-ser
 
 It is built to bring small and mid-size businesses into the agentic age without an engineering team, and to run almost entirely on AWS always-free services.
 
-> **Status: Phases 1–4 are built and tested; nothing is deployed yet.** Seeded data, the common model and metrics, the demo web app, the backend (sign-in, API, lake, nightly pipeline), and all four insights with the AI readiness check pass their tests in CI. Going live waits on the AWS account setup (Phase 0). This README is updated at the end of every build phase. See [docs/STATUS.md](docs/STATUS.md).
+> **Status: Phases 1–5 are built and tested, and the public demo is live.** Seeded data, the metrics, the demo web app, the backend, all four insights, the readiness check, and four agents with an approval queue pass their tests in CI. The backend and agents are not deployed to a client yet. See [docs/STATUS.md](docs/STATUS.md).
+
+**Try it:** [live demo](https://d2xvb8ftrwrxk8.cloudfront.net) on made-up data · [2-minute walkthrough video](docs/demo/scope-demo-walkthrough.mp4) · [client demo kit](docs/demo/README.md)
 
 <p>
   <img src="docs/images/demo-mac-light.png" alt="Scope demo on a Mac: Overview with pace against the quarter's goal and insight cards with a next step" width="68%">
   <img src="docs/images/demo-iphone-light.png" alt="Scope demo on an iPhone" width="26%">
 </p>
+
+## See it in two minutes
+
+[![Watch the 2-minute walkthrough](docs/images/walkthrough-poster.png)](docs/demo/scope-demo-walkthrough.mp4)
+
+A silent walkthrough with captions, made for a small business owner: the quarter at a glance, leads and clients that need attention, the weekly review, how the AI works, approving a drafted follow-up, and what the agents did today.
+
+### How the AI works, in three pictures
+
+The **How AI helps** screen draws these from each company's real agents and approvals, and saves each one as a 2400 × 1350 slide for client meetings.
+
+| The agent loop | How Scope connects | Live feed |
+|---|---|---|
+| [![One agent's loop: wakes, reads, applies rules or AI, checks itself, drafts, you decide](docs/images/how-ai-helps-1-agent-loop.png)](docs/images/how-ai-helps-1-agent-loop.png) | [![How Scope connects: CRM and allowed tools, read-only connectors, agents, Amazon Bedrock, approvals and guardrails](docs/images/how-ai-helps-2-connects.png)](docs/images/how-ai-helps-2-connects.png) | [![Live feed: what the agents did today, what waits, time saved, AI cost](docs/images/how-ai-helps-3-live-feed.png)](docs/images/how-ai-helps-3-live-feed.png) |
+| One loop on a schedule: read, think, check, draft, and wait for a person | Read-only connectors, AI inside the client's AWS account, guardrails, and approval before any change | Today's runs, what waits, time saved, and changes made without approval: zero |
 
 ## What's built
 
@@ -20,16 +37,17 @@ It is built to bring small and mid-size businesses into the agentic age without 
 | **Data** | Three invented companies (two HubSpot-shaped, one Pipedrive-shaped) with planted problems; one common model; SQL transforms; 15 metrics, each defined once and checked against a hand calculation |
 | **Insights** | Forecast and goal pacing with the deals that close the gap · speed-to-lead in business hours · client health with reasons · a weekly review against the 8-week average · insight cards with a next step · goals you set in Settings |
 | **AI readiness** | Five data-quality areas scored 0–100 in SQL, the three fixes that matter most, and which agents are safe to switch on |
-| **Demo app** | Overview, Pipeline, Leads, Clients, Weekly review, Readiness, Settings and Architecture screens. Every number opens the records behind it. Queries run in the browser with DuckDB-Wasm. Built for Safari on iPhone, iPad and Mac, and works in Chrome, Android and Firefox. Follows the device's light or dark setting |
+| **Agents** | Pipeline hygiene, weekly briefing, lead watch and client watch on a shared Strands runner. AI only where it helps, with every output checked in code against the data and rules filling any gap. Amazon Bedrock Nova models from an approved list, a monthly token budget and a hard stop. Outside MCP tools only from an allowlist, where writes become proposals |
+| **Approvals and hours saved** | Every proposed change waits with its reason until a lead or the owner approves it; who decided, and when, is recorded. Time saved counts only approved work |
+| **Demo app** | Overview, Pipeline, Leads, Clients, Weekly review, Readiness, Approvals, Agents, How AI helps, Settings and Architecture screens. Every number opens the records behind it. Queries run in the browser with DuckDB-Wasm. Built for Safari on iPhone, iPad and Mac, and works in Chrome, Android and Firefox. Follows the device's light or dark setting |
 | **Backend** | A data lake and pipeline (sync → transform → metrics → notify) run nightly by Step Functions; one DynamoDB table; Cognito sign-in with owner, lead and member roles; an API reachable only through CloudFront; a connector registry. Deployed by CDK, checked by a cost guard |
 
 ## What it will do
 
 | | |
 |---|---|
-| **Insights** | A written weekly summary from the briefing agent, on top of the rule-based review |
-| **Agents** | Pipeline hygiene agent · ask-your-data in plain English · approval queue for every action |
-| **On-ramp** | Agent library you switch on without code, gated by the readiness check · hours-saved tracker |
+| **Ask** | Questions in plain English, answered from the same metric definitions, with the SQL shown |
+| **On-ramp** | Agents switched on only when the readiness check says the data is good enough |
 | **Where it lives** | A React web app · Slack bots that post, answer, and chime in · an MCP server for your own AI tools |
 | **Plugs into** | HubSpot first, then Pipedrive, through one connector interface |
 
@@ -92,7 +110,7 @@ Scope is meant to be offered to companies with different systems, so it is not o
 | Scope as an MCP client | A client's existing MCP servers plug in, allowlisted and read-only by default | 5 |
 | MCP-backed connector | A client system read through its MCP server, held to the same contract tests | 9 |
 
-Built so far: the `CrmConnector` interface, the contract suite every connector must pass, and the connector registry, which validates each deployment's connector list in CI. Whatever plugs in, three things stay fixed: no write without a person's approval, no new paid services, and outside servers are untrusted.
+Built so far: the `CrmConnector` interface, the contract suite every connector must pass, and the connector registry, which validates each deployment's connector list in CI; the agents' tool registry; and Scope as an MCP client, where only allowlisted hosts are reached, a client's write tools become proposals, and anything a server returns is treated as data. Whatever plugs in, three things stay fixed: no write without a person's approval, no new paid services, and outside servers are untrusted.
 
 ## Design principles
 
@@ -113,6 +131,7 @@ Built so far: the `CrmConnector` interface, the contract suite every connector m
 | [Brand and styling guide](docs/brand-guide.md) | Colours, type, contrast, and design tokens: Atlas styling, Amazon-orange brand, DuckDB-yellow backend, React-blue frontend, AWS Amplify illustration palette |
 | [Architecture overview](docs/architecture/README.md) | System views, quality goals, decisions, and the seams left for later |
 | [Phase reviews](docs/reviews/) | What each phase delivered and what it taught |
+| [Client demo kit](docs/demo/README.md) | The walkthrough video and the three slides, and how to record them again |
 | [Status](docs/STATUS.md) | Where the build is now |
 | [AGENTS.md](AGENTS.md) | Working rules for AI models contributing to this repository |
 
@@ -120,16 +139,16 @@ Built so far: the `CrmConnector` interface, the contract suite every connector m
 
 | Phase | Outcome | Status |
 |---|---|---|
-| 0 | Foundations: AWS account guardrails, project scaffold, CI | In progress: scaffold, CI, and cost guard done; AWS account steps pending |
+| 0 | Foundations: AWS account guardrails, project scaffold, CI | Mostly done: account with a spend limit and budgets, CI, cost guard, and the demo deploy; the remaining CDK step is in [STATUS](docs/STATUS.md) |
 | 1 | Seeded data and the common model | Done ([review](docs/reviews/phase-1.md)) |
-| 2 | Public demo, version 1 | Built and tested in Safari (WebKit), Chrome and Firefox; not deployed ([review](docs/reviews/phase-2.md)) |
+| 2 | Public demo, version 1 | Live, tested in Safari (WebKit), Chrome and Firefox ([review](docs/reviews/phase-2.md)) |
 | 3 | Backend core: sign-in, API, lake, nightly pipeline | Built and tested; not deployed ([review](docs/reviews/phase-3.md)) |
-| 4 | All four insights and the readiness check | Built and tested on the demo; not deployed ([review](docs/reviews/phase-4.md)) |
-| 5 | Agents, approvals, hours saved | Not started |
+| 4 | All four insights and the readiness check | Live on the demo ([review](docs/reviews/phase-4.md)) |
+| 5 | Agents, approvals, hours saved | Built and tested; live model test passed; demo runs on rules ([review](docs/reviews/phase-5.md)) |
 | 6 | Ask-your-data | Not started |
 | 7 | Slack | Not started |
 | 8 | MCP server | Not started |
 | 9 | Live HubSpot and Pipedrive | Not started |
 | 10 | Client deployment and hardening | Not started |
 
-**Live demo:** not deployed yet. It goes live on CloudFront once the AWS account is set up ([runbook](docs/runbooks/web.md)).
+**Live demo:** [d2xvb8ftrwrxk8.cloudfront.net](https://d2xvb8ftrwrxk8.cloudfront.net), on generated data for three made-up companies ([runbook](docs/runbooks/web.md)).
