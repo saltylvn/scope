@@ -21,7 +21,7 @@ function Row({ hidden }: { hidden?: boolean }) {
   return (
     <ul aria-hidden={hidden || undefined} className="works-row flex shrink-0 items-center gap-3 pr-3">
       {ITEMS.map((i) => (
-        <li key={i.name} className="flex shrink-0 items-center gap-2.5 rounded-lg border border-line bg-surface px-3 py-2">
+        <li key={i.name} className="flex shrink-0 items-center gap-2.5 rounded-full border border-line bg-surface px-4 py-2">
           <span aria-hidden="true" className={`h-2.5 w-2.5 rounded-[2px] ${SWATCH[i.tone]}`} />
           <span className="text-sm font-semibold text-ink">{i.name}</span>
         </li>

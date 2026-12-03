@@ -163,10 +163,8 @@ function MobileTabs() {
 
 function DemoBanner() {
   return (
-    <div role="note" className="flex items-center gap-2 border-b border-line bg-surface-2 px-4 py-2 text-xs text-ink-2 sm:px-6 sm:text-sm">
-      <span aria-hidden="true" className="text-info-ink">
-        ℹ
-      </span>
+    <div role="note" className="demo-strip flex items-center gap-2 border-b border-line px-4 py-2 text-xs text-ink sm:px-6 sm:text-sm">
+      <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-[2px] bg-caution ring-1 ring-ink/20" />
       This is a demo on generated data for three made-up companies. Nothing here is a real business or person.
     </div>
   );

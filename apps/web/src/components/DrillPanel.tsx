@@ -26,7 +26,7 @@ export function DrillPanel() {
         <button
           type="button"
           onClick={closeDrill}
-          className="rounded-md border border-line px-2 py-1 text-sm hover:border-line-strong"
+          className="rounded-full border border-line px-3 py-1 text-sm hover:border-line-strong"
           aria-label="Close records"
         >
           Close

@@ -9,7 +9,8 @@
   Atlas base (hairlines, no shadows, 12px corners). Only the four logo colours are used (owner,
   2026-12-03): orange #FF9900, blue #5C95EE, lilac #D27FE3, yellow #FFF100, each with a deeper ink
   for text on light backgrounds; everything else is a slate neutral. Atlas's neutral greys (no blue tint, no grid; owner 2026-12-03), mono panel headers, joined metric tiles and boxed mono tags are influenced by runkiri.com.
-  Fonts and mono caps labels are Atlas's. The app follows the
+  Pill buttons and the soft yellow notice strip are
+  influenced by duckdb.org. Fonts and mono caps labels are Atlas's. The app follows the
   device's light or dark setting (data-theme="system", the default); "light" or "dark" pins one.
   src/lib/contrast.test.ts checks every text pairing below against WCAG AA.
 */
@@ -213,6 +214,11 @@ body {
   .works-move .works-row[aria-hidden] {
     display: none;
   }
+}
+
+/* The demo notice: a soft yellow strip that fades out, after duckdb.org's announcement bar. */
+.demo-strip {
+  background: linear-gradient(90deg, color-mix(in oklab, var(--c-caution) 34%, var(--surface)), var(--surface) 70%);
 }
 
 /* A small boxed mono tag, like "DEMO" or "PHASE 5". */

@@ -48,6 +48,16 @@ The owner asked for "a lot" of styling from [runkiri.com](https://runkiri.com), 
 
 Not taken: its yellow accent (Scope's brand stays Amazon orange and the accents stay Amplify's), its fonts (Instrument Sans, JetBrains Mono), its sharp corners and offset panel frame (Atlas's 12 px corners stay), its logo and illustrations.
 
+## 1d. Influence: duckdb.org (owner, 2026-12-03)
+
+The owner added [duckdb.org](https://duckdb.org) as a styling influence, read on 2026-12-03. It suits Scope: a near-white page (`#FCFCFC`, the same as Atlas's), black text, hairline cards, and yellow `#FFF100` as the one loud colour. Taken so far, as small changes:
+
+- **Pill buttons.** Buttons and small controls are fully rounded (Save, the pager, chart toggles, the "Works with" items). Cards keep Atlas's 12 px corners.
+- **A soft yellow notice strip.** The demo notice fades from a yellow tint to the surface, like DuckDB's announcement bar.
+- **Text on a bright fill is dark.** The primary button's label is the dark ink (it was white, which failed contrast on orange).
+
+Worth taking later: bento-style feature cards with a bold title and a small line icon, grey outline illustrations, and one centred headline on a landing page. Not taken: its typeface (Suisse Intl; Scope keeps Atlas's fonts), its duck logo and artwork, and yellow as the main colour (orange and blue stay first, section 2).
+
 ## 2. The four logo colours (owner, 2026-12-03)
 
 Scope uses only the four colours in its logo, in this order of how often they appear. Everything else is one of Atlas's neutral greys (section 5): canvas, surfaces, lines, text and the grey `--c-data`. No other hue appears in the app, the social card or diagrams.
