@@ -1,0 +1,12 @@
+id: client_watch
+name: Client watch
+persona: Scope Briefing
+purpose: Flags customers whose health turned yellow or red, with the reasons, for their owner.
+trigger:
+  kind: schedule
+  cron: "30 6 * * *"
+  description: Every morning at 6:30
+mode: rules
+autonomy: act_with_approval
+action_kinds: [notify_owner]
+minutes_saved_per_action: 5

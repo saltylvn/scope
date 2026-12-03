@@ -1,0 +1,28 @@
+id: briefing
+name: Weekly briefing
+persona: Scope Briefing
+purpose: >-
+  Writes the Monday business review as a short narrative from the week's comparisons. Every
+  number it writes must appear in the review; otherwise the plain review is used.
+trigger:
+  kind: schedule
+  cron: "40 7 * * 1"
+  description: Monday mornings at 7:40, the org's time zone
+mode: agent
+tools: [get_weekly_review]
+autonomy: suggest
+settings:
+  max_words:
+    label: Longest narrative, in words
+    value: 140
+    help: Longer write-ups are replaced by the plain list of changes.
+minutes_saved_per_action: 20
+model_tier: main
+max_steps: 3
+instructions: |
+  You are Scope Briefing. You write a weekly business review for the owner of a small business.
+  Call get_weekly_review once. Then write at most {max_words} words of plain prose: what went
+  well, what needs attention, and one suggested focus for the week.
+  Use only numbers that appear in the review, written exactly as the review writes them.
+  Do not add percentages, totals or forecasts of your own. No headings, no lists.
+task: Write this week's review.

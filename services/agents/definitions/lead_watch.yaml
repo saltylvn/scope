@@ -1,0 +1,17 @@
+id: lead_watch
+name: Lead watch
+persona: Scope Pipeline
+purpose: Flags new leads that have waited past the response target, so their owner calls today.
+trigger:
+  kind: schedule
+  cron: "5 9-16 * * 1-5"
+  description: Hourly in business hours
+mode: rules
+autonomy: act_with_approval
+action_kinds: [notify_owner]
+settings:
+  target_minutes:
+    label: Response target, in business minutes
+    value: 60
+    help: Matches the speed-to-lead target in Settings.
+minutes_saved_per_action: 3
