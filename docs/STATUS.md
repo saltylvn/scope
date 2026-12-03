@@ -1,8 +1,8 @@
 # Status
 
 **Last updated:** 2026-12-03
-**Current phase:** 0 — Foundations (AWS steps pending on the owner) · 1 — done · 2 — code complete, not deployed · 3 — code complete, not deployed · 4 — done on the demo, not deployed
-**Next task:** 0.1 / 0.2: owner tasks (account, MFA, Identity Center, budget). Then 0.4 (bootstrap) and 0.6 (OIDC role), which need AWS. Then deploy `ScopeWeb` (runbook `docs/runbooks/web.md`) and `Scope` (runbook `docs/runbooks/backend.md`) to run the Phase 2 and 3 checks that need a real account. **Builder's next task: 5.1**, which needs Bedrock model access in the owner's account, so Phase 5 waits for the account. Phase 4 is reviewed ([review](reviews/phase-4.md)).
+**Current phase:** 0 — Foundations (done except `Scope` backend checks) · 1 — done · 2 — **demo live** at https://d2xvb8ftrwrxk8.cloudfront.net (2026-12-03) · 3 — code complete, not deployed · 4 — done on the demo, not deployed
+**Next task:** owner: switch the demo's CloudFront distribution to the flat-rate Free plan (runbook `docs/runbooks/web.md` §2). Then deploy `Scope` (runbook `docs/runbooks/backend.md`, open questions 4 and 5) to run the Phase 3 checks that need a real account. **Builder's next task: 5.1**, which needs Bedrock model access in `us-east-2`.
 
 ## Phases
 
@@ -22,12 +22,12 @@
 
 | # | State | Notes |
 |---|---|---|
-| 0.1 | Not started | Owner task |
-| 0.2 | Not started | Owner task |
+| 0.1 | Done | 2026-12-03: "Sign up for AWS (new)" account, root MFA, upgraded to the Paid plan, $20/month spend limit. No Identity Center: it needs advanced features, which remove the spend limit (design §23); setup runs in CloudShell |
+| 0.2 | Done | 2026-12-03: budgets `scope-monthly-10` and `scope-annual-25` |
 | 0.3 | Done | uv + ruff + pytest; pnpm workspace (apps/web, infra) + eslint + vitest; `make check` passes locally |
-| 0.4 | Partly done | CDK app with one empty stack; `cdk synth` runs in `make check` with AWS credentials stripped. Bootstrap, deploy, destroy **not done** — needs AWS and the owner's go-ahead |
+| 0.4 | Partly done | CDK app with one empty stack; `cdk synth` runs in `make check` with AWS credentials stripped. Bootstrapped in `us-east-2` from CloudShell on 2026-12-03; `ScopeWeb` deployed. Destroy test still to do (10.4) |
 | 0.5 | Done | `infra/approved-services.json` (approved + forbidden types) and a guard run on every synthesized template. Also blocks on-demand DynamoDB, Lambda in a VPC, provisioned concurrency. A test adds a NAT gateway and proves the guard catches it |
-| 0.6 | Not started | Needs AWS |
+| 0.6 | Done | 2026-12-03: `infra/scripts/create-deploy-role.sh` (role `scope-github-deploy`, demo environment only); repository variable set; the Deploy demo workflow uploaded the site |
 | 0.7 | Done | This file, linked from README |
 
 ## Phase 1 tasks
@@ -88,8 +88,8 @@ Also fixed: a Phase 3 bug where CloudFront sent the API's 403s to the app's page
 
 ## Open questions for the owner
 
-1. Is the AWS account new (created after 15 July 2025) or older? It decides which free-tier programme applies.
-2. Credit expiry date (account creation date + 12 months). Recorded here once known; one month before it, review recurring costs for the free stage.
+1. ~~Is the AWS account new?~~ Answered 2026-12-03: new, created 2026-12-03 with the new sign-up; now on the Paid plan.
+2. Credit expiry: about 2026-12-03 + 12 months = **2027-12-03**. Review recurring costs in early November 2027.
 3. Slack risk R1: confirm with Slack before the first paying client.
 4. Before deploying `Scope`: the account's Lambda concurrency limit (Service Quotas). Scope reserves 9, and AWS keeps 10 unreserved, so a limit of 10 must be raised first (free request).
 5. A sign-in prefix for the client-style deployment (`authDomainPrefix` in `infra/config/client-demo.json`, unique across AWS) and, if wanted, an email for alarms.
@@ -123,6 +123,8 @@ See design section 24. Add new verifications here with the date.
 - 2026-12-02: tool versions checked on the registries: aws-cdk-lib 2.278.0, aws-cdk CLI 2.1149.0, TypeScript 6.0.3 (TS 7 exists but typescript-eslint supports <6.1), vitest 5.1.2, eslint 9.39, typescript-eslint 8.74, pytest 9.2, ruff 0.17, uv 0.11, pnpm 10.28, Node 22.
 
 ## Session notes
+
+- 2026-12-03: **Demo live** at https://d2xvb8ftrwrxk8.cloudfront.net, checked by the owner on an iPhone. Findings: the new AWS sign-up pins Regional resources to the project's Region (`us-east-2`), so Scope moved from `us-west-2`; IAM Identity Center would remove the spend limit, so setup runs in CloudShell; GitHub's OIDC subject carries numeric owner and repository IDs (`repo:owner@id/name@id:environment:demo`), so the deploy role trusts that form.
 
 - 2026-12-02: Phase 3 code (3.1–3.10) built and tested locally: operational store, connector registry, sync, transform and metrics functions, API with token and role checks, CDK backend stack, Lambda bundles, sign-in, client build, Settings health. Nothing deployed; $0. Findings: CloudFront OAC and app tokens both want `Authorization`; a dependency loop between the API and the sign-in client (solved with a Parameter Store value); pyarrow's core needs Substrait.
 

@@ -7,7 +7,7 @@
 # It creates (or updates):
 #   - the GitHub OIDC identity provider, so GitHub can ask AWS for short-lived credentials;
 #   - the role `scope-github-deploy`, which only the `demo` environment of this repository's
-#     workflows can assume; and
+#     workflows can assume (matched on GitHub's numeric repository IDs); and
 #   - an inline policy with exactly what infra/scripts/upload-site.sh needs: read the ScopeWeb
 #     outputs, sync files into the site bucket, and refresh CloudFront. Nothing else.
 # No AWS keys are created or stored anywhere. It prints the role ARN for the repository
@@ -30,6 +30,16 @@ DIST="$(output DistributionId)"
 [[ -n "$BUCKET" && "$BUCKET" != "None" && -n "$DIST" && "$DIST" != "None" ]] ||
   { echo "Stack $STACK in $REGION has no SiteBucket or DistributionId output. Deploy it first." >&2; exit 1; }
 
+# GitHub's token names the repository with its numeric IDs as well as its name, as in
+# repo:owner@123/name@456:environment:demo (seen in CloudTrail, 2026-12-03). The IDs never change,
+# so a renamed or re-created repository of the same name cannot use the role. The repository is
+# public, so its IDs come from GitHub's public API.
+IDS="$(curl -fsS "https://api.github.com/repos/$REPO" |
+  python3 -c 'import json,sys; r=json.load(sys.stdin); print(r["owner"]["id"], r["id"])')"
+read -r OWNER_ID REPO_ID <<<"$IDS"
+[[ -n "${OWNER_ID:-}" && -n "${REPO_ID:-}" ]] || { echo "Could not look up $REPO on GitHub." >&2; exit 1; }
+SUBJECT="repo:${REPO%%/*}@$OWNER_ID/${REPO#*/}@$REPO_ID:environment:demo"
+
 PROVIDER="arn:aws:iam::$ACCOUNT:oidc-provider/$ISSUER"
 if aws iam get-open-id-connect-provider --open-id-connect-provider-arn "$PROVIDER" >/dev/null 2>&1; then
   echo "GitHub identity provider already exists."
@@ -51,7 +61,7 @@ cat >"$WORK/trust.json" <<EOF
     "Condition": {
       "StringEquals": {
         "$ISSUER:aud": "sts.amazonaws.com",
-        "$ISSUER:sub": "repo:$REPO:environment:demo"
+        "$ISSUER:sub": "$SUBJECT"
       }
     }
   }]
