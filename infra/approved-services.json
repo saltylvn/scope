@@ -30,7 +30,8 @@
     "AWS::CloudFront::OriginAccessControl": "CloudFront, no cost",
     "AWS::CloudWatch::Alarm": "free tier: 10 alarms (verify)",
     "AWS::SSM::Parameter": "Parameter Store standard parameters, no cost",
-    "AWS::Budgets::Budget": "first budgets free (verify)"
+    "AWS::Budgets::Budget": "first budgets free (verify)",
+    "AWS::Budgets::BudgetsAction": "first two action-enabled budgets free (AWS Budgets pricing, checked 2026-12-03); owner-approved 2026-12-03 for the Bedrock stop"
   },
   "forbidden": {
     "AWS::EC2::NatGateway": "NAT gateways bill by the hour and by data processed",

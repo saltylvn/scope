@@ -10,6 +10,7 @@ dependencies = [
     "pydantic>=2.14.4",
     "pyjwt[crypto]>=2.15.1",
     "pyyaml>=6.0.4",
+    "strands-agents==1.69.0",
     "tzdata>=2026.6",
 ]
 
@@ -25,7 +26,7 @@ package = false
 
 [tool.pytest.ini_options]
 testpaths = ["services", "data"]
-pythonpath = ["services/common", "services/api", "services/connectors", "services/pipeline", "services/connectors/tests", "services/pipeline/tests", "data/seed", "data/seed/tests"]
+pythonpath = ["services/common", "services/agents", "services/api", "services/connectors", "services/pipeline", "services/connectors/tests", "services/pipeline/tests", "data/seed", "data/seed/tests"]
 addopts = "-q --strict-markers"
 
 [tool.ruff]
@@ -43,4 +44,4 @@ select = ["E", "F", "W", "I", "B", "UP", "S", "SIM"]
 "infra/scripts/*.py" = ["S603", "S607"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["scope_api", "scope_common", "scope_connectors", "scope_pipeline", "scope_seed"]
+known-first-party = ["scope_agents", "scope_api", "scope_common", "scope_connectors", "scope_pipeline", "scope_seed"]

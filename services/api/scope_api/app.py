@@ -19,8 +19,11 @@ from typing import Any
 
 import boto3
 from botocore.config import Config
-from pydantic import ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+from scope_agents.actions import ActionError, Approvals
+from scope_agents.definitions import library
+from scope_agents.hours import hours_saved
 from scope_common.settings import GoalInput, OrgSettings
 from scope_common.store import OpsStore
 
@@ -40,6 +43,28 @@ SECURITY_HEADERS = {
     "cache-control": "no-store",
     "x-content-type-options": "nosniff",
 }
+
+
+class Decision(BaseModel):
+    """A person's decision on a proposed action (build plan 5.5)."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    id: str = Field(pattern=r"^[0-9a-f]{32}$")
+    decision: str = Field(pattern=r"^(approve|reject|edit)$")
+    note: str = Field(default="", max_length=500)
+    changes: dict[str, str] = Field(default_factory=dict)
+
+
+class AgentSwitch(BaseModel):
+    """The owner turns an agent on or off, or changes its settings (build plan 5.9, 5.10)."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    agent: str = Field(pattern=r"^[a-z][a-z0-9_]*$")
+    enabled: bool | None = None
+    minutes_saved: float | None = Field(default=None, ge=0, le=240)
+    settings: dict[str, int | float | str | bool] | None = None
 
 
 class NotFound(Exception):  # noqa: N818
@@ -114,12 +139,17 @@ class Api:
             ("GET", "/api/settings"): ("member", self.settings),
             ("GET", "/api/health"): ("lead", self.health),
             ("GET", "/api/admin/users"): ("owner", self.users),
+            ("GET", "/api/actions"): ("member", self.actions),
+            ("GET", "/api/agents"): ("member", self.agents),
         }
         # Writes (task 4.1): the API's first non-GET routes. Each is validated, audited, and
         # takes effect in the browser at once and in the marts at the next nightly run.
         self.writes: dict[tuple[str, str], tuple[str, Callable[[Caller, dict], Any]]] = {
             ("PUT", "/api/goals"): ("lead", self.put_goal),
             ("PUT", "/api/settings"): ("owner", self.put_settings),
+            # Phase 5: approvals by a lead or the owner; agent switches by the owner.
+            ("PUT", "/api/actions"): ("lead", self.decide),
+            ("PUT", "/api/agents"): ("owner", self.put_agent),
         }
 
     # ---------------------------------------------------------------- dispatch
@@ -236,6 +266,104 @@ class Api:
 
     def users(self, _caller: Caller) -> dict[str, Any]:
         return {"users": self.store.users()}
+
+    # ---------------------------------------------------------------- Phase 5
+
+    def actions(self, _caller: Caller) -> dict[str, Any]:
+        """The approval queue, oldest first, and recent decisions."""
+        approvals = Approvals(self.store)
+        decided = [a for s in ("approved", "executed", "rejected") for a in approvals.queue(s)]
+        decided.sort(key=lambda a: a.get("decided_at") or "", reverse=True)
+        return {"pending": approvals.queue("pending"), "decided": decided[:50]}
+
+    def decide(self, caller: Caller, body: dict[str, Any]) -> dict[str, Any]:
+        try:
+            d = Decision.model_validate(body)
+        except ValidationError as exc:
+            raise _invalid(exc) from exc
+        approvals = Approvals(self.store)
+        actor = f"user:{caller.sub}"
+        try:
+            if d.decision == "approve":
+                action = approvals.approve(d.id, actor, d.note)
+            elif d.decision == "reject":
+                action = approvals.reject(d.id, actor, d.note)
+            else:
+                action = approvals.edit(d.id, actor, d.changes)
+        except (ActionError, ValidationError) as exc:
+            raise BadRequest(str(exc).splitlines()[0]) from exc
+        return {"action": action}
+
+    def _agent_switches(self) -> dict[str, Any]:
+        return dict(self.store.settings().get("agents") or {})
+
+    def agents(self, _caller: Caller) -> dict[str, Any]:
+        """The agent catalogue with each agent's switch, settings, latest run and hours saved."""
+        switches = self._agent_switches()
+        latest = {
+            h["component"][6:]: h
+            for h in self.store.health()
+            if h["component"].startswith("agent:")
+        }
+        defs = library()
+        approvals = Approvals(self.store)
+        acted = [a for s in ("approved", "executed") for a in approvals.queue(s)]
+        reports = [
+            {"agent_id": "briefing"} for r in self.store.reviews(limit=52) if r.get("narrative")
+        ]
+        defaults = {d.id: d.minutes_saved_per_action for d in defs.values()}
+        overrides = {k: v["minutes_saved"] for k, v in switches.items() if "minutes_saved" in v}
+        out = []
+        for d in defs.values():
+            sw = switches.get(d.id, {})
+            out.append(
+                {
+                    "id": d.id,
+                    "name": d.name,
+                    "persona": d.persona,
+                    "purpose": d.purpose,
+                    "trigger": d.trigger.description,
+                    "mode": d.mode,
+                    "autonomy": d.autonomy,
+                    "model_tier": d.model_tier,
+                    "enabled": sw.get("enabled", d.enabled_by_default),
+                    "minutes_saved_per_action": sw.get("minutes_saved", d.minutes_saved_per_action),
+                    "settings": {
+                        k: {**v.model_dump(), "value": (sw.get("settings") or {}).get(k, v.value)}
+                        for k, v in d.settings.items()
+                    },
+                    "latest_run": latest.get(d.id),
+                }
+            )
+        return {
+            "agents": out,
+            "hours_saved": hours_saved(acted, reports, defaults=defaults, overrides=overrides),
+        }
+
+    def put_agent(self, caller: Caller, body: dict[str, Any]) -> dict[str, Any]:
+        try:
+            change = AgentSwitch.model_validate(body)
+        except ValidationError as exc:
+            raise _invalid(exc) from exc
+        defs = library()
+        if change.agent not in defs:
+            raise BadRequest(f"unknown agent; choose one of {sorted(defs)}")
+        unknown = set(change.settings or {}) - set(defs[change.agent].settings)
+        if unknown:
+            raise BadRequest(f"unknown settings {sorted(unknown)}")
+        stored = self.store.settings()
+        switches = dict(stored.get("agents") or {})
+        current = dict(switches.get(change.agent) or {})
+        if change.enabled is not None:
+            current["enabled"] = change.enabled
+        if change.minutes_saved is not None:
+            current["minutes_saved"] = change.minutes_saved
+        if change.settings:
+            current["settings"] = {**(current.get("settings") or {}), **change.settings}
+        switches[change.agent] = current
+        self.store.put_settings({**stored, "agents": switches})
+        self.store.audit("agent.set", caller.sub, change.model_dump(exclude_none=True))
+        return {"agent": change.agent, **current}
 
 
 _API: Api | None = None

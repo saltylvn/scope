@@ -4,7 +4,7 @@ import { Match, Template } from "aws-cdk-lib/assertions";
 import { Vpc } from "aws-cdk-lib/aws-ec2";
 import { beforeAll, describe, expect, it } from "vitest";
 import { checkTemplate, type ApprovedServices } from "../lib/approved-services.js";
-import { type DeploymentConfig, ScopeStack } from "../lib/scope-stack.js";
+import { bedrockModelArns, type DeploymentConfig, mcpAllowlist, schedulerCron, ScopeStack } from "../lib/scope-stack.js";
 
 const rules = JSON.parse(
   readFileSync(new URL("../approved-services.json", import.meta.url), "utf8"),
@@ -134,13 +134,13 @@ describe("ScopeStack", () => {
 
   it("4.3 pipeline and API know the company's time zone", () => {
     const fns = ofType("AWS::Lambda::Function").filter((f) => f.Properties.Environment?.Variables?.ORG_ID);
-    expect(fns.length).toBe(5);
+    expect(fns.length).toBe(6);
     for (const f of fns) expect(f.Properties.Environment.Variables.TIME_ZONE).toBe(config.timeZone);
   });
 
   it("3.9 every function: reserved concurrency, 14-day logs, an error alarm; no VPC", () => {
     const functions = ofType("AWS::Lambda::Function");
-    expect(functions.length).toBe(5);
+    expect(functions.length).toBe(6);
     for (const f of functions) {
       expect(f.Properties.ReservedConcurrentExecutions).toBeGreaterThan(0);
       expect(f.Properties.VpcConfig).toBeUndefined();
@@ -165,5 +165,112 @@ describe("ScopeStack", () => {
         .map((st) => st.Action),
     );
     expect(wildcards).toEqual([]);
+  });
+
+  it("5.1 agents: no Bedrock permission and no model spend unless the deployment turns models on", () => {
+    const fns = ofType("AWS::Lambda::Function").filter((f) => f.Properties.Handler === "scope_agents.lambdas.handler");
+    expect(fns).toHaveLength(1);
+    const [agents] = fns as [(typeof fns)[number]];
+    expect(agents.Properties.Environment.Variables.MODEL_PROVIDER).toBe("none");
+    expect(agents.Properties.ReservedConcurrentExecutions).toBe(1);
+    expect(JSON.stringify(template.toJSON())).not.toContain("bedrock:");
+    expect(ofType("AWS::Budgets::Budget")).toHaveLength(0);
+    expect(ofType("AWS::Budgets::BudgetsAction")).toHaveLength(0);
+  });
+
+  it("5.3 one schedule per scheduled agent, in the company's time zone", () => {
+    const agentSchedules = ofType("AWS::Scheduler::Schedule").filter((s) =>
+      String(s.Properties.Description).startsWith("Scope agent"),
+    );
+    expect(agentSchedules).toHaveLength(4);
+    for (const s of agentSchedules) expect(s.Properties.ScheduleExpressionTimezone).toBe(config.timeZone);
+    expect(schedulerCron("15 6 * * 1-5")).toBe("cron(15 6 ? * MON-FRI *)");
+    expect(schedulerCron("40 7 * * 1")).toBe("cron(40 7 ? * MON *)");
+    expect(schedulerCron("30 6 * * *")).toBe("cron(30 6 * * ? *)");
+  });
+});
+
+describe("ScopeStack with models on", () => {
+  const on = new ScopeStack(new App({ context: { placeholderCode: "true" } }), "ScopeOn", {
+    env: { account: "111122223333", region: "us-east-2" },
+    config: { ...config, alarmEmail: "owner@example.com", agents: { modelProvider: "bedrock", monthlyBudgetUsd: 1 } },
+  });
+  const json = Template.fromStack(on).toJSON() as { Resources: Resources };
+  const all = Object.values(json.Resources);
+
+  it("5.1 IAM allows InvokeModel on the approved model ARNs only", () => {
+    const statements = all
+      .filter((r) => r.Type === "AWS::IAM::Policy")
+      .flatMap((p) => p.Properties.PolicyDocument.Statement as Json[])
+      .filter((st) => JSON.stringify(st.Action).includes("bedrock:"));
+    expect(statements).toHaveLength(1);
+    const resources = statements[0]?.Resource;
+    expect(resources).toEqual(bedrockModelArns("111122223333", "us-east-2"));
+    for (const arn of resources as string[]) {
+      expect(arn).toMatch(/nova-(micro|lite|2-lite)/);
+      expect(arn).not.toContain("*");
+    }
+  });
+
+  it("5.2 a Bedrock-only budget emails the owner at 80% and 100%", () => {
+    const budgets = all.filter((r) => r.Type === "AWS::Budgets::Budget");
+    expect(budgets).toHaveLength(1);
+    const [budget] = budgets as [(typeof budgets)[number]];
+    expect(budget.Properties.Budget.CostFilters).toEqual({ Service: ["Amazon Bedrock"] });
+    expect(budget.Properties.Budget.BudgetLimit.Amount).toBe(1);
+    expect(budget.Properties.NotificationsWithSubscribers.map((n: Json) => n.Notification.Threshold)).toEqual([80, 100]);
+    expect(checkTemplate(json, rules)).toEqual([]);
+  });
+
+  it("5.2 at 100% the budget attaches a deny-InvokeModel policy to the agents' role", () => {
+    const actions = all.filter((r) => r.Type === "AWS::Budgets::BudgetsAction");
+    expect(actions).toHaveLength(1);
+    const a = actions[0]!.Properties;
+    expect(a).toMatchObject({
+      ActionType: "APPLY_IAM_POLICY",
+      ActionThreshold: { Type: "PERCENTAGE", Value: 100 },
+      ApprovalModel: "AUTOMATIC",
+      NotificationType: "ACTUAL",
+      Subscribers: [{ Type: "EMAIL", Address: "owner@example.com" }],
+    });
+    // The policy it attaches denies model calls, and nothing else.
+    const policyId = a.Definition.IamActionDefinition.PolicyArn.Ref as string;
+    const policy = json.Resources[policyId]!;
+    expect(policy.Type).toBe("AWS::IAM::ManagedPolicy");
+    expect(policy.Properties.PolicyDocument.Statement).toEqual([
+      { Effect: "Deny", Action: ["bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream"], Resource: "*" },
+    ]);
+    // It goes on the agents function's role.
+    const agentsFn = all.find((r) => r.Type === "AWS::Lambda::Function" && r.Properties.Handler === "scope_agents.lambdas.handler")!;
+    const agentsRoleId = agentsFn.Properties.Role["Fn::GetAtt"][0] as string;
+    expect(a.Definition.IamActionDefinition.Roles).toEqual([{ Ref: agentsRoleId }]);
+    // The role AWS Budgets assumes may only attach or detach that policy on that role.
+    const roleId = a.ExecutionRoleArn["Fn::GetAtt"][0] as string;
+    expect(json.Resources[roleId]!.Properties.AssumeRolePolicyDocument.Statement[0].Principal).toEqual({ Service: "budgets.amazonaws.com" });
+    const grants = all
+      .filter((r) => r.Type === "AWS::IAM::Policy" && JSON.stringify(r.Properties.Roles).includes(roleId))
+      .flatMap((p) => p.Properties.PolicyDocument.Statement as Json[]);
+    expect(grants).toHaveLength(1);
+    expect(grants[0]!.Action).toEqual(["iam:AttachRolePolicy", "iam:DetachRolePolicy"]);
+    expect(grants[0]!.Condition).toEqual({ ArnEquals: { "iam:PolicyARN": { Ref: policyId } } });
+  });
+});
+
+describe("5.12 MCP allowlist", () => {
+  it("is empty by default, so agents reach no outside MCP server", () => {
+    const stack = new ScopeStack(new App({ context: { placeholderCode: "true" } }), "ScopeMcp", {
+      env: { account: "111122223333", region: "us-east-2" },
+      config,
+    });
+    const fns = Object.values((Template.fromStack(stack).toJSON() as { Resources: Resources }).Resources);
+    const agentsFn = fns.find((r) => r.Type === "AWS::Lambda::Function" && r.Properties.Handler === "scope_agents.lambdas.handler")!;
+    expect(agentsFn.Properties.Environment.Variables.MCP_ALLOWLIST).toBe("[]");
+  });
+
+  it("takes exact host names only", () => {
+    expect(mcpAllowlist(["MCP.HubSpot.com"])).toEqual(["mcp.hubspot.com"]);
+    for (const bad of ["https://mcp.hubspot.com", "*.hubspot.com", "mcp.hubspot.com/mcp", "localhost"]) {
+      expect(() => mcpAllowlist([bad])).toThrow(/not an exact host name/);
+    }
   });
 });

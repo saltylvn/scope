@@ -3,12 +3,17 @@ import { BrowserDataSource, type Fetch } from "./browser";
 import type { ArrowConnection } from "./engine";
 import {
   AccessDenied,
+  type AgentInfo,
+  type AgentsView,
   type Company,
+  type Decision,
   type Goal,
   type Health,
+  type HoursSaved,
   type Insights,
   type MetricDef,
   type OrgSettings,
+  type ProposedAction,
   type Readiness,
   type Review,
   type SettingsView,
@@ -104,6 +109,24 @@ export class ApiDataSource extends BrowserDataSource {
 
   readiness() {
     return this.get<Readiness>("readiness");
+  }
+
+  async agents(): Promise<AgentsView> {
+    const [catalogue, queue] = await Promise.all([
+      this.get<{ agents: AgentInfo[]; hours_saved: HoursSaved }>("agents"),
+      this.get<{ pending: ProposedAction[]; decided: ProposedAction[] }>("actions"),
+    ]);
+    return { ...catalogue, ...queue, can_decide: true };
+  }
+
+  async decide(_org: string, id: string, decision: Decision): Promise<AgentsView> {
+    await this.put("actions", { id, decision });
+    return this.agents();
+  }
+
+  async setAgent(_org: string, id: string, enabled: boolean): Promise<AgentsView> {
+    await this.put("agents", { agent: id, enabled });
+    return this.agents();
   }
 
   settings() {

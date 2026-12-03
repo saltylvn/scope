@@ -31,11 +31,12 @@ import {
   FunctionUrlAuthType,
   Runtime,
 } from "aws-cdk-lib/aws-lambda";
-import { PolicyStatement } from "aws-cdk-lib/aws-iam";
+import { Effect, ManagedPolicy, PolicyStatement, Role, ServicePrincipal } from "aws-cdk-lib/aws-iam";
 import { LogGroup, RetentionDays } from "aws-cdk-lib/aws-logs";
 import { StringParameter } from "aws-cdk-lib/aws-ssm";
 import { ContextAttribute, Schedule, ScheduleExpression, ScheduleTargetInput } from "aws-cdk-lib/aws-scheduler";
-import { StepFunctionsStartExecution } from "aws-cdk-lib/aws-scheduler-targets";
+import { LambdaInvoke as ScheduleLambda, StepFunctionsStartExecution } from "aws-cdk-lib/aws-scheduler-targets";
+import { CfnBudget, CfnBudgetsAction } from "aws-cdk-lib/aws-budgets";
 import {
   BlockPublicAccess,
   Bucket,
@@ -66,6 +67,17 @@ export interface DeploymentConfig {
   /** The company's IANA time zone: business hours and weekly reviews use it (Phase 4). */
   timeZone: string;
   alarmEmail?: string;
+  /**
+   * Agents (Phase 5). `modelProvider: "none"` (the default) runs every agent on its rules: no
+   * Bedrock permission, no model spend. `"bedrock"` grants InvokeModel on the approved model
+   * ARNs only and adds a Bedrock-only AWS Budget that emails `alarmEmail`.
+   */
+  agents?: {
+    modelProvider: "none" | "bedrock";
+    monthlyBudgetUsd: number;
+    /** Exact host names of outside MCP servers agents may call (5.12). Empty or absent: none. */
+    mcpAllowlist?: string[];
+  };
 }
 
 export interface ScopeStackProps extends StackProps {
@@ -81,12 +93,62 @@ interface TableSchema {
   index: { name: string; partitionKey: string; sortKey: string; readCapacity: number; writeCapacity: number };
 }
 
+interface ApprovedModels {
+  region: string;
+  models: Record<string, { foundation_model: string }>;
+}
+const APPROVED_MODELS = JSON.parse(
+  readFileSync(new URL("../../services/agents/scope_agents/approved_models.json", import.meta.url), "utf8"),
+) as ApprovedModels;
+const AGENT_SCHEDULES = (
+  JSON.parse(readFileSync(new URL("../../services/agents/schedules.json", import.meta.url), "utf8")) as {
+    schedules: { agent: string; cron: string }[];
+  }
+).schedules;
+/** Regions a `us.` geo inference profile may route a request to. */
+const US_PROFILE_REGIONS = ["us-east-1", "us-east-2", "us-west-2"];
+
+/**
+ * The ARNs agents may invoke (design 9.5, layer 1): each approved `us.` inference profile in
+ * this account and Region, and the foundation model behind it in the Regions the profile routes
+ * to. Nothing else, so a configuration mistake cannot reach an expensive model.
+ */
+/** The MCP allowlist as exact, lower-case host names; anything else stops the synth. */
+export function mcpAllowlist(hosts: string[] = []): string[] {
+  for (const h of hosts) {
+    if (!/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/i.test(h)) {
+      throw new Error(`mcpAllowlist: ${JSON.stringify(h)} is not an exact host name (no scheme, path or wildcard)`);
+    }
+  }
+  return hosts.map((h) => h.toLowerCase());
+}
+
+export function bedrockModelArns(account: string, region: string): string[] {
+  const out: string[] = [];
+  for (const [profile, m] of Object.entries(APPROVED_MODELS.models)) {
+    out.push(`arn:aws:bedrock:${region}:${account}:inference-profile/${profile}`);
+    for (const r of US_PROFILE_REGIONS) out.push(`arn:aws:bedrock:${r}::foundation-model/${m.foundation_model}`);
+  }
+  return out;
+}
+
+const DOW = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
+/** A five-field Unix cron as an EventBridge Scheduler `cron()` (six fields, named weekdays). */
+export function schedulerCron(cron: string): string {
+  const parts = cron.trim().split(/\s+/);
+  if (parts.length !== 5) throw new Error(`expected a five-field cron, got ${cron}`);
+  const [min, hour, dom, month, dow] = parts as [string, string, string, string, string];
+  if (dow === "*") return `cron(${min} ${hour} ${dom} ${month} ? *)`;
+  const named = dow.replace(/\d/g, (d) => DOW[Number(d)] ?? d);
+  return `cron(${min} ${hour} ? ${month} ${named} *)`;
+}
+
 const SCHEMA = JSON.parse(
   readFileSync(new URL("../../services/common/scope_common/table_schema.json", import.meta.url), "utf8"),
 ) as TableSchema;
 
-/** Reserved concurrency per function: the cost blast shield (design 17, 18). Sums to 9. */
-const CONCURRENCY = { sync: 1, transform: 1, metrics: 1, notify: 1, api: 5 } as const;
+/** Reserved concurrency per function: the cost blast shield (design 17, 18). Sums to 10. */
+const CONCURRENCY = { sync: 1, transform: 1, metrics: 1, notify: 1, api: 5, agents: 1 } as const;
 
 /**
  * Scope's backend for one client (build plan Phase 3). Every resource type here is on the
@@ -159,7 +221,7 @@ export class ScopeStack extends Stack {
     const functions: LambdaFunction[] = [];
     const fn = (
       name: keyof typeof CONCURRENCY,
-      bundle: "pipeline" | "api",
+      bundle: "pipeline" | "api" | "agents",
       handler: string,
       opts: { memoryMb: number; timeout: Duration; env: Record<string, string> },
     ) => {
@@ -278,6 +340,102 @@ export class ScopeStack extends Stack {
         retryAttempts: 2,
       }),
     });
+
+    // ------------------------------------------------------------------ Phase 5 agents
+    const agentsConfig = config.agents ?? { modelProvider: "none", monthlyBudgetUsd: 1 };
+    const agents = fn("agents", "agents", "scope_agents.lambdas.handler", {
+      memoryMb: 1024,
+      timeout: Duration.minutes(5),
+      env: {
+        ...pipelineEnv,
+        TOPIC_ARN: alerts.topicArn,
+        MODEL_PROVIDER: agentsConfig.modelProvider,
+        MONTHLY_BUDGET_USD: String(agentsConfig.monthlyBudgetUsd),
+        MCP_ALLOWLIST: JSON.stringify(mcpAllowlist(agentsConfig.mcpAllowlist)),
+      },
+    });
+    data.grantRead(agents, "marts/*");
+    table.grantReadWriteData(agents);
+    alerts.grantPublish(agents);
+    if (agentsConfig.modelProvider === "bedrock") {
+      agents.addToRolePolicy(
+        new PolicyStatement({
+          actions: ["bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream"],
+          resources: bedrockModelArns(this.account, this.region),
+        }),
+      );
+      // Layer 5 (design 9.5): a Bedrock-only budget that emails the owner at 80% and 100%, and at
+      // 100% attaches a deny-InvokeModel policy to the agents' role (owner-approved 2026-12-03).
+      // The first two action-enabled budgets are free (AWS Budgets pricing, checked 2026-12-03).
+      // AWS does not undo the action by itself: the owner reverses it in the Budgets console once
+      // the month resets, and until then the agents run on their rules.
+      if (config.alarmEmail) {
+        const budget = new CfnBudget(this, "BedrockBudget", {
+          budget: {
+            budgetName: `scope-bedrock-${config.orgId}`,
+            budgetType: "COST",
+            timeUnit: "MONTHLY",
+            budgetLimit: { amount: agentsConfig.monthlyBudgetUsd, unit: "USD" },
+            costFilters: { Service: ["Amazon Bedrock"] },
+          },
+          notificationsWithSubscribers: [80, 100].map((threshold) => ({
+            notification: {
+              notificationType: "ACTUAL",
+              comparisonOperator: "GREATER_THAN",
+              threshold,
+              thresholdType: "PERCENTAGE",
+            },
+            subscribers: [{ subscriptionType: "EMAIL", address: config.alarmEmail as string }],
+          })),
+        });
+        const denyModels = new ManagedPolicy(this, "BedrockStop", {
+          description: "Attached by the Bedrock budget at 100%: stops every model call by the agents.",
+          statements: [
+            new PolicyStatement({
+              effect: Effect.DENY,
+              actions: ["bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream"],
+              resources: ["*"],
+            }),
+          ],
+        });
+        const agentsRole = agents.role as Role;
+        // The role AWS Budgets assumes to run the action: it may attach or detach that one policy
+        // on the agents' role, nothing else.
+        const actionRole = new Role(this, "BedrockStopRole", {
+          assumedBy: new ServicePrincipal("budgets.amazonaws.com"),
+          description: "Lets AWS Budgets attach the Bedrock stop policy to the agents' role.",
+        });
+        actionRole.addToPolicy(
+          new PolicyStatement({
+            actions: ["iam:AttachRolePolicy", "iam:DetachRolePolicy"],
+            resources: [agentsRole.roleArn],
+            conditions: { ArnEquals: { "iam:PolicyARN": denyModels.managedPolicyArn } },
+          }),
+        );
+        const stop = new CfnBudgetsAction(this, "BedrockStopAction", {
+          budgetName: budget.ref,
+          actionType: "APPLY_IAM_POLICY",
+          actionThreshold: { type: "PERCENTAGE", value: 100 },
+          approvalModel: "AUTOMATIC",
+          notificationType: "ACTUAL",
+          executionRoleArn: actionRole.roleArn,
+          definition: { iamActionDefinition: { policyArn: denyModels.managedPolicyArn, roles: [agentsRole.roleName] } },
+          subscribers: [{ type: "EMAIL", address: config.alarmEmail }],
+        });
+        stop.node.addDependency(actionRole);
+      }
+    }
+    for (const s of AGENT_SCHEDULES) {
+      const id = s.agent.replace(/(^|_)([a-z])/g, (_m, _u, c: string) => c.toUpperCase());
+      new Schedule(this, `Agent${id}Schedule`, {
+        description: `Scope agent ${s.agent}`,
+        schedule: ScheduleExpression.expression(schedulerCron(s.cron), TimeZone.of(config.timeZone)),
+        target: new ScheduleLambda(agents, {
+          input: ScheduleTargetInput.fromObject({ agent: s.agent }),
+          retryAttempts: 0,
+        }),
+      });
+    }
 
     // ------------------------------------------------------------------ 3.6 sign-in
     const pool = new UserPool(this, "Users", {

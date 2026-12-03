@@ -1,8 +1,8 @@
 # Status
 
 **Last updated:** 2026-12-03
-**Current phase:** 0 — Foundations (done except `Scope` backend checks) · 1 — done · 2 — **demo live** at https://d2xvb8ftrwrxk8.cloudfront.net (2026-12-03) · 3 — code complete, not deployed · 4 — done on the demo, not deployed
-**Next task:** deploy `Scope` (runbook `docs/runbooks/backend.md`, open questions 4 and 5) to run the Phase 3 checks that need a real account. **Builder's next task: 5.1**, which needs Bedrock model access in `us-east-2`. (The CloudFront flat-rate Free plan is not available on this account type; the demo stays inside the always-free allowance, runbook `web.md` §2.)
+**Current phase:** 0 — Foundations (done except `Scope` backend checks) · 1 — done · 2 — **demo live** at https://d2xvb8ftrwrxk8.cloudfront.net (2026-12-03) · 3 — code complete, not deployed · 4 — done on the demo, not deployed · 5 — **code complete** (2026-12-03): live model test passed, hard stop and MCP client built; not deployed · 6 — next
+**Next task:** deploy `Scope` (runbook `docs/runbooks/backend.md`, open questions 4 and 5) to run the Phase 3 checks that need a real account. **Builder's next task: Phase 6** (ask-your-data). (The CloudFront flat-rate Free plan is not available on this account type; the demo stays inside the always-free allowance, runbook `web.md` §2.)
 
 ## Phases
 
@@ -11,7 +11,7 @@
 - [x] 2 Public demo, version 1 — code complete, not deployed ([review](reviews/phase-2.md))
 - [x] 3 Backend core: code complete, not deployed ([review](reviews/phase-3.md))
 - [x] 4 Insights complete: done on the demo, not deployed ([review](reviews/phase-4.md))
-- [ ] 5 Agents, approvals, and hours saved
+- [x] 5 Agents, approvals, and hours saved: code complete; live model test passed 2026-12-03; not deployed
 - [ ] 6 Ask-your-data
 - [ ] 7 Slack
 - [ ] 8 MCP server
@@ -86,18 +86,43 @@ Built and tested on the three demo companies. The client-deployment checks run a
 
 Also fixed: a Phase 3 bug where CloudFront sent the API's 403s to the app's page (only 404 now goes there; the API answers 503 before the first run).
 
+## Phase 5 tasks
+
+Everything runs with **models off** (`MODEL_PROVIDER=none`): each agent falls back to its rules, so nothing here calls Bedrock or costs money until the owner turns models on. 136 Python and 65 web tests pass; no test calls Bedrock (recorded replies only).
+
+| # | State | Notes |
+|---|---|---|
+| 5.1 | Done | `services/agents/scope_agents/approved_models.json` is the one list: Nova Micro (small), Nova Lite (main), Nova 2 Lite, `us.` profiles only. Python refuses any other model id; CDK grants `bedrock:InvokeModel` on those profile and foundation-model ARNs only, and only when `agents.modelProvider` is `bedrock`. `RecordedModel` (a Strands model playing scripted turns) drives every test. **Smoke test passed 2026-12-03** (`make model-smoke`, owner-approved, short-term Bedrock API key): Nova Micro ran pipeline hygiene (7 proposals, 3 of them filled by the check), Nova Lite wrote a briefing whose numbers all passed the check. A run costs about $0.0005; the five runs that day cost about $0.0015 of credits |
+| 5.2 | Done locally | `Budget`: one DynamoDB item per month, worst case reserved with one conditional update (`committed <= limit - cost`), settled to reported usage; 80% alert once (SNS); a call that would cross the limit is never made and the agent falls back to rules. `GuardedModel` applies the budget and the step limit before every model turn. A Bedrock-only AWS Budget emails at 80% and 100% when models are on. At 100% the budget's action (`AWS::Budgets::BudgetsAction`, owner-approved 2026-12-03, free for the first two) attaches a deny-InvokeModel policy to the agents' role; the owner reverses it in the Budgets console after the month resets |
+| 5.3 | Done locally | YAML definitions in `services/agents/definitions/`; a test adds an agent from a file alone. Shared runner: Strands loop, a code check after every model run, rule fallback; run history in RUNS with turns, tokens, cost and tool calls. Agents Lambda + one EventBridge schedule per agent in the company's time zone |
+| 5.4 | Done locally | Tool registry: `get_metric`, `list_records` (capped at 15), `propose_action`, `get_weekly_review`; bad input returns the valid choices. `execute_write` refuses anything not approved (test) and re-reads the action from the store |
+| 5.5 | Done locally | Approvals: pending → approved/rejected → executed/failed, conditional writes so two people cannot both decide, edit (wording only), audit entry for each step with who and when. API `GET/PUT /api/actions` (lead or owner decides). Approvals screen |
+| 5.6 | Done locally | Pipeline hygiene: model drafts follow-ups; the check fills any stale or past-due deal it missed with a rule proposal. Planted stale deals all get one (test) |
+| 5.7 | Done locally | Briefing: every number in the narrative must be written in the review, or the plain review is used (tests with a good and an invented number) |
+| 5.8 | Done locally | Lead watch and client watch run on rules only (no model cost); planted waiting leads and drifting clients are flagged; one open proposal per record |
+| 5.9 | Done locally | Agents screen (library, on/off state, latest run, time saved); `PUT /api/agents` (owner) turns an agent off, and the next run does nothing (test). On/off switch on each agent (owner only; a lead sees why it was refused; the demo keeps switches in the browser) |
+| 5.10 | Done locally | Hours saved: plain sums over approved items and written reports, editable minutes per agent; totals equal the sum (test) |
+| 5.11 | Done | Demo output built with models off (`scope_agents.demo`, `agents.json`), $0. Owner decision 2026-12-03: the public demo stays rules-only (no batch model output) |
+| 5.12 | Done locally | `scope_agents/outside_tools.py`: a deployment allowlist of exact hosts (`agents.mcpAllowlist` in its config, `MCP_ALLOWLIST`, **empty by default**), https only; a client's `settings.mcp_servers` names each server's read and write tools, and only those are exposed; a write tool is never called, it creates a pending proposal; read output goes to the model inside untrusted-data markers, capped at 4,000 characters, with markers inside it neutralised. Tests run a real MCP server in memory: a write proposes and never reaches the server, a refused server is never contacted, an agent that follows an injected instruction still only proposes. Executing an approved outside write is not built yet (no client needs it) |
+
 ## Open questions for the owner
 
 1. ~~Is the AWS account new?~~ Answered 2026-12-03: new, created 2026-12-03 with the new sign-up; now on the Paid plan.
 2. Credit expiry: about 2026-12-03 + 12 months = **2027-12-03**. Review recurring costs in early November 2027.
 3. Slack risk R1: confirm with Slack before the first paying client.
-4. Before deploying `Scope`: the account's Lambda concurrency limit (Service Quotas). Scope reserves 9, and AWS keeps 10 unreserved, so a limit of 10 must be raised first (free request).
+4. Before deploying `Scope`: the account's Lambda concurrency limit (Service Quotas). Scope reserves 10 (the agents function added 1), and AWS keeps 10 unreserved, so a limit of 10 must be raised first (free request).
 5. A sign-in prefix for the client-style deployment (`authDomainPrefix` in `infra/config/client-demo.json`, unique across AWS) and, if wanted, an email for alarms.
+6. ~~Phase 5 models and the hard stop~~ Answered 2026-12-03: **run the live test** (owner enables Nova Micro and Lite in `us-east-2`; one run per agent on demo data, paid from credits, estimated under $0.05), and **approve `AWS::Budgets::BudgetsAction`** for the deny-InvokeModel stop (layer 5).
+7. ~~Phase 5 demo output~~ Answered 2026-12-03: **rules only, $0.** The public demo keeps the rule-based agent output.
+8. ~~5.12 MCP client~~ Answered 2026-12-03: **build it with an empty allowlist.** It is tested against a fake server inside the tests and connects to nothing until a server is added to a client's config.
 
 ## Decisions this session
 
+- 2026-12-03, builder (owner asked for two hours of unattended build): **Phase 5 ships with models off.** A deployment runs every agent on its rules until the owner sets `agents.modelProvider: "bedrock"` in its config; that one switch adds the IAM allowlist and the Bedrock budget. Lead watch and client watch are rules-only by design (a list of records needs no model). The deny-InvokeModel budget action (layer 5) is not built because its resource type is not approved yet.
+
 - 2026-12-03, owner: **duckdb.org added as a styling influence** (brand guide 1d). First small changes: pill buttons, a soft yellow demo notice strip, dark text on the orange button.
 - 2026-12-03, owner: **the bright yellow everywhere.** `#FFF100` (DuckDB's yellow, with its `#EDDD0C` edge so it reads on white) is the one yellow in the logo, the app icons, the demo notice strip and every yellow swatch. The app icons were still on the older softer yellow and warm-black tile; they are re-rendered from `favicon.svg` by `pnpm icons`.
+- 2026-12-03, owner: **social card back to "In focus", updated.** The lens card returns with the newer insights (an "Also" row: forecast gap, weekly review, AI readiness) and the current styling (yellow Live demo pill, pill chips, yellow edge); a "Built with" stack-by-layer block replaces the test count and the budget, with the GitHub address on the left below it, at the owner's request (owner picked the layer layout from four options). Replaces "Bento" (brand guide §9).
 - 2026-12-03, owner: **social card is "Bento".** Chosen from three concepts in the duckdb.org-influenced styling; replaces "In focus". Plain text on the left, four cards on the right (brand guide §9).
 - 2026-12-03, owner: **no grid, no blue tint; Atlas greys.** The graph-paper background is gone and the cool slate neutrals are replaced by Atlas's greys (`--ink-3` slightly darker than Atlas's to pass AA). Added a moving "Works with what you already use" strip (runkiri.com influence) on Overview and Architecture: names only, with a line stating what works today versus planned. Social preview: "In focus" (a scope lens over CRM rows, with Atlas-style plain text and the repository address), chosen from three further concepts after the spec-sheet version.
 - 2026-12-03, owner: **simpler colours.** Orange and blue are the main colours, yellow third, purple least (logo and AI agents only, never a status). At risk / behind pace moved from lilac to orange. No brown or olive ink: words are neutral and the colour sits in the shape beside them; only links are a deeper blue. Brand guide sections 2, 4 and 5 rewritten. Fonts checked against Atlas (`app/layout.tsx`, `globals.css`): Inter for text, Manrope 500–700 for headings with -0.015em tracking, Source Code Pro 400–500 for mono labels (500 weight, 0.7rem, 0.08em caps); Scope now matches, and the social card drops Manrope 800 and mono 600.
@@ -132,6 +157,10 @@ See design section 24. Add new verifications here with the date.
 - 2026-12-02: tool versions checked on the registries: aws-cdk-lib 2.278.0, aws-cdk CLI 2.1149.0, TypeScript 6.0.3 (TS 7 exists but typescript-eslint supports <6.1), vitest 5.1.2, eslint 9.39, typescript-eslint 8.74, pytest 9.2, ruff 0.17, uv 0.11, pnpm 10.28, Node 22.
 
 ## Session notes
+
+- 2026-12-03 (later): **First live model calls** (5.1 smoke test, owner-approved). Findings, each fixed with a test: Nova writes its reasoning in `<thinking>` tags, so the runner strips them before anyone sees the text; Nova Micro proposes several actions in one reply and hit the 400-token limit, so the small tier's `max_tokens` is now 1000 (worst case about $0.00014 a call); Micro proposed 4 of 7 follow-ups and the code check added the rest, so the summary now says what the rules added. In AWS's current setup, Amazon's own models need no access request; a short-term Bedrock API key (12 hours at most) was enough.
+
+- 2026-12-03: Phase 5.1–5.11 built in one unattended session: model tiers, budget, guarded model, definitions, runner, tool registry, approvals, four agents, hours saved, agents Lambda and schedules, API routes, Approvals and Agents screens, demo output. Nothing deployed, no Bedrock calls, $0. Findings: Strands wraps errors from later loop cycles in `EventLoopException`, so the runner searches the cause chain for a budget or step stop; DynamoDB condition expressions cannot add, so the budget stores `committed` and checks it against `limit - cost`; the agents Lambda bundle is 124 MB (Strands brings MCP, OpenTelemetry and Starlette).
 
 - 2026-12-03: **Demo live** at https://d2xvb8ftrwrxk8.cloudfront.net, checked by the owner on an iPhone. Findings: the new AWS sign-up pins Regional resources to the project's Region (`us-east-2`), so Scope moved from `us-west-2`; IAM Identity Center would remove the spend limit, so setup runs in CloudShell; GitHub's OIDC subject carries numeric owner and repository IDs (`repo:owner@id/name@id:environment:demo`), so the deploy role trusts that form.
 

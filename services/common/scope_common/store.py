@@ -296,7 +296,27 @@ class OpsStore:
 
     # ---------------------------------------------------------------- actions (Phase 5 seam)
 
-    def put_action(self, action_id: str, status: str, created_at: datetime, body: dict) -> None:
+    def put_action(
+        self,
+        action_id: str,
+        status: str,
+        created_at: datetime,
+        body: dict,
+        expected_status: str | None = None,
+        create: bool = False,
+    ) -> None:
+        """Write an action. With `expected_status`, the write happens only if the stored action
+        is still in that status, so two people deciding at once cannot both win (5.5). With
+        `create`, the write fails if the id is already taken."""
+        kwargs: dict[str, Any] = {}
+        if expected_status is not None:
+            kwargs = {
+                "ConditionExpression": "#s = :expected",
+                "ExpressionAttributeNames": {"#s": "status"},
+                "ExpressionAttributeValues": {":expected": expected_status},
+            }
+        elif create:
+            kwargs = {"ConditionExpression": "attribute_not_exists(pk)"}
         self._put(
             {
                 "pk": self._pk,
@@ -306,8 +326,12 @@ class OpsStore:
                 "id": action_id,
                 "status": status,
                 **body,
-            }
+            },
+            **kwargs,
         )
+
+    def action(self, action_id: str) -> dict[str, Any] | None:
+        return self._get(f"ACTION#{action_id}")
 
     def actions(self, status: str) -> list[dict[str, Any]]:
         """Actions in one status, oldest first: the approval queue."""

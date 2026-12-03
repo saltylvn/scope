@@ -191,6 +191,67 @@ export interface DataSource {
   saveSettings?(org: string, settings: OrgSettings): Promise<OrgSettings>;
   /** Recompute the metrics that read goals, with these goals in place of the built ones. */
   withGoals(org: string, goals: Goal[]): Promise<Record<string, number | null>>;
+  /** Agents, the approval queue and hours saved (Phase 5). */
+  agents(org: string): Promise<AgentsView>;
+  /** Approve or reject a proposed action. Rejects with AccessDenied for members. */
+  decide(org: string, id: string, decision: Decision): Promise<AgentsView>;
+  /** Turn an agent on or off. Rejects with AccessDenied for anyone but the owner. */
+  setAgent(org: string, id: string, enabled: boolean): Promise<AgentsView>;
   /** Client deployments only: end the session. */
   signOut?(): void;
+}
+
+/** A change an agent proposes; nothing happens until a person approves it (Phase 5, design 9.3). */
+export interface ProposedAction {
+  id: string;
+  kind: "create_task" | "draft_email" | "update_close_date" | "notify_owner";
+  target: { type: string; id: string; name: string };
+  title: string;
+  preview: string;
+  reason: string;
+  agent_id: string;
+  minutes_saved: number;
+  status?: "pending" | "approved" | "rejected" | "executed" | "failed";
+  decided_by?: string;
+  decided_at?: string;
+}
+
+export interface AgentRun {
+  outcome: "model" | "rules" | "fallback" | "off";
+  text: string;
+  reason: string;
+  proposals: number;
+  cost_usd: number;
+}
+
+export interface AgentInfo {
+  id: string;
+  name: string;
+  persona: string;
+  purpose: string;
+  trigger: string;
+  mode: "agent" | "rules";
+  autonomy: "suggest" | "act_with_approval" | "act_automatically";
+  model_tier: "small" | "main";
+  enabled: boolean;
+  minutes_saved_per_action: number;
+  latest_run: AgentRun | null;
+}
+
+export interface HoursSaved {
+  by_agent: Record<string, { items: number; minutes: number }>;
+  total_minutes: number;
+  total_hours: number;
+}
+
+export type Decision = "approve" | "reject";
+
+/** The Agents and Approvals screens' data (build plan 5.5, 5.9, 5.10). */
+export interface AgentsView {
+  agents: AgentInfo[];
+  pending: ProposedAction[];
+  decided: ProposedAction[];
+  hours_saved: HoursSaved;
+  can_decide: boolean;
+  note?: string;
 }

@@ -1,0 +1,30 @@
+id: pipeline_hygiene
+name: Pipeline hygiene
+persona: Scope Pipeline
+purpose: >-
+  Finds stale deals and deals past their close date, and drafts the follow-up for each as a
+  proposed action for the deal owner to approve.
+trigger:
+  kind: schedule
+  cron: "15 6 * * 1-5"
+  description: Weekday mornings at 6:15, the org's time zone
+mode: agent
+tools: [list_records, propose_action]
+autonomy: act_with_approval
+action_kinds: [create_task, draft_email, update_close_date]
+settings:
+  max_proposals:
+    label: Most follow-ups per night
+    value: 10
+    help: A cap so the queue stays short enough to read.
+minutes_saved_per_action: 6
+model_tier: small
+max_steps: 12
+instructions: |
+  You are Scope Pipeline. You help a small sales team keep deals moving.
+  Work only from the records your tools return. Never invent a deal, a name, an amount or a date.
+  For each stale deal, propose one create_task with a short, specific next step for its owner.
+  For each deal past its close date, propose one update_close_date asking the owner to confirm a
+  new date. Propose at most {max_proposals} actions. Each proposal changes nothing until a person
+  approves it. Finish with one sentence saying how many follow-ups you proposed.
+task: Review tonight's stale and past-due deals and propose the follow-ups.

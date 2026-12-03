@@ -62,4 +62,21 @@ describe("ApiDataSource (client deployment)", () => {
     const { api } = source({ "/api/goals": new Response(JSON.stringify({ error: "target: must be above 0" }), { status: 400 }) });
     await expect(api.saveGoal("acme", { period: "2026-Q4", metric: "won_revenue", target: 1, owner_id: null })).rejects.toThrow("target: must be above 0");
   });
+
+  it("switching an agent is a PUT to /api/agents, then a fresh read", async () => {
+    const { api, seen } = source({
+      "/api/agents": new Response(JSON.stringify({ agents: [], hours_saved: { by_agent: {}, total_minutes: 0, total_hours: 0 } })),
+      "/api/actions": new Response(JSON.stringify({ pending: [], decided: [] })),
+    });
+    const view = await api.setAgent("acme", "lead_watch", false);
+    expect(view.agents).toEqual([]);
+    expect(seen[0]!.method).toBe("PUT");
+    expect(seen[0]!.url).toBe("/api/agents");
+    expect(JSON.parse(seen[0]!.body!)).toEqual({ agent: "lead_watch", enabled: false });
+  });
+
+  it("a lead switching an agent gets AccessDenied (owner only)", async () => {
+    const { api } = source({ "/api/agents": new Response("{}", { status: 403 }) });
+    await expect(api.setAgent("acme", "lead_watch", false)).rejects.toBeInstanceOf(AccessDenied);
+  });
 });

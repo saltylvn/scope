@@ -5,12 +5,14 @@ import { afterEach, describe, expect, it } from "vitest";
 import { Providers, routes } from "./App";
 import {
   AccessDenied,
+  type AgentsView,
   type DataSource,
   type Goal,
   type Health,
   type Insights,
   type MetricDef,
   type OrgSettings,
+  type ProposedAction,
   type Readiness,
   type Review,
   type Row,
@@ -84,6 +86,44 @@ function fakeSource(health: () => Promise<Health> = async () => HEALTH): DataSou
       { id: "d2", company_name: "Quarry Outfitters", amount: 8000 },
     ],
   };
+  const decisions: Record<string, "approved" | "rejected"> = {};
+  const action: ProposedAction = {
+    id: "a1",
+    kind: "create_task",
+    target: { type: "deal", id: "d1", name: "Bayview Vineyards" },
+    title: "Follow up on Bayview Vineyards (proposal)",
+    preview: "Task for Ana: call Bayview Vineyards about the $12,000 deal.",
+    reason: "No stage change or activity in 41 days.",
+    agent_id: "pipeline_hygiene",
+    minutes_saved: 6,
+  };
+  const switches: Record<string, boolean> = {};
+  const agentsView = (): AgentsView => {
+    const status = decisions[action.id];
+    const all = [{ ...action, status: status ?? "pending" } as ProposedAction];
+    const approved = status === "approved" ? 6 : 0;
+    return {
+      agents: [
+        {
+          id: "pipeline_hygiene",
+          name: "Pipeline hygiene",
+          persona: "Scope Pipeline",
+          purpose: "Finds stale deals and drafts the follow-up.",
+          trigger: "Weekday mornings",
+          mode: "agent",
+          autonomy: "act_with_approval",
+          model_tier: "small",
+          enabled: switches.pipeline_hygiene ?? true,
+          minutes_saved_per_action: 6,
+          latest_run: { outcome: "rules", text: "1 follow-up proposed.", reason: "models are off for this deployment", proposals: 1, cost_usd: 0 },
+        },
+      ],
+      pending: all.filter((a) => a.status === "pending"),
+      decided: all.filter((a) => a.status !== "pending"),
+      hours_saved: { by_agent: approved ? { pipeline_hygiene: { items: 1, minutes: 6 } } : {}, total_minutes: approved, total_hours: approved / 60 },
+      can_decide: true,
+    };
+  };
   return {
     kind: "demo",
     queries,
@@ -112,6 +152,15 @@ function fakeSource(health: () => Promise<Health> = async () => HEALTH): DataSou
     readiness: async () => READINESS,
     settings: async () => ({ goals, settings: SETTINGS, can_edit_goals: true, can_edit_settings: false }),
     saveGoal: async (_org, goal) => (goals = [goal]),
+    agents: async () => agentsView(),
+    decide: async (_org, id, d) => {
+      decisions[id] = d === "approve" ? "approved" : "rejected";
+      return agentsView();
+    },
+    setAgent: async (_org, id, on) => {
+      switches[id] = on;
+      return agentsView();
+    },
     // Won 260,900 plus a weighted forecast of 40,000, over the goal: what the metric SQL does.
     withGoals: async (_org, next) => {
       const target = next[0]!.target;
@@ -237,5 +286,44 @@ describe("app", () => {
   it("Settings tells a member that health is for owners and leads", async () => {
     renderAt("/acme/settings", fakeSource(async () => { throw new AccessDenied("no"); }));
     expect(await screen.findByText(/Only the owner and leads/)).toBeTruthy();
+  });
+});
+
+describe("Phase 5: approvals and agents", () => {
+  it("approving moves an action to Decided and counts its minutes", async () => {
+    renderAt("/acme/approvals");
+    expect(await screen.findByText("Follow up on Bayview Vineyards (proposal)")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+    const decided = await screen.findByRole("list", { name: "Decided" });
+    expect(within(decided).getByText(/Approved/)).toBeTruthy();
+    expect(screen.getByText("Nothing waiting. New proposals arrive after each agent run.")).toBeTruthy();
+  });
+
+  it("the agents screen shows each agent's latest run and the time saved", async () => {
+    renderAt("/acme/agents");
+    expect(await screen.findByText("Pipeline hygiene")).toBeTruthy();
+    expect(screen.getByText(/From its rules, no model \(models are off for this deployment\)/)).toBeTruthy();
+    expect(screen.getByTestId("hours-saved").textContent).toBe("0 min");
+  });
+
+  it("the owner can switch an agent off and on again", async () => {
+    renderAt("/acme/agents");
+    const sw = await screen.findByRole("switch", { name: "Pipeline hygiene: on" });
+    expect(sw.getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(sw);
+    const off = await screen.findByRole("switch", { name: "Pipeline hygiene: off" });
+    expect(off.getAttribute("aria-checked")).toBe("false");
+    fireEvent.click(off);
+    expect(await screen.findByRole("switch", { name: "Pipeline hygiene: on" })).toBeTruthy();
+  });
+
+  it("a lead who tries to switch an agent sees why it was refused", async () => {
+    const source = fakeSource();
+    source.setAgent = async () => {
+      throw new AccessDenied("Your role does not include this.");
+    };
+    renderAt("/acme/agents", source);
+    fireEvent.click(await screen.findByRole("switch", { name: "Pipeline hygiene: on" }));
+    expect((await screen.findByRole("alert")).textContent).toBe("Your role does not include this.");
   });
 });
