@@ -30,17 +30,9 @@ The owner wants Scope to feel familiar to anyone who uses AWS, while the skin st
 
 **Where the line sits.** Scope must never look like an AWS product or page. It uses no AWS, Amazon, or Amplify logos, no Amazon Ember font, and no copied AWS artwork, and it does not say "AWS" in its name or headings. "Built on AWS" appears only in the architecture page, the README and the social preview card (owner, 2026-12-03), as a plain statement in text with the services named. This keeps the familiarity honest and avoids implying AWS made or endorses Scope.
 
-## 1b. Influence: nitro-ui.com (owner, 2026-12-02)
+## 1b. Removed: nitro-ui.com influence (owner, 2026-12-03)
 
-The owner asked for styling and app design from [nitro-ui.com](https://nitro-ui.com) as an influence. Taken:
-
-- **Warm paper and brown ink.** Light canvas `#F3F0E8` and text `#3B2720` instead of white and black; dark canvas `#1A120E`. Every pairing still passes AA (section 5).
-- **Small uppercase mono labels** with wide letter-spacing for section names, nav groups, and legends (`.label`).
-- **A labelled hairline divider** with orange tick marks at both ends to open a section (`SectionRule`).
-- **Diagonal hatching** for the uncertain part of a chart, such as the forecast in the pace bar. It also helps colour-blind readers and print.
-- **7 px corners on controls** (inputs, buttons); cards keep Atlas's 12 px.
-
-Not taken: its serif display face and IBM Plex Mono (the owner kept Atlas's fonts: Inter, Manrope, Source Code Pro), its orange `#FF5A0B` (the brand stays Amazon orange), its illustrations and logo.
+On 2026-12-02 the owner took styling from nitro-ui.com as an influence (warm paper and brown ink, an orange tick-mark section divider, diagonal hatching, 7 px control corners). On 2026-12-03 the owner removed it, because it clashed with the Atlas and AWS styling. The neutrals went back to the Amplify illustration's (section 3), section headings are plain mono caps labels as in Atlas, and the uncertain part of a chart is a soft tint of the same hue. The small mono caps labels stay: they are Atlas's own ("eyebrow").
 
 ## 2. The three accents
 
@@ -88,7 +80,7 @@ Every colour that is not one of the three accents comes from the pixel-glyph ill
 
 **Note on orange.** The current AWS logo on that page uses `#FF6200`. The owner chose "Amazon orange" for the brand, and this guide uses the classic `#FF9900`. If the owner prefers the current AWS orange, change `--brand-solid` and the dark `--brand` to `#FF6200` (6.3:1 on the dark canvas; text on it stays dark ink).
 
-**Warm neutrals.** First taken from the Amplify page, then warmed further by the nitro-ui.com influence (section 1b): the neutrals in section 5 are warm paper and brown ink rather than grey and black.
+**Warm neutrals.** From the Amplify page: warm off-white `#F9F8F6`, warm near-black `#13100B` and charcoal text `#2F2C25`, rather than pure grey and black (section 5).
 
 **Kept from Atlas:** green for good and red for bad. The illustration has neither, and these two meanings need the colours people expect.
 
@@ -115,23 +107,23 @@ The single source of the values is [`apps/web/src/styles.css`](../apps/web/src/s
 
 | Token | Light | Dark | Job |
 |---|---|---|---|
-| `--canvas` | `#F3F0E8` | `#1A120E` | Page background (warm paper / warm near-black) |
-| `--surface` | `#FBFAF6` | `#221813` | Cards and panels |
-| `--surface-2` | `#F0EDE4` | `#2D211A` | Table headers, tracks, code |
-| `--line`, `--line-strong` | `#E0D8C8`, `#CBC0AB` | `#3A2C23`, `#4E3D31` | Hairlines |
-| `--ink`, `--ink-2`, `--ink-3` | `#3B2720`, `#665247`, `#7A685E` | `#F3F0E8`, `#CFC3B5`, `#A8998A` | Text, secondary text, hints |
-| `--topbar` | `#1A120E` | `#1A120E` | The console-style top bar, dark in both themes |
+| `--canvas` | `#F9F8F6` | `#13100B` | Page background (Amplify warm off-white / warm near-black) |
+| `--surface` | `#FFFFFF` | `#1B1813` | Cards and panels |
+| `--surface-2` | `#F2F0EC` | `#25211B` | Table headers, tracks, code |
+| `--line`, `--line-strong` | `#E6E3DD`, `#D3CFC7` | `#322D25`, `#443E34` | Hairlines |
+| `--ink`, `--ink-2`, `--ink-3` | `#2F2C25`, `#5A564D`, `#716C63` | `#F9F8F6`, `#C9C5BC`, `#A09A8F` | Text, secondary text, hints |
+| `--topbar` | `#13100B` | `#13100B` | The console-style top bar, dark in both themes |
 | `--brand` / `--brand-solid` | `#A35400` / `#FF9900` | `#FF9900` | Amazon orange: links and focus / fills |
 | `--c-backend(-ink)` | `#FFF100` / `#6B6400` | `#FFF100` | DuckDB yellow |
 | `--c-frontend(-ink)` | `#149ECA` / `#07739A` | `#58C4DC` | React blue |
 | `--c-warn`, `--c-info`, `--c-ai`, `--c-caution` | Amplify fills with deeper inks | Amplify fills | Meanings in section 4 |
 | `--c-good`, `--c-bad` | `#30A46C`, `#E5484D` | `#3ECF8E`, `#EC5D5E` | Kept from Atlas |
-| `--radius` | 12 px cards, 7 px controls | | Atlas cards; nitro-ui controls |
+| `--radius` | 12 px cards, 6–8 px controls | | Atlas |
 
 ## 6. Charts
 
 - Series colours come from the meaning tokens, never from the brand orange. A chart's own highlight (the "you are here" point, the goal line) may use the brand.
-- Goal and pace: actual in `--c-good` when on pace and `--c-bad` when behind; the goal line in `--ink-3`, dashed.
+- Goal and pace: actual in `--c-good` when on pace and `--c-bad` when behind; the forecast a soft tint of the same hue; the goal line in `--ink-3`, dashed.
 - Every chart has a table view, and every number links to its records (design §21, item 5).
 
 ## 7. Diagrams
@@ -144,4 +136,4 @@ The colours only signal the stack. Scope does not use the Amazon, AWS, DuckDB, o
 
 ## 9. Social preview card
 
-`apps/web/scripts/social/preview.html`, rendered by `pnpm social` (in `apps/web`) to `apps/web/public/og.png` (1200 × 630, the link preview for the demo) and `docs/images/social-preview.png` (1280 × 640, for the GitHub repository's social preview, uploaded by hand in Settings → General). Light theme, with three equal cards: pipeline pace, speed to lead and client health (owner, 2026-12-03). Status in the client card is an icon plus a word, in the health colours (§4). It shows demo numbers from Lumen & Lark, so re-render when the seed changes. The Open Graph and X tags are added to the demo build only (`vite.config.ts`, `socialTags`); a client deployment is private and gets none.
+`apps/web/scripts/social/preview.html`, rendered by `pnpm social` (in `apps/web`) to `apps/web/public/og.png` (1200 × 630, the link preview for the demo) and `docs/images/social-preview.png` (1280 × 640, for the GitHub repository's social preview, uploaded by hand in Settings → General). Light theme, Amplify neutrals, with three equal cards: pipeline pace, speed to lead and client health (owner, 2026-12-03). Status in the client card is an icon plus a word, in the health colours (§4). It shows demo numbers from Lumen & Lark, so re-render when the seed changes. The Open Graph and X tags are added to the demo build only (`vite.config.ts`, `socialTags`); a client deployment is private and gets none.

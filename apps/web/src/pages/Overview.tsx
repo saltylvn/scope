@@ -98,7 +98,7 @@ export function Overview() {
                 Won
               </li>
               <li className="flex items-center gap-1.5">
-                <span aria-hidden="true" className={`hatch h-2.5 w-2.5 rounded-sm ${onPace ? "text-good" : "text-bad"}`} />
+                <span aria-hidden="true" className={`tint h-2.5 w-2.5 rounded-sm ${onPace ? "text-good" : "text-bad"}`} />
                 Likely this quarter
               </li>
               <li className="flex items-center gap-1.5">

@@ -104,6 +104,7 @@ Also fixed: a Phase 3 bug where CloudFront sent the API's 403s to the app's page
 - 2026-12-02, owner: **Apple first.** Safari on iPhone, iPad and Mac is the main target; Chrome, Android and Firefox must also work. CI runs Playwright's WebKit on iPhone, iPad and Mac sizes. Playwright's WebKit is close to Safari but not identical: check on a real iPhone before calling the live site ready.
 - 2026-12-02, owner: the app **follows the device's light or dark setting**, with a switch to pin either; the owner mostly uses light.
 - 2026-12-02, owner: **nitro-ui.com as a styling influence** (warm paper and brown ink, mono labels, hatching, tick-mark dividers); **Atlas's fonts kept** (Inter, Manrope, Source Code Pro). Brand guide §1b.
+- 2026-12-03, owner: **nitro-ui.com influence removed**: it clashed with the Atlas and AWS styling. Neutrals back to the Amplify palette, plain mono caps section labels, the forecast a soft tint instead of hatching; the social preview matches. Brand guide §1b.
 
 ## Verified facts log
 
