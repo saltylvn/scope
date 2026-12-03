@@ -69,6 +69,29 @@ metrics:
       SELECT greatest({{ revenue_goal }} - {{ won_revenue_qtd }} - {{ weighted_forecast }}, 0)
         AS value
 
+  - id: forecast_upside
+    label: Upside this quarter
+    description: >-
+      How much more than the forecast this quarter's open deals would bring if every one closed:
+      each deal's amount minus its weighted amount. If the gap to goal is larger, closing every
+      deal due this quarter still falls short.
+    unit: usd
+    grain: quarter
+    sql: |
+      SELECT coalesce(round(sum(d.amount * (1 - w.win_rate)), 2), 0) AS value
+      FROM deals d JOIN stage_win_rates w ON w.stage = d.stage, meta m
+      WHERE d.status = 'open' AND d.close_date <= m.quarter_end
+    records: |
+      SELECT d.id, d.company_name, d.owner_name, d.stage, d.amount, w.win_rate,
+             round(d.amount * (1 - w.win_rate), 2) AS upside_amount,
+             round(sum(d.amount * (1 - w.win_rate)) OVER (
+               ORDER BY d.amount * (1 - w.win_rate) DESC, d.id
+               ROWS UNBOUNDED PRECEDING), 2) AS cumulative_upside,
+             d.close_date
+      FROM deals d JOIN stage_win_rates w ON w.stage = d.stage, meta m
+      WHERE d.status = 'open' AND d.close_date <= m.quarter_end
+      ORDER BY upside_amount DESC, d.id
+
   - id: open_pipeline
     label: Open pipeline
     description: Total amount of all open deals.

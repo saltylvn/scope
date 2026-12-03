@@ -182,14 +182,9 @@ def hand(tables, tz):
     for stage in {d.stage for d in deals if d.is_won is None}:
         reached = [d for d in closed_365 if stage in history[d.id]]
         rate[stage] = round(sum(d.is_won for d in reached) / len(reached), 4) if reached else 0
-    forecast = sum(
-        (
-            d.amount * Decimal(str(rate[d.stage]))
-            for d in deals
-            if d.is_won is None and d.close_date <= Q_END
-        ),
-        Decimal(0),
-    )
+    due = [d for d in deals if d.is_won is None and d.close_date <= Q_END]
+    forecast = sum((d.amount * Decimal(str(rate[d.stage])) for d in due), Decimal(0))
+    upside = sum((d.amount * (1 - Decimal(str(rate[d.stage]))) for d in due), Decimal(0))
 
     first_out: dict[str, datetime] = {}
     for a in tables["activities"]:
@@ -209,6 +204,7 @@ def hand(tables, tz):
         "open_pipeline": open_pipeline,
         "win_rate": round(win_rate, 4),
         "weighted_forecast": forecast,
+        "forecast_upside": upside,
         "revenue_goal": goal,
         "pace": round((won_q + forecast) / goal, 4),
         "goal_gap": max(goal - won_q - forecast, Decimal(0)),
@@ -296,3 +292,22 @@ def test_business_minutes_skip_nights_and_weekends():
     friday_5pm = datetime(2026, 11, 27, 17, 0, tzinfo=ZoneInfo("America/Chicago"))
     monday_910 = datetime(2026, 11, 30, 9, 10, tzinfo=ZoneInfo("America/Chicago"))
     assert business_minutes(friday_5pm, monday_910, "America/Chicago") == 10
+
+
+@pytest.mark.parametrize("org", ORGS)
+def test_gap_view_lists_deals_until_the_gap_is_covered(demo, org):
+    """Task 4.2: the upside list is ordered biggest first, its running total ends at the
+    metric, and forecast + upside equals every deal due this quarter at full amount."""
+    con = con_for(demo, org)
+    catalogue = load()
+    rows = catalogue.records(con, "forecast_upside")
+    assert [r["upside_amount"] for r in rows] == sorted(
+        (r["upside_amount"] for r in rows), reverse=True
+    )
+    total = float(catalogue.value(con, "forecast_upside"))
+    assert float(rows[-1]["cumulative_upside"]) == pytest.approx(total, abs=0.05)
+    due = con.execute(
+        "SELECT sum(amount) FROM deals d, meta m WHERE status = 'open' AND close_date <= quarter_end"
+    ).fetchone()[0]
+    forecast = float(catalogue.value(con, "weighted_forecast"))
+    assert forecast + total == pytest.approx(float(due), abs=0.05)

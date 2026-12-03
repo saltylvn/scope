@@ -8,6 +8,7 @@ import { AccessDenied, type DataSource, type Health, type MetricDef, type Row } 
 const METRICS: MetricDef[] = [
   { id: "won_revenue_qtd", label: "Won this quarter", description: "Won since the quarter began.", unit: "usd", grain: "quarter", sql: "SELECT 1 AS value", records: "RECORDS won" },
   { id: "stale_deals", label: "Stale deals", description: "No change in 30 days.", unit: "count", grain: "snapshot", sql: "SELECT 2 AS value", records: "RECORDS stale" },
+  { id: "forecast_upside", label: "Upside this quarter", description: "Amount beyond the forecast.", unit: "usd", grain: "quarter", sql: "SELECT 0 AS value", records: "RECORDS upside" },
   { id: "pace", label: "Pace", description: "Won plus forecast over goal.", unit: "percent", grain: "quarter", sql: "SELECT 0.85 AS value", records: null },
 ];
 
@@ -23,6 +24,11 @@ const HEALTH: Health = {
 function fakeSource(health: () => Promise<Health> = async () => HEALTH): DataSource & { queries: string[] } {
   const queries: string[] = [];
   const rows: Record<string, Row[]> = {
+    "RECORDS upside": [
+      { id: "u1", company_name: "Harbor Dental", stage: "proposal", amount: 50000, win_rate: 0.4, upside_amount: 30000, cumulative_upside: 30000 },
+      { id: "u2", company_name: "Juniper Labs", stage: "proposal", amount: 20000, win_rate: 0.4, upside_amount: 12000, cumulative_upside: 42000 },
+      { id: "u3", company_name: "Kestrel Farms", stage: "demo", amount: 10000, win_rate: 0.2, upside_amount: 8000, cumulative_upside: 50000 },
+    ],
     "RECORDS stale": [
       { id: "d1", company_name: "Bayview Vineyards", amount: 12000 },
       { id: "d2", company_name: "Quarry Outfitters", amount: 8000 },
@@ -39,7 +45,9 @@ function fakeSource(health: () => Promise<Health> = async () => HEALTH): DataSou
     snapshot: async (org) => ({
       as_of: "2026-12-02",
       marts: [],
-      metrics: org === "acme" ? { won_revenue_qtd: 260900, stale_deals: 2, pace: 0.8479 } : { won_revenue_qtd: 5000, stale_deals: 0, pace: 1.2 },
+      metrics: (org === "acme"
+        ? { won_revenue_qtd: 260900, stale_deals: 2, pace: 0.8479, weighted_forecast: 40000, revenue_goal: 335000, goal_gap: 34100, forecast_upside: 50000 }
+        : { won_revenue_qtd: 5000, stale_deals: 0, pace: 1.2 }) as Record<string, number>,
     }),
     query: async (_org, sql) => {
       queries.push(sql);
@@ -84,6 +92,16 @@ describe("app", () => {
     expect(panel.getByText("Bayview Vineyards")).toBeTruthy();
     expect(panel.getByTestId("range").textContent).toBe("1–2 of 2");
     expect(screen.queryByText("d1")).toBeNull(); // internal ids are hidden
+  });
+
+  it("the gap view lists deals, biggest upside first, until the gap is covered", async () => {
+    renderAt("/acme/pipeline");
+    expect(await screen.findByText("Gap $34.1K")).toBeTruthy();
+    const table = await screen.findByRole("table", { name: "Deals that close the gap" });
+    expect(within(table).getByText("Harbor Dental")).toBeTruthy();
+    expect(within(table).getByText("Juniper Labs")).toBeTruthy(); // running total 42,000 covers 34,100
+    expect(within(table).queryByText("Kestrel Farms")).toBeNull();
+    expect(screen.getByText(/Closing these 2 deals/)).toBeTruthy();
   });
 
   it("Info shows the definition and the SQL", async () => {

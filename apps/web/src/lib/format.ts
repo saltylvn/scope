@@ -61,7 +61,7 @@ export type ColumnKind = "usd" | "percent" | "number" | "date" | "datetime" | "b
 export function columnKind(name: string, sample: Value | undefined): ColumnKind {
   if (Array.isArray(sample)) return "list";
   if (typeof sample === "boolean" || /^is_/.test(name)) return "boolean";
-  if (/(^|_)(amount|target|revenue)$/.test(name) || name === "amount") return "usd";
+  if (/(^|_)(amount|target|revenue|upside)$/.test(name) || name === "amount") return "usd";
   if (/(^|_)rate$/.test(name)) return "percent";
   if (/_at$/.test(name)) return "datetime";
   if (/(^|_)(date|month|week)$/.test(name)) return "date";
