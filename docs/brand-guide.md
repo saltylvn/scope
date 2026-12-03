@@ -38,19 +38,19 @@ On 2026-12-02 the owner took styling from nitro-ui.com as an influence (warm pap
 
 The owner asked for "a lot" of styling from [runkiri.com](https://runkiri.com), with the AWS Amplify colours as the accents and Atlas's fonts and foundations kept. The owner picked the draft that keeps Atlas's shape. Taken:
 
-- **Cool slate neutrals** in both themes (section 5): dark canvas `#0F1419`, light canvas `#F5F7FA`. The Amplify page uses a close slate (`#161D26`) too.
-- **A faint grid** behind the page content (`.grid-bg`).
+- ~~Cool slate neutrals~~ and ~~a faint grid~~: both removed later the same day (owner: no graph-paper look, nothing blueish). The neutrals are now Atlas's greys (section 5).
 - **Panel headers** as a strip with a mono title (`Card`).
 - **Boxed mono tags** for small states such as "Demo" and "Phase 5" (`.tag`).
 - **Joined metric tiles**: one panel with hairline dividers instead of separate cards.
 - **The active nav item** marked with a bar in the brand orange on its left.
-- **A pixel block beside a card's label**, in the Amplify colour for the card's meaning (section 4). It is decoration: the status badge still carries the icon and the word.
+- **A pixel block beside a card's label**, in the colour for the card's meaning (section 4). It is decoration: the status badge still carries the icon and the word.
+- **"Works with what you already use"**: a slowly moving row of the systems Scope connects to (`WorksWith`, on Overview and Architecture). Names only; the line under it says what works today and what is on the build plan. It pauses on hover and focus and stands still for reduced motion.
 
 Not taken: its yellow accent (Scope's brand stays Amazon orange and the accents stay Amplify's), its fonts (Instrument Sans, JetBrains Mono), its sharp corners and offset panel frame (Atlas's 12 px corners stay), its logo and illustrations.
 
 ## 2. The four logo colours (owner, 2026-12-03)
 
-Scope uses only the four colours in its logo, in this order of how often they appear. Everything else is a slate neutral (section 1c): canvas, surfaces, lines, text and the grey `--c-data`. No other hue appears in the app, the social card or diagrams.
+Scope uses only the four colours in its logo, in this order of how often they appear. Everything else is one of Atlas's neutral greys (section 5): canvas, surfaces, lines, text and the grey `--c-data`. No other hue appears in the app, the social card or diagrams.
 
 | Rank | Colour | Hex | Used for |
 |---|---|---|---|
@@ -80,9 +80,9 @@ The orange is Amazon's classic brand orange. The blue and purple come from the p
 | Backend, data pipeline, system | `--c-backend` | Yellow | |
 | Caution (watch, stale) | `--c-caution` | Yellow | ■ and a word |
 | AI and agents | `--c-ai` | Purple | The least-used colour |
-| Data and neutral categories | `--c-data` | slate grey | A neutral, not a colour |
+| Data and neutral categories | `--c-data` | grey | A neutral, not a colour |
 
-Every `-ink` token other than the link blue is the neutral ink. Chart series take colours in this order: blue, orange, yellow, then slate grey; purple only for an AI series. A chart that needs more than four series folds the rest into "Other".
+Every `-ink` token other than the link blue is the neutral ink. Chart series take colours in this order: blue, orange, yellow, then grey; purple only for an AI series. A chart that needs more than four series folds the rest into "Other".
 
 ## 5. Design tokens
 
@@ -90,12 +90,12 @@ The single source of the values is [`apps/web/src/styles.css`](../apps/web/src/s
 
 | Token | Light | Dark | Job |
 |---|---|---|---|
-| `--canvas` | `#F5F7FA` | `#0F1419` | Page background (cool slate, section 1c) |
-| `--surface` | `#FFFFFF` | `#171D24` | Cards and panels |
-| `--surface-2` | `#EDF0F5` | `#1E252D` | Table headers, tracks, code |
-| `--line`, `--line-strong` | `#DDE3EB`, `#C5CED9` | `#2A313A`, `#34404C` | Hairlines |
-| `--ink`, `--ink-2`, `--ink-3` | `#0F1419`, `#454E59`, `#5E6773` | `#F2F0EB`, `#C9CDD2`, `#98A1AC` | Text, secondary text, hints |
-| `--topbar` | `#0F1419` | `#0F1419` | The console-style top bar, dark in both themes |
+| `--canvas` | `#FCFCFC` | `#141414` | Page background (Atlas's greys; no grid) |
+| `--surface` | `#FFFFFF` | `#1A1A1A` | Cards and panels |
+| `--surface-2` | `#F4F4F4` | `#232323` | Table headers, tracks, code |
+| `--line`, `--line-strong` | `#E6E6E6`, `#D4D4D4` | `#2A2A2A`, `#3A3A3A` | Hairlines |
+| `--ink`, `--ink-2`, `--ink-3` | `#171717`, `#525252`, `#6B6B6B` | `#EDEDED`, `#A1A1A1`, `#8C8C8C` | Text, secondary text, hints. Atlas's values, except `--ink-3`, darkened from Atlas's `#7A7A7A` / `#7C7C7C` to pass WCAG AA on the second surface |
+| `--topbar` | `#171717` | `#171717` | The console-style top bar, dark in both themes |
 | `--brand` / `--brand-solid` | `#0F1419` / `#FF9900` | `#F2F0EB` / `#FF9900` | Active-item text (neutral) / orange fills, focus |
 | `--c-warn`, `--c-bad` | `#FF9900` | `#FF9900` | Orange: needs you, at risk |
 | `--c-frontend`, `--c-info`, `--c-good` | `#5C95EE` | `#5C95EE` | Blue; link text `--c-frontend-ink` / `--c-info-ink` is `#2F62C0` on light |
@@ -120,4 +120,4 @@ The colours only signal the stack. Scope does not use the Amazon, AWS, DuckDB, o
 
 ## 9. Social preview card
 
-`apps/web/scripts/social/preview.html`, rendered by `pnpm social` (in `apps/web`) to `apps/web/public/og.png` (1200 × 630, the link preview for the demo) and `docs/images/social-preview.png` (1280 × 640, for the GitHub repository's social preview, uploaded by hand in Settings → General). Light theme, slate neutrals and the faint grid (section 1c), with three equal cards: pipeline pace, speed to lead and client health (owner, 2026-12-03). Status in the client card is an icon plus a word, in the health colours (§4). It shows demo numbers from Lumen & Lark, so re-render when the seed changes. The Open Graph and X tags are added to the demo build only (`vite.config.ts`, `socialTags`); a client deployment is private and gets none.
+`apps/web/scripts/social/preview.html`, rendered by `pnpm social` (in `apps/web`) to `apps/web/public/og.png` (1200 × 630, the link preview for the demo) and `docs/images/social-preview.png` (1280 × 640, for the GitHub repository's social preview, uploaded by hand in Settings → General). Style C, "spec sheet" (owner, 2026-12-03): light theme in Atlas's greys and fonts, the headline beside one mono panel with pipeline pace, speed to lead, client health and the nightly pipeline. Status is an icon plus a number, in the colours of section 4. It shows demo numbers from Lumen & Lark, so re-render when the seed changes. The Open Graph and X tags are added to the demo build only (`vite.config.ts`, `socialTags`); a client deployment is private and gets none.

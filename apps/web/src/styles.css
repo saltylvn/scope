@@ -8,53 +8,52 @@
   Design tokens from docs/brand-guide.md. Change a colour there first, then here.
   Atlas base (hairlines, no shadows, 12px corners). Only the four logo colours are used (owner,
   2026-12-03): orange #FF9900, blue #5C95EE, lilac #D27FE3, yellow #FFF100, each with a deeper ink
-  for text on light backgrounds; everything else is a slate neutral. Cool slate neutrals, the faint
-  grid, mono panel headers, joined metric tiles and boxed mono tags are influenced by runkiri.com.
+  for text on light backgrounds; everything else is a slate neutral. Atlas's neutral greys (no blue tint, no grid; owner 2026-12-03), mono panel headers, joined metric tiles and boxed mono tags are influenced by runkiri.com.
   Fonts and mono caps labels are Atlas's. The app follows the
   device's light or dark setting (data-theme="system", the default); "light" or "dark" pins one.
   src/lib/contrast.test.ts checks every text pairing below against WCAG AA.
 */
 :root {
-  --brand: #0f1419;
+  --brand: #171717;
   --brand-solid: #ff9900;
   --brand-solid-hover: #e68a00;
-  --on-brand: #0f1419;
+  --on-brand: #171717;
   --brand-soft: color-mix(in oklab, #ff9900 12%, transparent);
   --brand-border: color-mix(in oklab, #ff9900 45%, transparent);
 
   --c-backend: #fff100;
-  --c-backend-ink: #0f1419;
+  --c-backend-ink: #171717;
   --c-backend-soft: color-mix(in oklab, #fff100 18%, transparent);
 
   --c-frontend: #5c95ee;
   --c-frontend-ink: #2f62c0;
   --c-frontend-soft: color-mix(in oklab, #5c95ee 12%, transparent);
 
-  --canvas: #f5f7fa;
+  --canvas: #fcfcfc;
   --surface: #ffffff;
-  --surface-2: #edf0f5;
-  --line: #dde3eb;
-  --line-strong: #c5ced9;
-  --ink: #0f1419;
-  --ink-2: #454e59;
-  --ink-3: #5e6773;
+  --surface-2: #f4f4f4;
+  --line: #e6e6e6;
+  --line-strong: #d4d4d4;
+  --ink: #171717;
+  --ink-2: #525252;
+  --ink-3: #6b6b6b;
 
   --c-warn: #ff9900;
-  --c-warn-ink: #0f1419;
+  --c-warn-ink: #171717;
   --c-info: #5c95ee;
   --c-info-ink: #2f62c0;
   --c-ai: #d27fe3;
-  --c-ai-ink: #0f1419;
+  --c-ai-ink: #171717;
   --c-caution: #fff100;
-  --c-caution-ink: #0f1419;
+  --c-caution-ink: #171717;
 
   --c-good: #5c95ee;
-  --c-good-ink: #0f1419;
+  --c-good-ink: #171717;
   --c-bad: #ff9900;
-  --c-bad-ink: #0f1419;
-  --c-data: #7c8591;
+  --c-bad-ink: #171717;
+  --c-data: #808080;
 
-  --topbar: #0f1419;
+  --topbar: #171717;
   --topbar-ink: #ffffff;
   --radius: 12px;
   color-scheme: light;
@@ -62,60 +61,60 @@
 
 @media (prefers-color-scheme: dark) {
   :root[data-theme="system"] {
-    --brand: #f2f0eb;
+    --brand: #ededed;
     --brand-solid: #ff9900;
     --brand-solid-hover: #ffad33;
-    --on-brand: #0f1419;
-    --c-backend-ink: #f2f0eb;
+    --on-brand: #171717;
+    --c-backend-ink: #ededed;
     --c-backend-soft: color-mix(in oklab, #fff100 14%, transparent);
     --c-frontend: #5c95ee;
     --c-frontend-ink: #5c95ee;
-    --canvas: #0f1419;
-    --surface: #171d24;
-    --surface-2: #1e252d;
-    --line: #2a313a;
-    --line-strong: #34404c;
-    --ink: #f2f0eb;
-    --ink-2: #c9cdd2;
-    --ink-3: #98a1ac;
-    --c-warn-ink: #f2f0eb;
+    --canvas: #141414;
+    --surface: #1a1a1a;
+    --surface-2: #232323;
+    --line: #2a2a2a;
+    --line-strong: #3a3a3a;
+    --ink: #ededed;
+    --ink-2: #a1a1a1;
+    --ink-3: #8c8c8c;
+    --c-warn-ink: #ededed;
     --c-info-ink: #5c95ee;
-    --c-ai-ink: #f2f0eb;
-    --c-caution-ink: #f2f0eb;
+    --c-ai-ink: #ededed;
+    --c-caution-ink: #ededed;
     --c-good: #5c95ee;
-    --c-good-ink: #f2f0eb;
+    --c-good-ink: #ededed;
     --c-bad: #ff9900;
-    --c-bad-ink: #f2f0eb;
-    --c-data: #7c8591;
+    --c-bad-ink: #ededed;
+    --c-data: #808080;
     color-scheme: dark;
   }
 }
 
 :root[data-theme="dark"] {
-  --brand: #f2f0eb;
+  --brand: #ededed;
   --brand-solid-hover: #ffad33;
-  --on-brand: #0f1419;
-  --c-backend-ink: #f2f0eb;
+  --on-brand: #171717;
+  --c-backend-ink: #ededed;
   --c-backend-soft: color-mix(in oklab, #fff100 14%, transparent);
   --c-frontend: #5c95ee;
   --c-frontend-ink: #5c95ee;
-  --canvas: #0f1419;
-  --surface: #171d24;
-  --surface-2: #1e252d;
-  --line: #2a313a;
-  --line-strong: #34404c;
-  --ink: #f2f0eb;
-  --ink-2: #c9cdd2;
-  --ink-3: #98a1ac;
-  --c-warn-ink: #f2f0eb;
+  --canvas: #141414;
+  --surface: #1a1a1a;
+  --surface-2: #232323;
+  --line: #2a2a2a;
+  --line-strong: #3a3a3a;
+  --ink: #ededed;
+  --ink-2: #a1a1a1;
+  --ink-3: #8c8c8c;
+  --c-warn-ink: #ededed;
   --c-info-ink: #5c95ee;
-  --c-ai-ink: #f2f0eb;
-  --c-caution-ink: #f2f0eb;
+  --c-ai-ink: #ededed;
+  --c-caution-ink: #ededed;
   --c-good: #5c95ee;
-  --c-good-ink: #f2f0eb;
+  --c-good-ink: #ededed;
   --c-bad: #ff9900;
-  --c-bad-ink: #f2f0eb;
-  --c-data: #7c8591;
+  --c-bad-ink: #ededed;
+  --c-data: #808080;
   color-scheme: dark;
 }
 
@@ -183,12 +182,37 @@ body {
   text-transform: uppercase;
 }
 
-/* A faint engineering grid behind the page content. */
-.grid-bg {
-  background-image:
-    linear-gradient(color-mix(in oklab, var(--line) 45%, transparent) 1px, transparent 1px),
-    linear-gradient(90deg, color-mix(in oklab, var(--line) 45%, transparent) 1px, transparent 1px);
-  background-size: 40px 40px;
+/* "Works with" row: two copies side by side slide left by one copy, so the loop is seamless.
+   Edges fade out; hover or keyboard focus pauses it; reduced motion shows a still, wrapping row. */
+.works-run {
+  mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+}
+.works-move {
+  animation: works-slide 40s linear infinite;
+}
+.works-run:hover .works-move,
+.works-run:focus-within .works-move {
+  animation-play-state: paused;
+}
+@keyframes works-slide {
+  to {
+    transform: translateX(-50%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .works-run {
+    mask-image: none;
+  }
+  .works-move {
+    animation: none;
+    width: auto;
+  }
+  .works-move .works-row {
+    flex-wrap: wrap;
+  }
+  .works-move .works-row[aria-hidden] {
+    display: none;
+  }
 }
 
 /* A small boxed mono tag, like "DEMO" or "PHASE 5". */

@@ -2,6 +2,7 @@ import { Link } from "react-router";
 
 import { Card } from "../components/Card";
 import { REPO_URL } from "../components/Layout";
+import { WorksWith } from "../components/WorksWith";
 
 type Layer = "frontend" | "backend" | "brand" | "info";
 
@@ -55,6 +56,8 @@ export function Architecture() {
           traffic spike costs nothing.
         </p>
       </header>
+
+      <WorksWith />
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card title="This demo">

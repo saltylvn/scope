@@ -7,6 +7,7 @@ import { PageHeader } from "../components/Layout";
 import { MetricCard } from "../components/MetricCard";
 import { SectionRule } from "../components/SectionRule";
 import { useShell } from "../components/shell";
+import { WorksWith } from "../components/WorksWith";
 import { StatusBadge } from "../components/StatusBadge";
 import { useDataSource } from "../data/context";
 import { useMetricDefs, useSnapshot } from "../data/hooks";
@@ -136,6 +137,7 @@ export function Overview() {
       <SectionRule>Needs you this week</SectionRule>
       <InsightCards org={org} />
       <p className="text-sm text-ink-3">Hours saved by agents arrive in Phase 5.</p>
+      <WorksWith />
     </>
   );
 }
