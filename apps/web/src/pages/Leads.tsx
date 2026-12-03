@@ -30,7 +30,7 @@ export function Leads() {
   return (
     <>
       <PageHeader title="Leads" description={`How fast new leads hear back, and who is still waiting. ${target}`} />
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-px overflow-hidden rounded-card border border-line bg-line">
         <MetricCard id="median_response_minutes" note="Business hours only" />
         <MetricCard id="leads_in_target" />
         <MetricCard id="waiting_leads" />

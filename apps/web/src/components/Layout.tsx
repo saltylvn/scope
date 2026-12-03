@@ -78,7 +78,7 @@ function TopBar() {
   const source = useDataSource();
   const demo = source.kind === "demo";
   return (
-    <header className="safe-top shrink-0 bg-topbar px-3 text-topbar-ink sm:px-4">
+    <header className="safe-top shrink-0 border-b border-white/10 bg-topbar px-3 text-topbar-ink sm:px-4">
       <div className="flex h-12 w-full items-center gap-3 sm:gap-4">
       <Link to="/" className="flex items-center gap-2 font-display text-base font-bold">
         <Glyph />
@@ -86,7 +86,7 @@ function TopBar() {
       </Link>
       <CompanySwitcher />
       <div className="ml-auto flex items-center gap-3 text-sm">
-        {demo && <span className="rounded-full border border-[#ff9900]/60 px-2 py-0.5 text-xs text-[#ff9900]">Demo</span>}
+        {demo && <span className="tag border-[#ff9900]/60 text-[#ff9900]">Demo</span>}
         <button type="button" onClick={cycle} className="hidden text-white/80 hover:text-white sm:inline" aria-label="Change theme">
           {THEME_LABEL[theme]}
         </button>
@@ -110,9 +110,9 @@ function TopBar() {
 function SideNav() {
   const { org } = useParams();
   const item = ({ isActive }: { isActive: boolean }) =>
-    `block rounded-md px-3 py-1.5 text-sm ${isActive ? "bg-brand-soft font-semibold text-brand" : "text-ink-2 hover:bg-surface-2 hover:text-ink"}`;
+    `block border-l-2 px-3 py-1.5 text-sm ${isActive ? "border-brand-solid bg-brand-soft font-semibold text-brand" : "border-transparent text-ink-2 hover:bg-surface-2 hover:text-ink"}`;
   return (
-    <nav aria-label="Main" className="hidden w-56 shrink-0 flex-col gap-5 overflow-y-auto border-r border-line bg-surface px-3 py-4 md:flex">
+    <nav aria-label="Main" className="hidden w-56 shrink-0 flex-col gap-5 overflow-y-auto border-r border-line bg-surface px-0 py-4 md:flex">
       {org && (
         <div>
           <h2 className="label px-3 pb-1 text-ink-3">Insights</h2>
@@ -128,7 +128,7 @@ function SideNav() {
         {LATER.map((l) => (
           <span key={l.label} className="flex items-center justify-between px-3 py-1.5 text-sm text-ink-3" aria-disabled="true">
             {l.label}
-            <span className="text-xs">Phase {l.phase}</span>
+            <span className="tag">Phase {l.phase}</span>
           </span>
         ))}
       </div>
@@ -210,7 +210,7 @@ export function Layout() {
       <div className="flex min-h-0 flex-1">
         <SideNav />
         <div className="flex min-w-0 flex-1 flex-col">
-          <main className="flex-1 overflow-y-auto px-4 py-5 sm:px-6">
+          <main className="grid-bg flex-1 overflow-y-auto px-4 py-5 sm:px-6">
             <div className="mx-auto flex max-w-6xl flex-col gap-5">
               <Outlet />
             </div>

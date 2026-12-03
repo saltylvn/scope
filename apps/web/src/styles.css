@@ -7,7 +7,8 @@
 /*
   Design tokens from docs/brand-guide.md. Change a colour there first, then here.
   Atlas base (hairlines, no shadows, 12px corners), Amazon-orange brand, DuckDB-yellow backend,
-  React-blue frontend, other colours and the warm neutrals from the AWS Amplify illustration.
+  React-blue frontend, accent colours from the AWS Amplify illustration. Cool slate neutrals, the faint
+  grid, mono panel headers, joined metric tiles and boxed mono tags are influenced by runkiri.com.
   Fonts and mono caps labels are Atlas's. The app follows the
   device's light or dark setting (data-theme="system", the default); "light" or "dark" pins one.
   src/lib/contrast.test.ts checks every text pairing below against WCAG AA.
@@ -16,7 +17,7 @@
   --brand: #a35400;
   --brand-solid: #ff9900;
   --brand-solid-hover: #e68a00;
-  --on-brand: #2f2c25;
+  --on-brand: #0f1419;
   --brand-soft: color-mix(in oklab, #ff9900 12%, transparent);
   --brand-border: color-mix(in oklab, #ff9900 45%, transparent);
 
@@ -28,14 +29,14 @@
   --c-frontend-ink: #07739a;
   --c-frontend-soft: color-mix(in oklab, #149eca 12%, transparent);
 
-  --canvas: #f9f8f6;
+  --canvas: #f5f7fa;
   --surface: #ffffff;
-  --surface-2: #f2f0ec;
-  --line: #e6e3dd;
-  --line-strong: #d3cfc7;
-  --ink: #2f2c25;
-  --ink-2: #5a564d;
-  --ink-3: #716c63;
+  --surface-2: #edf0f5;
+  --line: #dde3eb;
+  --line-strong: #c5ced9;
+  --ink: #0f1419;
+  --ink-2: #454e59;
+  --ink-3: #5e6773;
 
   --c-warn: #ff77a9;
   --c-warn-ink: #b0306a;
@@ -51,9 +52,9 @@
   --c-good-ink: #1d7a4d;
   --c-bad: #e5484d;
   --c-bad-ink: #b4232a;
-  --c-data: #8a857b;
+  --c-data: #7c8591;
 
-  --topbar: #13100b;
+  --topbar: #0f1419;
   --topbar-ink: #ffffff;
   --radius: 12px;
   color-scheme: light;
@@ -64,19 +65,19 @@
     --brand: #ff9900;
     --brand-solid: #ff9900;
     --brand-solid-hover: #ffad33;
-    --on-brand: #13100b;
+    --on-brand: #0f1419;
     --c-backend-ink: #fff100;
     --c-backend-soft: #333a00;
     --c-frontend: #58c4dc;
     --c-frontend-ink: #58c4dc;
-    --canvas: #13100b;
-    --surface: #1b1813;
-    --surface-2: #25211b;
-    --line: #322d25;
-    --line-strong: #443e34;
-    --ink: #f9f8f6;
-    --ink-2: #c9c5bc;
-    --ink-3: #a09a8f;
+    --canvas: #0f1419;
+    --surface: #171d24;
+    --surface-2: #1e252d;
+    --line: #2a313a;
+    --line-strong: #34404c;
+    --ink: #f2f0eb;
+    --ink-2: #c9cdd2;
+    --ink-3: #98a1ac;
     --c-warn-ink: #ff77a9;
     --c-info-ink: #5c95ee;
     --c-ai-ink: #d27fe3;
@@ -85,7 +86,7 @@
     --c-good-ink: #3ecf8e;
     --c-bad: #ec5d5e;
     --c-bad-ink: #ff8a8a;
-    --c-data: #8a857b;
+    --c-data: #7c8591;
     color-scheme: dark;
   }
 }
@@ -93,19 +94,19 @@
 :root[data-theme="dark"] {
   --brand: #ff9900;
   --brand-solid-hover: #ffad33;
-  --on-brand: #13100b;
+  --on-brand: #0f1419;
   --c-backend-ink: #fff100;
   --c-backend-soft: #333a00;
   --c-frontend: #58c4dc;
   --c-frontend-ink: #58c4dc;
-  --canvas: #13100b;
-  --surface: #1b1813;
-  --surface-2: #25211b;
-  --line: #322d25;
-  --line-strong: #443e34;
-  --ink: #f9f8f6;
-  --ink-2: #c9c5bc;
-  --ink-3: #a09a8f;
+  --canvas: #0f1419;
+  --surface: #171d24;
+  --surface-2: #1e252d;
+  --line: #2a313a;
+  --line-strong: #34404c;
+  --ink: #f2f0eb;
+  --ink-2: #c9cdd2;
+  --ink-3: #98a1ac;
   --c-warn-ink: #ff77a9;
   --c-info-ink: #5c95ee;
   --c-ai-ink: #d27fe3;
@@ -114,7 +115,7 @@
   --c-good-ink: #3ecf8e;
   --c-bad: #ec5d5e;
   --c-bad-ink: #ff8a8a;
-  --c-data: #8a857b;
+  --c-data: #7c8591;
   color-scheme: dark;
 }
 
@@ -179,6 +180,25 @@ body {
   font-size: 0.6875rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+}
+
+/* A faint engineering grid behind the page content. */
+.grid-bg {
+  background-image:
+    linear-gradient(color-mix(in oklab, var(--line) 45%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in oklab, var(--line) 45%, transparent) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+/* A small boxed mono tag, like "DEMO" or "PHASE 5". */
+.tag {
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  border: 1px solid var(--line-strong);
+  border-radius: 2px;
+  padding: 0.1rem 0.35rem;
 }
 
 /* A soft tint of the same hue: "not yet certain" parts of a chart, like the forecast. */

@@ -32,7 +32,21 @@ The owner wants Scope to feel familiar to anyone who uses AWS, while the skin st
 
 ## 1b. Removed: nitro-ui.com influence (owner, 2026-12-03)
 
-On 2026-12-02 the owner took styling from nitro-ui.com as an influence (warm paper and brown ink, an orange tick-mark section divider, diagonal hatching, 7 px control corners). On 2026-12-03 the owner removed it, because it clashed with the Atlas and AWS styling. The neutrals went back to the Amplify illustration's (section 3), section headings are plain mono caps labels as in Atlas, and the uncertain part of a chart is a soft tint of the same hue. The small mono caps labels stay: they are Atlas's own ("eyebrow").
+On 2026-12-02 the owner took styling from nitro-ui.com as an influence (warm paper and brown ink, an orange tick-mark section divider, diagonal hatching, 7 px control corners). On 2026-12-03 the owner removed it, because it clashed with the Atlas and AWS styling. The neutrals then moved to cool slate (section 1c), section headings are plain mono caps labels as in Atlas, and the uncertain part of a chart is a soft tint of the same hue. The small mono caps labels stay: they are Atlas's own ("eyebrow").
+
+## 1c. Influence: runkiri.com (owner, 2026-12-03)
+
+The owner asked for "a lot" of styling from [runkiri.com](https://runkiri.com), with the AWS Amplify colours as the accents and Atlas's fonts and foundations kept. The owner picked the draft that keeps Atlas's shape. Taken:
+
+- **Cool slate neutrals** in both themes (section 5): dark canvas `#0F1419`, light canvas `#F5F7FA`. The Amplify page uses a close slate (`#161D26`) too.
+- **A faint grid** behind the page content (`.grid-bg`).
+- **Panel headers** as a strip with a mono title (`Card`).
+- **Boxed mono tags** for small states such as "Demo" and "Phase 5" (`.tag`).
+- **Joined metric tiles**: one panel with hairline dividers instead of separate cards.
+- **The active nav item** marked with a bar in the brand orange on its left.
+- **A pixel block beside a card's label**, in the Amplify colour for the card's meaning (section 4). It is decoration: the status badge still carries the icon and the word.
+
+Not taken: its yellow accent (Scope's brand stays Amazon orange and the accents stay Amplify's), its fonts (Instrument Sans, JetBrains Mono), its sharp corners and offset panel frame (Atlas's 12 px corners stay), its logo and illustrations.
 
 ## 2. The three accents
 
@@ -80,7 +94,7 @@ Every colour that is not one of the three accents comes from the pixel-glyph ill
 
 **Note on orange.** The current AWS logo on that page uses `#FF6200`. The owner chose "Amazon orange" for the brand, and this guide uses the classic `#FF9900`. If the owner prefers the current AWS orange, change `--brand-solid` and the dark `--brand` to `#FF6200` (6.3:1 on the dark canvas; text on it stays dark ink).
 
-**Warm neutrals.** From the Amplify page: warm off-white `#F9F8F6`, warm near-black `#13100B` and charcoal text `#2F2C25`, rather than pure grey and black (section 5).
+**Neutrals.** The app's neutrals are the cool slate of section 1c (owner, 2026-12-03); the Amplify page's warm near-black and off-white are no longer used for backgrounds.
 
 **Kept from Atlas:** green for good and red for bad. The illustration has neither, and these two meanings need the colours people expect.
 
@@ -107,12 +121,12 @@ The single source of the values is [`apps/web/src/styles.css`](../apps/web/src/s
 
 | Token | Light | Dark | Job |
 |---|---|---|---|
-| `--canvas` | `#F9F8F6` | `#13100B` | Page background (Amplify warm off-white / warm near-black) |
-| `--surface` | `#FFFFFF` | `#1B1813` | Cards and panels |
-| `--surface-2` | `#F2F0EC` | `#25211B` | Table headers, tracks, code |
-| `--line`, `--line-strong` | `#E6E3DD`, `#D3CFC7` | `#322D25`, `#443E34` | Hairlines |
-| `--ink`, `--ink-2`, `--ink-3` | `#2F2C25`, `#5A564D`, `#716C63` | `#F9F8F6`, `#C9C5BC`, `#A09A8F` | Text, secondary text, hints |
-| `--topbar` | `#13100B` | `#13100B` | The console-style top bar, dark in both themes |
+| `--canvas` | `#F5F7FA` | `#0F1419` | Page background (cool slate, section 1c) |
+| `--surface` | `#FFFFFF` | `#171D24` | Cards and panels |
+| `--surface-2` | `#EDF0F5` | `#1E252D` | Table headers, tracks, code |
+| `--line`, `--line-strong` | `#DDE3EB`, `#C5CED9` | `#2A313A`, `#34404C` | Hairlines |
+| `--ink`, `--ink-2`, `--ink-3` | `#0F1419`, `#454E59`, `#5E6773` | `#F2F0EB`, `#C9CDD2`, `#98A1AC` | Text, secondary text, hints |
+| `--topbar` | `#0F1419` | `#0F1419` | The console-style top bar, dark in both themes |
 | `--brand` / `--brand-solid` | `#A35400` / `#FF9900` | `#FF9900` | Amazon orange: links and focus / fills |
 | `--c-backend(-ink)` | `#FFF100` / `#6B6400` | `#FFF100` | DuckDB yellow |
 | `--c-frontend(-ink)` | `#149ECA` / `#07739A` | `#58C4DC` | React blue |
@@ -136,4 +150,4 @@ The colours only signal the stack. Scope does not use the Amazon, AWS, DuckDB, o
 
 ## 9. Social preview card
 
-`apps/web/scripts/social/preview.html`, rendered by `pnpm social` (in `apps/web`) to `apps/web/public/og.png` (1200 × 630, the link preview for the demo) and `docs/images/social-preview.png` (1280 × 640, for the GitHub repository's social preview, uploaded by hand in Settings → General). Light theme, Amplify neutrals, with three equal cards: pipeline pace, speed to lead and client health (owner, 2026-12-03). Status in the client card is an icon plus a word, in the health colours (§4). It shows demo numbers from Lumen & Lark, so re-render when the seed changes. The Open Graph and X tags are added to the demo build only (`vite.config.ts`, `socialTags`); a client deployment is private and gets none.
+`apps/web/scripts/social/preview.html`, rendered by `pnpm social` (in `apps/web`) to `apps/web/public/og.png` (1200 × 630, the link preview for the demo) and `docs/images/social-preview.png` (1280 × 640, for the GitHub repository's social preview, uploaded by hand in Settings → General). Light theme, slate neutrals and the faint grid (section 1c), with three equal cards: pipeline pace, speed to lead and client health (owner, 2026-12-03). Status in the client card is an icon plus a word, in the health colours (§4). It shows demo numbers from Lumen & Lark, so re-render when the seed changes. The Open Graph and X tags are added to the demo build only (`vite.config.ts`, `socialTags`); a client deployment is private and gets none.

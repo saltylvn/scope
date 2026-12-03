@@ -22,8 +22,8 @@ test("loads the overview with snapshot numbers and the demo banner", async ({ pa
   await expect(page.getByText("Pace against this quarter's goal")).toBeVisible();
 });
 
-const LIGHT = "rgb(249, 248, 246)"; // #F9F8F6, --canvas in styles.css
-const DARK = "rgb(19, 16, 11)"; // #13100B
+const LIGHT = "rgb(245, 247, 250)"; // #F5F7FA, --canvas in styles.css
+const DARK = "rgb(15, 20, 25)"; // #0F1419
 const background = (page: import("@playwright/test").Page) =>
   page.evaluate(() => getComputedStyle(document.body).backgroundColor);
 

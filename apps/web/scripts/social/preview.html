@@ -14,23 +14,24 @@
   :root {
     /* Scope's light theme (src/styles.css): warm paper, brown ink. Bright accents are fills only;
        text in an accent uses its ink shade (orange #A35400, pink #B0306A, green #1D7A4D). */
-    --canvas: #f9f8f6; --surface: #ffffff; --track: #f2f0ec; --line: #e6e3dd; --ink: #2f2c25; --ink-2: #5a564d; --ink-3: #716c63;
+    --canvas: #f5f7fa; --surface: #ffffff; --track: #edf0f5; --line: #dde3eb; --ink: #0f1419; --ink-2: #454e59; --ink-3: #5e6773;
     --orange: #ff9900; --orange-ink: #a35400; --yellow: #fff100; --react: #149eca; --good-ink: #1d7a4d; --good: #30a46c; --caution: #ffd940; --caution-ink: #7a5c00; --bad: #e5484d; --bad-ink: #b4232a; --info: #5c95ee;
   }
   * { box-sizing: border-box; margin: 0; }
-  html, body { width: 100vw; height: 100vh; overflow: hidden; background: var(--canvas); color: var(--ink); font-family: Inter, sans-serif; }
+  html, body { width: 100vw; height: 100vh; overflow: hidden; background: var(--canvas); color: var(--ink); font-family: Inter, sans-serif;
+    background-image: linear-gradient(rgb(15 20 25 / .045) 1px, transparent 1px), linear-gradient(90deg, rgb(15 20 25 / .045) 1px, transparent 1px); background-size: 40px 40px; }
   .frame { position: relative; width: 100%; height: 100%; padding: 40px 72px 92px; display: grid; grid-template-columns: 1.08fr 0.92fr; gap: 56px; align-items: center; }
   /* pixel-glyph field along the top edge: Scope's own motif in the Amplify palette */
   .glyphs { position: absolute; top: 0; right: 0; display: grid; grid-template-columns: repeat(14, 18px); gap: 6px; padding: 18px 22px; opacity: .9; }
   .glyphs i { width: 18px; height: 18px; border-radius: 4px; display: block; }
-  .glyphs i[style] { box-shadow: inset 0 0 0 1px rgb(47 44 37 / .12); }
+  .glyphs i[style] { box-shadow: inset 0 0 0 1px rgb(15 20 25 / .12); }
   /* The AWS line: a plain statement in text, no AWS logos or artwork (brand guide §1a, §8). */
   .aws { position: absolute; left: 72px; right: 72px; bottom: 48px; display: flex; align-items: center; gap: 16px; }
   .aws .label { color: var(--orange-ink); }
   .aws .svc { font: 500 15px "Source Code Pro"; color: var(--ink-2); }
   .aws .free { margin-left: auto; font: 500 13px "Source Code Pro"; color: var(--ink-3); }
   .brand { display: flex; align-items: center; gap: 14px; margin-bottom: 30px; }
-  .mark { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; width: 44px; height: 44px; padding: 7px; border-radius: 10px; background: #13100b; }
+  .mark { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; width: 44px; height: 44px; padding: 7px; border-radius: 10px; background: #0f1419; }
   .mark i { border-radius: 3px; display: block; }
   .word { font-family: Manrope; font-weight: 800; font-size: 34px; letter-spacing: -.01em; }
   .tag { margin-left: 6px; font: 600 13px/1 "Source Code Pro"; letter-spacing: .14em; text-transform: uppercase; color: var(--orange-ink); border: 1px solid #f0cf9c; padding: 7px 10px; border-radius: 7px; }
@@ -38,14 +39,15 @@
   h1 em { font-style: normal; color: var(--orange-ink); }
   p.sub { margin-top: 22px; font-size: 22px; line-height: 1.45; color: var(--ink-2); max-width: 30ch; }
   .stack { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 34px; }
-  .chip { background: var(--surface); display: inline-flex; align-items: center; gap: 9px; font: 500 15px/1 "Source Code Pro"; color: var(--ink-2); border: 1px solid var(--line); border-radius: 999px; padding: 9px 14px 9px 11px; }
-  .chip b { width: 10px; height: 10px; border-radius: 3px; display: block; box-shadow: inset 0 0 0 1px rgb(47 44 37 / .18); }
+  .chip { background: var(--surface); display: inline-flex; align-items: center; gap: 9px; font: 500 15px/1 "Source Code Pro"; color: var(--ink-2); border: 1px solid var(--line); border-radius: 4px; padding: 9px 13px 9px 11px; }
+  .chip b { width: 10px; height: 10px; border-radius: 3px; display: block; box-shadow: inset 0 0 0 1px rgb(15 20 25 / .18); }
   .label { font: 600 12px/1 "Source Code Pro"; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); }
   .bar { position: relative; height: 14px; border-radius: 4px; background: var(--track); }
   .won { position: absolute; inset: 0 auto 0 0; width: 62.7%; border-radius: 4px 0 0 4px; background: var(--orange); }
   .likely { position: absolute; top: 0; bottom: 0; left: calc(62.7% + 2px); width: 21.5%; border-radius: 0 4px 4px 0;
     background: color-mix(in oklab, var(--orange) 35%, transparent); }
   .goal { position: absolute; top: -6px; bottom: -6px; left: 96%; width: 2px; background: var(--ink); }
+  .px { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 9px; }
   .areas { display: grid; gap: 14px; }
   .area { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px 22px 18px; }
   .top { display: flex; justify-content: space-between; align-items: baseline; }
@@ -81,19 +83,19 @@
   </div>
   <div class="areas">
     <div class="area">
-      <div class="top"><span class="label">Pipeline pace</span><span class="note">$260.9K won</span></div>
+      <div class="top"><span class="label"><b class="px" style="background:var(--orange)"></b>Pipeline pace</span><span class="note">$260.9K won</span></div>
       <div class="row"><div class="v">85%<small>of $416K goal</small></div>
         <div class="viz"><div class="bar"><div class="won"></div><div class="likely"></div><div class="goal"></div></div>
         <div class="key"><span><i style="background:var(--orange)"></i>Won</span><span><i class="hatch"></i>Likely</span><span><i style="background:var(--ink);width:2px"></i>Goal</span></div></div></div>
     </div>
     <div class="area">
-      <div class="top"><span class="label">Speed to lead</span><span class="note">3 leads waiting</span></div>
+      <div class="top"><span class="label"><b class="px" style="background:var(--info)"></b>Speed to lead</span><span class="note">3 leads waiting</span></div>
       <div class="row"><div class="v">39m<small>first reply</small></div>
         <div class="viz"><div class="bar"><div class="seg" style="width:55.6%;background:var(--info)"></div></div>
         <div class="key"><span><i style="background:var(--info)"></i>56% answered within 1 h</span></div></div></div>
     </div>
     <div class="area">
-      <div class="top"><span class="label">Client health</span><span class="note">24 clients</span></div>
+      <div class="top"><span class="label"><b class="px" style="background:var(--good)"></b>Client health</span><span class="note">24 clients</span></div>
       <div class="row"><div class="v">21<small>healthy</small></div>
         <div class="viz"><div class="bar split"><div class="seg" style="flex:21;background:var(--good)"></div><div class="seg" style="flex:2;background:var(--caution)"></div><div class="seg" style="flex:1;background:var(--bad)"></div></div>
         <div class="key"><span><b style="color:var(--good-ink)">✓</b>21 healthy</span><span><b style="color:var(--caution-ink)">●</b>2 to watch</span><span><b style="color:var(--bad-ink)">▲</b>1 at risk</span></div></div></div>

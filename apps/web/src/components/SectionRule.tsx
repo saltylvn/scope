@@ -3,6 +3,9 @@
  */
 export function SectionRule({ children }: { children: string }) {
   return (
-    <h2 className="label pt-2 text-ink-3">{children}</h2>
+    <h2 className="label flex items-center gap-2 pt-2 text-ink-3">
+      <span aria-hidden="true" className="px h-2 w-2 rounded-[2px] bg-warn" />
+      {children}
+    </h2>
   );
 }

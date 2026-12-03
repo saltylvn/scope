@@ -16,9 +16,9 @@ export function MetricCard({ id, note }: { id: string; note?: string }) {
   const canDrill = Boolean(def?.records);
 
   return (
-    <div className="flex flex-col gap-1 rounded-card border border-line bg-surface p-4">
+    <div className="flex flex-col gap-1.5 bg-surface p-4">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-sm text-ink-2">{def?.label ?? id}</span>
+        <span className="label text-ink-3">{def?.label ?? id}</span>
         <button
           type="button"
           className="text-xs font-semibold text-frontend-ink hover:underline"
