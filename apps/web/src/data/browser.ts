@@ -1,5 +1,5 @@
 import { type ArrowConnection, type CompanyDb, openCompany } from "./engine";
-import type { Company, DataSource, Health, Insights, MetricDef, Review, Row, Snapshot } from "./types";
+import type { Company, DataSource, Goal, Health, Insights, MetricDef, Review, Row, SettingsView, Snapshot } from "./types";
 
 export type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
 
@@ -24,6 +24,8 @@ export abstract class BrowserDataSource implements DataSource {
   abstract health(org: string): Promise<Health>;
   abstract reviews(org: string): Promise<Review[]>;
   abstract insights(org: string): Promise<Insights>;
+  abstract settings(org: string): Promise<SettingsView>;
+  abstract saveGoal(org: string, goal: Goal): Promise<Goal[]>;
   /** A URL to fetch each mart's Arrow file from, by mart name. */
   protected abstract martUrls(org: string, snapshot: Snapshot): Promise<Record<string, string>>;
 
@@ -55,5 +57,19 @@ export abstract class BrowserDataSource implements DataSource {
 
   async query(org: string, sql: string): Promise<Row[]> {
     return (await this.company(org)).query(sql);
+  }
+
+  /** Metrics whose SQL reads the goals table, recomputed with `goals` (task 4.1). The SQL is
+   * the catalogue's own, so a saved goal changes pace and the gap exactly as the pipeline will. */
+  async withGoals(org: string, goals: Goal[]): Promise<Record<string, number | null>> {
+    const [db, defs] = await Promise.all([this.company(org), this.metrics()]);
+    await db.replaceGoals(goals);
+    const out: Record<string, number | null> = {};
+    for (const def of defs.filter((d) => /\bgoals\b/.test(d.sql))) {
+      const [row] = await db.query(def.sql);
+      const value = row?.value;
+      out[def.id] = value === null || value === undefined ? null : Number(value);
+    }
+    return out;
   }
 }

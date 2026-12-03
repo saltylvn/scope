@@ -71,16 +71,45 @@ def demo_goals(tables: dict[str, list[Row]], org_id: str, as_of: date) -> list[G
 
 def write_snapshot(company_out: Path, as_of: date) -> dict:
     """Every metric's value for one company, so the app can paint headline numbers before the
-    in-browser database has loaded. Computed from the same catalogue the browser uses."""
+    in-browser database has loaded. Computed from the same catalogue the browser uses.
+
+    Also records the goals and settings the marts were built with (4.1, 4.3): when someone
+    saves a different goal, the browser knows to recompute the metrics that read it."""
     catalogue = load_metrics()
     con = marts_connection(company_out / "marts")
     values = {}
     for metric_id in catalogue.metrics:
         value = catalogue.value(con, metric_id)
         values[metric_id] = None if value is None else float(value)
+    goals = [
+        {"period": p, "metric": m, "target": float(t), "owner_id": o}
+        for p, m, t, o in con.execute(
+            "SELECT period, metric, target, owner_id FROM goals ORDER BY period, metric"
+        ).fetchall()
+    ]
+    meta = con.execute(
+        "SELECT quarter_label, time_zone, lead_target_minutes, business_days, day_start_minute,"
+        " day_end_minute FROM meta"
+    ).fetchone()
     con.close()
+    quarter, time_zone, target, days, start, end = meta
     marts = sorted(p.stem for p in (company_out / "marts").glob("*.arrow"))
-    snapshot = {"as_of": as_of.isoformat(), "marts": marts, "metrics": values}
+    snapshot = {
+        "as_of": as_of.isoformat(),
+        "quarter": quarter,
+        "marts": marts,
+        "metrics": values,
+        "goals": goals,
+        "settings": {
+            "time_zone": time_zone,
+            "lead_response": {
+                "target_minutes": target,
+                "business_days": list(days),
+                "day_start": f"{start // 60:02d}:{start % 60:02d}",
+                "day_end": f"{end // 60:02d}:{end % 60:02d}",
+            },
+        },
+    }
     (company_out / "snapshot.json").write_text(json.dumps(snapshot, indent=2) + "\n")
     return snapshot
 

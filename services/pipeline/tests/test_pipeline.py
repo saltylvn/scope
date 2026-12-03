@@ -278,3 +278,16 @@ def test_client_health_explains_every_flag(demo, truth, org):
     for client in planted["drifting_clients"]:
         assert rows[client][0] == "yellow"
     assert all(r for h, r, _ in rows.values() if h != "green")
+
+
+@pytest.mark.parametrize("org", ORGS)
+def test_snapshot_records_the_goal_and_settings_it_was_built_with(demo, org):
+    """4.1: the browser compares a saved goal with these to know what to recompute."""
+    from scope_common.settings import OrgSettings
+
+    snapshot = json.loads((demo / org / "snapshot.json").read_text())
+    assert snapshot["quarter"] == "2026-Q4"
+    (goal,) = snapshot["goals"]
+    assert goal["period"] == "2026-Q4" and goal["target"] == snapshot["metrics"]["revenue_goal"]
+    settings = OrgSettings.model_validate(snapshot["settings"])
+    assert settings == OrgSettings(time_zone=TIME_ZONES[org])

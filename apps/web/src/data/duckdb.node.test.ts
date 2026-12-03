@@ -108,6 +108,25 @@ describe.skipIf(process.env.SKIP_DEMO_DATA === "1")("DuckDB-Wasm over the demo m
     expect(Array.isArray(client?.reasons)).toBe(true);
   });
 
+  it("a saved goal reruns pace and the gap with the catalogue's own SQL (4.1)", async () => {
+    const c = companies.at(-1)!;
+    const db = dbs.get(c.org_id)!;
+    const snap = read<Snapshot>(`${c.org_id}/snapshot.json`);
+    const goal = snap.goals![0]!;
+    const goalMetrics = metrics.filter((m) => /\bgoals\b/.test(m.sql));
+    expect(goalMetrics.map((m) => m.id).sort()).toEqual(["goal_gap", "pace", "revenue_goal"]);
+    const value = async (id: string) => Number((await db.query(metrics.find((m) => m.id === id)!.sql))[0]?.value);
+    await db.replaceGoals([{ ...goal, target: goal.target * 2 }]);
+    try {
+      expect(await value("revenue_goal")).toBe(goal.target * 2);
+      expect(await value("pace")).toBeCloseTo(snap.metrics.pace! / 2, 6);
+    } finally {
+      await db.replaceGoals([goal]);
+    }
+    expect(await value("pace")).toBeCloseTo(snap.metrics.pace!, 6);
+    await expect(db.replaceGoals([{ ...goal, period: "2026-Q4'); DROP TABLE deals; --" }])).rejects.toThrow("not a valid goal");
+  });
+
   it("refuses unsafe company and mart names", async () => {
     const fake = { query: async () => { throw new Error("not reached"); }, insertArrowFromIPCStream: async () => {} };
     await expect(openCompany(fake as unknown as ArrowConnection, 'x"; DROP', [])).rejects.toThrow("unsafe name");

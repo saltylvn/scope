@@ -1,14 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { ApiDataSource, NoDataYet, SignInRequired } from "./api";
+import { ApiDataSource, NoDataYet, sha256Hex, SignInRequired } from "./api";
 import type { Auth } from "./auth";
 import { AccessDenied } from "./types";
 
 function source(responses: Record<string, Response>, token: string | null = "T") {
   const auth = { token: () => token, signOutUrl: () => "/" } as unknown as Auth;
-  const seen: { url: string; headers?: HeadersInit }[] = [];
+  const seen: { url: string; headers?: HeadersInit; method?: string; body?: string }[] = [];
   const fetchFn = async (url: string, init?: RequestInit) => {
-    seen.push({ url, headers: init?.headers });
+    seen.push({ url, headers: init?.headers, method: init?.method, body: init?.body as string | undefined });
     return responses[url]?.clone() ?? new Response("{}", { status: 404 });
   };
   const onSignIn = vi.fn();
@@ -44,5 +44,22 @@ describe("ApiDataSource (client deployment)", () => {
   it("503 means the pipeline has not run yet", async () => {
     const { api } = source({ "/api/insights": new Response("{}", { status: 503 }) });
     await expect(api.insights()).rejects.toBeInstanceOf(NoDataYet);
+  });
+
+  it("a goal is a PUT whose body hash CloudFront can sign", async () => {
+    const goals = [{ period: "2026-Q4", metric: "won_revenue", target: 300000, owner_id: null }];
+    const { api, seen } = source({ "/api/goals": new Response(JSON.stringify({ goals })) });
+    expect(await api.saveGoal("acme", goals[0]!)).toEqual(goals);
+    const sent = seen[0]!;
+    expect(sent.method).toBe("PUT");
+    expect(JSON.parse(sent.body!)).toEqual({ period: "2026-Q4", metric: "won_revenue", target: 300000 });
+    const headers = sent.headers as Record<string, string>;
+    expect(headers["x-amz-content-sha256"]).toBe(await sha256Hex(sent.body!));
+    expect(await sha256Hex("")).toBe("e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855");
+  });
+
+  it("a rejected write says why", async () => {
+    const { api } = source({ "/api/goals": new Response(JSON.stringify({ error: "target: must be above 0" }), { status: 400 }) });
+    await expect(api.saveGoal("acme", { period: "2026-Q4", metric: "won_revenue", target: 1, owner_id: null })).rejects.toThrow("target: must be above 0");
   });
 });

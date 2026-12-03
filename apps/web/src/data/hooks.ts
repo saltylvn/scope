@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { useDataSource } from "./context";
-import type { MetricDef } from "./types";
+import type { DataSource, Goal, MetricDef, Snapshot } from "./types";
 
 /**
  * The one way screens read data (build plan 2.3). Headline numbers come from the snapshot, so
@@ -22,9 +22,29 @@ export function useMetricDefs() {
   });
 }
 
+const goalKey = (goals: Goal[]) =>
+  JSON.stringify(goals.map((g) => [g.period, g.metric, g.owner_id, g.target]).sort());
+
+/** The snapshot, with the goal-dependent numbers recomputed when a goal was saved after the
+ * build (task 4.1). With no saved change this is the snapshot as built, and no SQL runs. */
+export async function snapshotWithGoals(source: DataSource, org: string): Promise<Snapshot> {
+  const snapshot = await source.snapshot(org);
+  if (!snapshot.goals) return snapshot;
+  const { goals } = await source.settings(org);
+  if (goalKey(goals) === goalKey(snapshot.goals)) return snapshot;
+  const metrics = { ...snapshot.metrics, ...(await source.withGoals(org, goals)) };
+  // `goals` stays the built goals, so Settings can offer to go back to them.
+  return { ...snapshot, metrics };
+}
+
 export function useSnapshot(org: string) {
   const source = useDataSource();
-  return useQuery({ queryKey: ["snapshot", org], queryFn: () => source.snapshot(org), staleTime: Infinity });
+  return useQuery({ queryKey: ["snapshot", org], queryFn: () => snapshotWithGoals(source, org), staleTime: Infinity });
+}
+
+export function useSettings(org: string) {
+  const source = useDataSource();
+  return useQuery({ queryKey: ["settings", org], queryFn: () => source.settings(org), staleTime: Infinity });
 }
 
 export interface MetricState {

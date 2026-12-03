@@ -3,7 +3,17 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { Providers, routes } from "./App";
-import { AccessDenied, type DataSource, type Health, type Insights, type MetricDef, type Review, type Row } from "./data/types";
+import {
+  AccessDenied,
+  type DataSource,
+  type Goal,
+  type Health,
+  type Insights,
+  type MetricDef,
+  type OrgSettings,
+  type Review,
+  type Row,
+} from "./data/types";
 
 const METRICS: MetricDef[] = [
   { id: "won_revenue_qtd", label: "Won this quarter", description: "Won since the quarter began.", unit: "usd", grain: "quarter", sql: "SELECT 1 AS value", records: "RECORDS won" },
@@ -37,9 +47,15 @@ const REVIEWS: Review[] = [
   { week_start: "2026-11-16", week_end: "2026-11-22", summary: "A steady week: nothing moved more than 25% from the 8-week average.", narrative: null, top: [], measures: [] },
 ];
 const INSIGHTS: Insights = { as_of: "2026-12-02", cards: [] };
+const BUILT_GOAL: Goal = { period: "2026-Q4", metric: "won_revenue", target: 335000, owner_id: null };
+const SETTINGS: OrgSettings = {
+  time_zone: "America/Los_Angeles",
+  lead_response: { target_minutes: 60, business_days: [1, 2, 3, 4, 5], day_start: "09:00", day_end: "17:00" },
+};
 
 function fakeSource(health: () => Promise<Health> = async () => HEALTH): DataSource & { queries: string[] } {
   const queries: string[] = [];
+  let goals: Goal[] = [BUILT_GOAL];
   const rows: Record<string, Row[]> = {
     "RECORDS upside": [
       { id: "u1", company_name: "Harbor Dental", stage: "proposal", amount: 50000, win_rate: 0.4, upside_amount: 30000, cumulative_upside: 30000 },
@@ -65,6 +81,9 @@ function fakeSource(health: () => Promise<Health> = async () => HEALTH): DataSou
       metrics: (org === "acme"
         ? { won_revenue_qtd: 260900, stale_deals: 2, pace: 0.8479, weighted_forecast: 40000, revenue_goal: 335000, goal_gap: 34100, forecast_upside: 50000 }
         : { won_revenue_qtd: 5000, stale_deals: 0, pace: 1.2 }) as Record<string, number>,
+      quarter: "2026-Q4",
+      goals: [BUILT_GOAL],
+      settings: SETTINGS,
     }),
     query: async (_org, sql) => {
       queries.push(sql);
@@ -73,6 +92,13 @@ function fakeSource(health: () => Promise<Health> = async () => HEALTH): DataSou
     health,
     reviews: async () => REVIEWS,
     insights: async () => INSIGHTS,
+    settings: async () => ({ goals, settings: SETTINGS, can_edit_goals: true, can_edit_settings: false }),
+    saveGoal: async (_org, goal) => (goals = [goal]),
+    // Won 260,900 plus a weighted forecast of 40,000, over the goal: what the metric SQL does.
+    withGoals: async (_org, next) => {
+      const target = next[0]!.target;
+      return { revenue_goal: target, pace: (260900 + 40000) / target, goal_gap: Math.max(target - 300900, 0) };
+    },
   };
 }
 
@@ -134,6 +160,19 @@ describe("app", () => {
     fireEvent.click(screen.getByRole("button", { name: /Nov 16/ }));
     expect(await screen.findByText(/A steady week/)).toBeTruthy();
     expect(screen.queryByRole("list", { name: "Top changes" })).toBeNull();
+  });
+
+  it("saving a goal moves pace and the gap without a rebuild", async () => {
+    const { source } = renderAt("/acme/settings");
+    const input = await screen.findByLabelText("Goal in US dollars");
+    expect((input as HTMLInputElement).value).toBe("335000");
+    fireEvent.change(input, { target: { value: "300,000" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save goal" }));
+    expect((await screen.findByRole("status")).textContent).toMatch(/Saved/);
+    expect(await screen.findByRole("button", { name: /Back to \$335/ })).toBeTruthy();
+    cleanup();
+    renderAt("/acme/pipeline", source); // the same source: the saved goal is kept
+    expect(await screen.findByText("Goal covered")).toBeTruthy();
   });
 
   it("Info shows the definition and the SQL", async () => {

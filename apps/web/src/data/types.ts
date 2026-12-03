@@ -24,6 +24,41 @@ export interface Snapshot {
   as_of: string;
   marts: string[];
   metrics: Record<string, number | null>;
+  /** The quarter the goal metrics are for, e.g. "2026-Q4". */
+  quarter?: string;
+  /** The goals and settings the marts were built with (tasks 4.1, 4.3). */
+  goals?: Goal[];
+  settings?: OrgSettings;
+}
+
+/** A company-wide revenue goal for one quarter (task 4.1). */
+export interface Goal {
+  period: string;
+  metric: string;
+  target: number;
+  owner_id: string | null;
+}
+
+export interface LeadResponse {
+  target_minutes: number;
+  business_days: number[];
+  day_start: string;
+  day_end: string;
+}
+
+export interface OrgSettings {
+  time_zone: string;
+  lead_response: LeadResponse;
+}
+
+/** Settings as one person sees them: what is set, and what their role lets them change. */
+export interface SettingsView {
+  goals: Goal[];
+  settings: OrgSettings;
+  can_edit_goals: boolean;
+  can_edit_settings: boolean;
+  /** Demo only: where a change is kept. */
+  note?: string;
 }
 
 /** A cell after Arrow values are made plain: timestamps and dates become ISO strings. */
@@ -113,6 +148,14 @@ export interface DataSource {
   reviews(org: string): Promise<Review[]>;
   /** The insight cards from the latest pipeline run (4.5). */
   insights(org: string): Promise<Insights>;
+  /** Goals and settings, with what this person may change (4.1). */
+  settings(org: string): Promise<SettingsView>;
+  /** Save a company-wide goal; returns every goal. Rejects with AccessDenied for members. */
+  saveGoal(org: string, goal: Goal): Promise<Goal[]>;
+  /** Save org settings (owner only, client deployments). */
+  saveSettings?(org: string, settings: OrgSettings): Promise<OrgSettings>;
+  /** Recompute the metrics that read goals, with these goals in place of the built ones. */
+  withGoals(org: string, goals: Goal[]): Promise<Record<string, number | null>>;
   /** Client deployments only: end the session. */
   signOut?(): void;
 }
