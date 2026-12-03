@@ -311,3 +311,24 @@ def test_gap_view_lists_deals_until_the_gap_is_covered(demo, org):
     ).fetchone()[0]
     forecast = float(catalogue.value(con, "weighted_forecast"))
     assert forecast + total == pytest.approx(float(due), abs=0.05)
+
+
+@pytest.mark.parametrize("org", ORGS)
+def test_client_health_explains_every_flag(demo, truth, org):
+    """Task 4.4: the planted quiet client is red for the right reasons, the drifting clients are
+    yellow, and no client is flagged without at least one stated reason."""
+    con = con_for(demo, org)
+    planted = truth[org]["planted"]
+    rows = {
+        r[0]: (r[1], list(r[2]), r[3])
+        for r in con.execute("SELECT id, health, reasons, days_to_renewal FROM clients").fetchall()
+    }
+    health, reasons, days_to_renewal = rows[planted["quiet_client"]]
+    assert health == "red"
+    assert reasons[0].startswith("No reply or meeting in ")
+    assert int(reasons[0].split()[5]) > 45
+    assert "We kept reaching out with no reply" in reasons
+    assert f"Renewal closes in {days_to_renewal} days" in reasons
+    for client in planted["drifting_clients"]:
+        assert rows[client][0] == "yellow"
+    assert all(r for h, r, _ in rows.values() if h != "green")
