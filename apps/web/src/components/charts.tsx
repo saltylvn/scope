@@ -191,7 +191,7 @@ export function PairedBars({
 /**
  * Pace against goal: won so far, plus the weighted forecast, against the goal line.
  * Green when on pace, red when behind (brand guide §6). Won is solid; the forecast, which is
- * not yet certain, is hatched in the same hue.
+ * not yet certain, is a soft tint of the same hue.
  */
 export function PaceBar({
   won,
@@ -211,15 +211,9 @@ export function PaceBar({
   const x = (v: number) => (v / max) * w;
   return (
     <svg viewBox={`0 0 ${w} 48`} className="w-full" role="img" aria-label={`Won ${format(won)}, forecast ${format(forecast)}, goal ${format(goal)}`}>
-      <defs>
-        <pattern id="pace-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-          <rect width="6" height="6" fill={color} opacity={0.18} />
-          <line x1="0" y1="0" x2="0" y2="6" stroke={color} strokeWidth="2" />
-        </pattern>
-      </defs>
       <rect x={0} y={14} width={w} height={20} rx={4} fill="var(--surface-2)" />
       <path d={barPath(0, 14, x(won), 20, "right")} fill={color} />
-      {forecast > 0 && <path d={barPath(x(won) + 2, 14, Math.max(0, x(forecast) - 2), 20, "right")} fill="url(#pace-hatch)" />}
+      {forecast > 0 && <path d={barPath(x(won) + 2, 14, Math.max(0, x(forecast) - 2), 20, "right")} fill={color} fillOpacity={0.35} />}
       <line x1={x(goal)} x2={x(goal)} y1={6} y2={42} stroke="var(--ink-3)" strokeWidth={2} strokeDasharray="4 3" />
     </svg>
   );

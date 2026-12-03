@@ -2,7 +2,7 @@
 
 **Last updated:** 2026-12-03
 **Current phase:** 0 — Foundations (done except `Scope` backend checks) · 1 — done · 2 — **demo live** at https://d2xvb8ftrwrxk8.cloudfront.net (2026-12-03) · 3 — code complete, not deployed · 4 — done on the demo, not deployed
-**Next task:** owner: switch the demo's CloudFront distribution to the flat-rate Free plan (runbook `docs/runbooks/web.md` §2). Then deploy `Scope` (runbook `docs/runbooks/backend.md`, open questions 4 and 5) to run the Phase 3 checks that need a real account. **Builder's next task: 5.1**, which needs Bedrock model access in `us-east-2`.
+**Next task:** deploy `Scope` (runbook `docs/runbooks/backend.md`, open questions 4 and 5) to run the Phase 3 checks that need a real account. **Builder's next task: 5.1**, which needs Bedrock model access in `us-east-2`. (The CloudFront flat-rate Free plan is not available on this account type; the demo stays inside the always-free allowance, runbook `web.md` §2.)
 
 ## Phases
 
@@ -104,11 +104,14 @@ Also fixed: a Phase 3 bug where CloudFront sent the API's 403s to the app's page
 - 2026-12-02, owner: **Apple first.** Safari on iPhone, iPad and Mac is the main target; Chrome, Android and Firefox must also work. CI runs Playwright's WebKit on iPhone, iPad and Mac sizes. Playwright's WebKit is close to Safari but not identical: check on a real iPhone before calling the live site ready.
 - 2026-12-02, owner: the app **follows the device's light or dark setting**, with a switch to pin either; the owner mostly uses light.
 - 2026-12-02, owner: **nitro-ui.com as a styling influence** (warm paper and brown ink, mono labels, hatching, tick-mark dividers); **Atlas's fonts kept** (Inter, Manrope, Source Code Pro). Brand guide §1b.
+- 2026-12-03, owner: **nitro-ui.com influence removed**: it clashed with the Atlas and AWS styling. Neutrals back to the Amplify palette, plain mono caps section labels, the forecast a soft tint instead of hatching; the social preview matches. Brand guide §1b.
+- 2026-12-03, owner: **runkiri.com as a styling influence**, with Amplify colours as the accents and Atlas's fonts and foundations kept. The owner picked draft C of three: slate neutrals, faint grid, mono panel headers, boxed tags, joined metric tiles, Amplify pixel blocks beside card labels; Atlas's 12 px corners stay. Brand guide §1c.
 
 ## Verified facts log
 
 See design section 24. Add new verifications here with the date.
 
+- 2026-12-03: the accent colours checked against a screenshot of aws.amazon.com/amplify: lilac `#D27DE3`, blue `#5F95F0`, yellow `#FFDD42`, olive `#3B4400`, near-black `#13100B`, within a shade of the brand guide's values (section 3). Pink was not in the captured part of the page.
 - 2026-12-02: Cognito Lite and Essentials both include 10,000 monthly active users free, with no end date; managed login is Essentials and up; the classic hosted UI is in every tier (AWS pricing page and Cognito developer guide).
 - 2026-12-02: CloudFront origin access control for Lambda function URLs signs the origin request with its own `Authorization` header (CloudFront developer guide); Scope sends its token in `X-Scope-Token`.
 - 2026-12-02: versions on PyPI: boto3 1.44.18, moto 5.2.6, PyJWT 2.15.1, cryptography 51.0.0; DynamoDB Local 2.6.1 (Maven Central).

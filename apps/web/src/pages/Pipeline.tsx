@@ -91,7 +91,7 @@ export function Pipeline() {
   return (
     <>
       <PageHeader title="Pipeline" description="Open deals by stage, what the pipeline is likely to bring in, and the deals going quiet." />
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-px overflow-hidden rounded-card border border-line bg-line">
         <MetricCard id="open_pipeline" />
         <MetricCard id="weighted_forecast" />
         <MetricCard id="win_rate" />

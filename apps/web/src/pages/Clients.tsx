@@ -34,7 +34,7 @@ export function Clients() {
   return (
     <>
       <PageHeader title="Clients" description="Who has gone quiet, why, and which renewals are coming up." />
-      <div className="grid grid-cols-2 gap-3 sm:gap-4">
+      <div className="grid grid-cols-2 gap-px overflow-hidden rounded-card border border-line bg-line">
         <MetricCard id="clients_at_risk" note="No reply or meeting in more than 45 days" />
         <MetricCard id="clients_to_watch" note="No reply or meeting in more than 21 days" />
       </div>

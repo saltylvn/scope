@@ -13,6 +13,9 @@ import { useMetricDefs, useSnapshot } from "../data/hooks";
 import type { Insight } from "../data/types";
 import { formatMetric } from "../lib/format";
 
+/** A pixel block in the Amplify palette beside a card's label, coloured by the card's meaning. */
+const PIXEL: Record<string, string> = { bad: "bg-bad", caution: "bg-caution", warn: "bg-warn", good: "bg-good", info: "bg-info" };
+
 /** One insight card from the latest pipeline run (design §8, task 4.5): the headline and its
  * number, the trend from the weekly review, and a suggested next step. */
 function InsightCard({ org, card }: { org: string; card: Insight }) {
@@ -20,7 +23,10 @@ function InsightCard({ org, card }: { org: string; card: Insight }) {
   return (
     <article aria-label={card.title} className="flex flex-col gap-2 rounded-card border border-line bg-surface p-4">
       <div className="flex items-center justify-between gap-2">
-        <h3 className="text-sm text-ink-2">{card.title}</h3>
+        <h3 className="label flex items-center gap-2 text-ink-3">
+          <span aria-hidden="true" className={`px h-2 w-2 rounded-[2px] ${PIXEL[card.tone] ?? "bg-data"}`} />
+          {card.title}
+        </h3>
         <StatusBadge tone={card.tone}>{card.status}</StatusBadge>
       </div>
       <p className="font-display text-lg font-semibold leading-snug">{card.headline}</p>
@@ -98,7 +104,7 @@ export function Overview() {
                 Won
               </li>
               <li className="flex items-center gap-1.5">
-                <span aria-hidden="true" className={`hatch h-2.5 w-2.5 rounded-sm ${onPace ? "text-good" : "text-bad"}`} />
+                <span aria-hidden="true" className={`tint h-2.5 w-2.5 rounded-sm ${onPace ? "text-good" : "text-bad"}`} />
                 Likely this quarter
               </li>
               <li className="flex items-center gap-1.5">
@@ -120,7 +126,7 @@ export function Overview() {
         )}
       </Card>
 
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-px overflow-hidden rounded-card border border-line bg-line">
         <MetricCard id="won_revenue_qtd" />
         <MetricCard id="weighted_forecast" />
         <MetricCard id="revenue_goal" note="Demo goal: set about 15% above where the quarter is heading" />

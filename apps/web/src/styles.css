@@ -7,8 +7,9 @@
 /*
   Design tokens from docs/brand-guide.md. Change a colour there first, then here.
   Atlas base (hairlines, no shadows, 12px corners), Amazon-orange brand, DuckDB-yellow backend,
-  React-blue frontend, other colours from the AWS Amplify illustration. Warm paper, brown ink,
-  mono labels and hatching are influenced by nitro-ui.com. Fonts are Atlas's (owner's choice). The app follows the
+  React-blue frontend, accent colours from the AWS Amplify illustration. Cool slate neutrals, the faint
+  grid, mono panel headers, joined metric tiles and boxed mono tags are influenced by runkiri.com.
+  Fonts and mono caps labels are Atlas's. The app follows the
   device's light or dark setting (data-theme="system", the default); "light" or "dark" pins one.
   src/lib/contrast.test.ts checks every text pairing below against WCAG AA.
 */
@@ -16,7 +17,7 @@
   --brand: #a35400;
   --brand-solid: #ff9900;
   --brand-solid-hover: #e68a00;
-  --on-brand: #3b2720;
+  --on-brand: #0f1419;
   --brand-soft: color-mix(in oklab, #ff9900 12%, transparent);
   --brand-border: color-mix(in oklab, #ff9900 45%, transparent);
 
@@ -28,14 +29,14 @@
   --c-frontend-ink: #07739a;
   --c-frontend-soft: color-mix(in oklab, #149eca 12%, transparent);
 
-  --canvas: #f3f0e8;
-  --surface: #fbfaf6;
-  --surface-2: #f0ede4;
-  --line: #e0d8c8;
-  --line-strong: #cbc0ab;
-  --ink: #3b2720;
-  --ink-2: #665247;
-  --ink-3: #7a685e;
+  --canvas: #f5f7fa;
+  --surface: #ffffff;
+  --surface-2: #edf0f5;
+  --line: #dde3eb;
+  --line-strong: #c5ced9;
+  --ink: #0f1419;
+  --ink-2: #454e59;
+  --ink-3: #5e6773;
 
   --c-warn: #ff77a9;
   --c-warn-ink: #b0306a;
@@ -51,9 +52,9 @@
   --c-good-ink: #1d7a4d;
   --c-bad: #e5484d;
   --c-bad-ink: #b4232a;
-  --c-data: #8a7a6e;
+  --c-data: #7c8591;
 
-  --topbar: #1a120e;
+  --topbar: #0f1419;
   --topbar-ink: #ffffff;
   --radius: 12px;
   color-scheme: light;
@@ -64,19 +65,19 @@
     --brand: #ff9900;
     --brand-solid: #ff9900;
     --brand-solid-hover: #ffad33;
-    --on-brand: #1a120e;
+    --on-brand: #0f1419;
     --c-backend-ink: #fff100;
     --c-backend-soft: #333a00;
     --c-frontend: #58c4dc;
     --c-frontend-ink: #58c4dc;
-    --canvas: #1a120e;
-    --surface: #221813;
-    --surface-2: #2d211a;
-    --line: #3a2c23;
-    --line-strong: #4e3d31;
-    --ink: #f3f0e8;
-    --ink-2: #cfc3b5;
-    --ink-3: #a8998a;
+    --canvas: #0f1419;
+    --surface: #171d24;
+    --surface-2: #1e252d;
+    --line: #2a313a;
+    --line-strong: #34404c;
+    --ink: #f2f0eb;
+    --ink-2: #c9cdd2;
+    --ink-3: #98a1ac;
     --c-warn-ink: #ff77a9;
     --c-info-ink: #5c95ee;
     --c-ai-ink: #d27fe3;
@@ -85,7 +86,7 @@
     --c-good-ink: #3ecf8e;
     --c-bad: #ec5d5e;
     --c-bad-ink: #ff8a8a;
-    --c-data: #8a7a6e;
+    --c-data: #7c8591;
     color-scheme: dark;
   }
 }
@@ -93,19 +94,19 @@
 :root[data-theme="dark"] {
   --brand: #ff9900;
   --brand-solid-hover: #ffad33;
-  --on-brand: #1a120e;
+  --on-brand: #0f1419;
   --c-backend-ink: #fff100;
   --c-backend-soft: #333a00;
   --c-frontend: #58c4dc;
   --c-frontend-ink: #58c4dc;
-  --canvas: #1a120e;
-  --surface: #221813;
-  --surface-2: #2d211a;
-  --line: #3a2c23;
-  --line-strong: #4e3d31;
-  --ink: #f3f0e8;
-  --ink-2: #cfc3b5;
-  --ink-3: #a8998a;
+  --canvas: #0f1419;
+  --surface: #171d24;
+  --surface-2: #1e252d;
+  --line: #2a313a;
+  --line-strong: #34404c;
+  --ink: #f2f0eb;
+  --ink-2: #c9cdd2;
+  --ink-3: #98a1ac;
   --c-warn-ink: #ff77a9;
   --c-info-ink: #5c95ee;
   --c-ai-ink: #d27fe3;
@@ -114,7 +115,7 @@
   --c-good-ink: #3ecf8e;
   --c-bad: #ec5d5e;
   --c-bad-ink: #ff8a8a;
-  --c-data: #8a7a6e;
+  --c-data: #7c8591;
   color-scheme: dark;
 }
 
@@ -173,7 +174,7 @@ body {
   outline-offset: 2px;
 }
 
-/* Small uppercase mono labels: section names, chart captions (nitro-ui influence). */
+/* Small uppercase mono labels: section names, chart captions (Atlas's eyebrow). */
 .label {
   font-family: var(--font-mono);
   font-size: 0.6875rem;
@@ -181,9 +182,28 @@ body {
   text-transform: uppercase;
 }
 
-/* Diagonal hatching: "not yet certain" parts of a chart, like the forecast (also helps CVD and print). */
-.hatch {
-  background-image: repeating-linear-gradient(135deg, currentColor 0 1.5px, transparent 1.5px 6px);
+/* A faint engineering grid behind the page content. */
+.grid-bg {
+  background-image:
+    linear-gradient(color-mix(in oklab, var(--line) 45%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in oklab, var(--line) 45%, transparent) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+/* A small boxed mono tag, like "DEMO" or "PHASE 5". */
+.tag {
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  border: 1px solid var(--line-strong);
+  border-radius: 2px;
+  padding: 0.1rem 0.35rem;
+}
+
+/* A soft tint of the same hue: "not yet certain" parts of a chart, like the forecast. */
+.tint {
+  background: color-mix(in oklab, currentColor 35%, transparent);
 }
 
 .num {
