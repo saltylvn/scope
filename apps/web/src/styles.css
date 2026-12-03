@@ -1,0 +1,218 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/manrope";
+@import "@fontsource/source-code-pro/400.css";
+@import "@fontsource/source-code-pro/500.css";
+
+/*
+  Design tokens from docs/brand-guide.md. Change a colour there first, then here.
+  Atlas base (hairlines, no shadows, 12px corners), Amazon-orange brand, DuckDB-yellow backend,
+  React-blue frontend, other colours from the AWS Amplify illustration. Warm paper, brown ink,
+  mono labels and hatching are influenced by nitro-ui.com. Fonts are Atlas's (owner's choice). The app follows the
+  device's light or dark setting (data-theme="system", the default); "light" or "dark" pins one.
+  src/lib/contrast.test.ts checks every text pairing below against WCAG AA.
+*/
+:root {
+  --brand: #a35400;
+  --brand-solid: #ff9900;
+  --brand-solid-hover: #e68a00;
+  --on-brand: #3b2720;
+  --brand-soft: color-mix(in oklab, #ff9900 12%, transparent);
+  --brand-border: color-mix(in oklab, #ff9900 45%, transparent);
+
+  --c-backend: #fff100;
+  --c-backend-ink: #6b6400;
+  --c-backend-soft: color-mix(in oklab, #fff100 18%, transparent);
+
+  --c-frontend: #149eca;
+  --c-frontend-ink: #07739a;
+  --c-frontend-soft: color-mix(in oklab, #149eca 12%, transparent);
+
+  --canvas: #f3f0e8;
+  --surface: #fbfaf6;
+  --surface-2: #f0ede4;
+  --line: #e0d8c8;
+  --line-strong: #cbc0ab;
+  --ink: #3b2720;
+  --ink-2: #665247;
+  --ink-3: #7a685e;
+
+  --c-warn: #ff77a9;
+  --c-warn-ink: #b0306a;
+  --c-info: #5c95ee;
+  --c-info-ink: #2f62c0;
+  --c-ai: #d27fe3;
+  --c-ai-ink: #8e3ba6;
+  --c-caution: #ffd940;
+  --c-caution-ink: #7a5c00;
+  --c-olive: #333a00;
+
+  --c-good: #30a46c;
+  --c-good-ink: #1d7a4d;
+  --c-bad: #e5484d;
+  --c-bad-ink: #b4232a;
+  --c-data: #8a7a6e;
+
+  --topbar: #1a120e;
+  --topbar-ink: #ffffff;
+  --radius: 12px;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="system"] {
+    --brand: #ff9900;
+    --brand-solid: #ff9900;
+    --brand-solid-hover: #ffad33;
+    --on-brand: #1a120e;
+    --c-backend-ink: #fff100;
+    --c-backend-soft: #333a00;
+    --c-frontend: #58c4dc;
+    --c-frontend-ink: #58c4dc;
+    --canvas: #1a120e;
+    --surface: #221813;
+    --surface-2: #2d211a;
+    --line: #3a2c23;
+    --line-strong: #4e3d31;
+    --ink: #f3f0e8;
+    --ink-2: #cfc3b5;
+    --ink-3: #a8998a;
+    --c-warn-ink: #ff77a9;
+    --c-info-ink: #5c95ee;
+    --c-ai-ink: #d27fe3;
+    --c-caution-ink: #ffd940;
+    --c-good: #3ecf8e;
+    --c-good-ink: #3ecf8e;
+    --c-bad: #ec5d5e;
+    --c-bad-ink: #ff8a8a;
+    --c-data: #8a7a6e;
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  --brand: #ff9900;
+  --brand-solid-hover: #ffad33;
+  --on-brand: #1a120e;
+  --c-backend-ink: #fff100;
+  --c-backend-soft: #333a00;
+  --c-frontend: #58c4dc;
+  --c-frontend-ink: #58c4dc;
+  --canvas: #1a120e;
+  --surface: #221813;
+  --surface-2: #2d211a;
+  --line: #3a2c23;
+  --line-strong: #4e3d31;
+  --ink: #f3f0e8;
+  --ink-2: #cfc3b5;
+  --ink-3: #a8998a;
+  --c-warn-ink: #ff77a9;
+  --c-info-ink: #5c95ee;
+  --c-ai-ink: #d27fe3;
+  --c-caution-ink: #ffd940;
+  --c-good: #3ecf8e;
+  --c-good-ink: #3ecf8e;
+  --c-bad: #ec5d5e;
+  --c-bad-ink: #ff8a8a;
+  --c-data: #8a7a6e;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-brand: var(--brand);
+  --color-brand-solid: var(--brand-solid);
+  --color-brand-solid-hover: var(--brand-solid-hover);
+  --color-on-brand: var(--on-brand);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-border: var(--brand-border);
+  --color-backend: var(--c-backend);
+  --color-backend-ink: var(--c-backend-ink);
+  --color-backend-soft: var(--c-backend-soft);
+  --color-frontend: var(--c-frontend);
+  --color-frontend-ink: var(--c-frontend-ink);
+  --color-frontend-soft: var(--c-frontend-soft);
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-warn: var(--c-warn);
+  --color-warn-ink: var(--c-warn-ink);
+  --color-info: var(--c-info);
+  --color-info-ink: var(--c-info-ink);
+  --color-ai: var(--c-ai);
+  --color-ai-ink: var(--c-ai-ink);
+  --color-caution: var(--c-caution);
+  --color-caution-ink: var(--c-caution-ink);
+  --color-good: var(--c-good);
+  --color-good-ink: var(--c-good-ink);
+  --color-bad: var(--c-bad);
+  --color-bad-ink: var(--c-bad-ink);
+  --color-data: var(--c-data);
+  --color-topbar: var(--topbar);
+  --color-topbar-ink: var(--topbar-ink);
+  --radius-card: var(--radius);
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Manrope Variable", "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Source Code Pro", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+html,
+body {
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--brand-solid);
+  outline-offset: 2px;
+}
+
+/* Small uppercase mono labels: section names, chart captions (nitro-ui influence). */
+.label {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Diagonal hatching: "not yet certain" parts of a chart, like the forecast (also helps CVD and print). */
+.hatch {
+  background-image: repeating-linear-gradient(135deg, currentColor 0 1.5px, transparent 1.5px 6px);
+}
+
+.num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* iPhone and iPad: keep content clear of the notch and home indicator (viewport-fit=cover). */
+body {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+.safe-top {
+  padding-top: env(safe-area-inset-top);
+}
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* iPhone and iPad Safari zoom the page when a field under 16px gets focus: every touch screen. */
+@media (pointer: coarse) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+/* Tap highlight off; focus rings above carry the feedback. */
+* {
+  -webkit-tap-highlight-color: transparent;
+}

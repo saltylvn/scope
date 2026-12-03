@@ -1,0 +1,46 @@
+[project]
+name = "scope"
+version = "0.0.0"
+description = "Scope: an elevated view of a small business, with AI agents that do the follow-up."
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "boto3>=1.44.18",
+    "duckdb>=2.0.1",
+    "pyarrow>=26.0.1",
+    "pydantic>=2.14.4",
+    "pyjwt[crypto]>=2.15.1",
+    "pyyaml>=6.0.4",
+    "tzdata>=2026.6",
+]
+
+[dependency-groups]
+dev = [
+  "moto[dynamodb,s3,sns,stepfunctions]>=5.2.6",
+  "pytest>=9.2",
+  "ruff>=0.17",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["services", "data"]
+pythonpath = ["services/common", "services/api", "services/connectors", "services/pipeline", "services/connectors/tests", "services/pipeline/tests", "data/seed", "data/seed/tests"]
+addopts = "-q --strict-markers"
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+extend-exclude = ["node_modules", "cdk.out", "dist"]
+
+[tool.ruff.lint]
+
+select = ["E", "F", "W", "I", "B", "UP", "S", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/**" = ["S101"]
+# Build scripts run fixed commands (uv, python) with arguments from this repository.
+"infra/scripts/*.py" = ["S603", "S607"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["scope_api", "scope_common", "scope_connectors", "scope_pipeline", "scope_seed"]

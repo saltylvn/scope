@@ -1,0 +1,408 @@
+import { readFileSync } from "node:fs";
+import { CfnOutput, Duration, RemovalPolicy, Stack, type StackProps, Tags, TimeZone } from "aws-cdk-lib";
+import {
+  AccessLevel,
+  AllowedMethods,
+  CachePolicy,
+  Distribution,
+  HttpVersion,
+  OriginRequestPolicy,
+  PriceClass,
+  ResponseHeadersPolicy,
+  SecurityPolicyProtocol,
+  ViewerProtocolPolicy,
+} from "aws-cdk-lib/aws-cloudfront";
+import { FunctionUrlOrigin, S3BucketOrigin } from "aws-cdk-lib/aws-cloudfront-origins";
+import { Alarm, ComparisonOperator, TreatMissingData } from "aws-cdk-lib/aws-cloudwatch";
+import { SnsAction } from "aws-cdk-lib/aws-cloudwatch-actions";
+import {
+  AccountRecovery,
+  FeaturePlan,
+  ManagedLoginVersion,
+  OAuthScope,
+  UserPool,
+  UserPoolClient,
+  UserPoolGroup,
+} from "aws-cdk-lib/aws-cognito";
+import { AttributeType, BillingMode, Table, TableEncryption } from "aws-cdk-lib/aws-dynamodb";
+import {
+  Architecture,
+  Function as LambdaFunction,
+  FunctionUrlAuthType,
+  Runtime,
+} from "aws-cdk-lib/aws-lambda";
+import { PolicyStatement } from "aws-cdk-lib/aws-iam";
+import { LogGroup, RetentionDays } from "aws-cdk-lib/aws-logs";
+import { StringParameter } from "aws-cdk-lib/aws-ssm";
+import { ContextAttribute, Schedule, ScheduleExpression, ScheduleTargetInput } from "aws-cdk-lib/aws-scheduler";
+import { StepFunctionsStartExecution } from "aws-cdk-lib/aws-scheduler-targets";
+import {
+  BlockPublicAccess,
+  Bucket,
+  BucketEncryption,
+  HttpMethods,
+  ObjectOwnership,
+} from "aws-cdk-lib/aws-s3";
+import { Topic } from "aws-cdk-lib/aws-sns";
+import { EmailSubscription } from "aws-cdk-lib/aws-sns-subscriptions";
+import {
+  DefinitionBody,
+  StateMachine,
+  StateMachineType,
+  TaskInput,
+} from "aws-cdk-lib/aws-stepfunctions";
+import { LambdaInvoke } from "aws-cdk-lib/aws-stepfunctions-tasks";
+import type { Construct } from "constructs";
+import { lambdaCode } from "./lambda-code.js";
+
+/** One client deployment's settings: infra/config/<name>.json. */
+export interface DeploymentConfig {
+  orgId: string;
+  companyName: string;
+  connectors: unknown[];
+  nightlySchedule: string;
+  scheduleTimeZone: string;
+  authDomainPrefix: string;
+  /** The company's IANA time zone: business hours and weekly reviews use it (Phase 4). */
+  timeZone: string;
+  alarmEmail?: string;
+}
+
+export interface ScopeStackProps extends StackProps {
+  config: DeploymentConfig;
+}
+
+interface TableSchema {
+  partitionKey: string;
+  sortKey: string;
+  ttlAttribute: string;
+  readCapacity: number;
+  writeCapacity: number;
+  index: { name: string; partitionKey: string; sortKey: string; readCapacity: number; writeCapacity: number };
+}
+
+const SCHEMA = JSON.parse(
+  readFileSync(new URL("../../services/common/scope_common/table_schema.json", import.meta.url), "utf8"),
+) as TableSchema;
+
+/** Reserved concurrency per function: the cost blast shield (design 17, 18). Sums to 9. */
+const CONCURRENCY = { sync: 1, transform: 1, metrics: 1, notify: 1, api: 5 } as const;
+
+/**
+ * Scope's backend for one client (build plan Phase 3). Every resource type here is on the
+ * approved list and inside an always-free allowance at one small client's volume (design 18):
+ *
+ * - **Data lake** (3.1): a private S3 bucket. `raw/` expires after 90 days.
+ * - **Operational table** (3.2): DynamoDB, provisioned at fixed capacity from table_schema.json.
+ * - **Pipeline** (3.3-3.5): four Python functions (sync, transform, metrics, notify) run in order
+ *   by a Standard Step Functions workflow, started nightly by EventBridge Scheduler.
+ * - **Sign-in** (3.6): a Cognito user pool (Essentials) with the classic hosted sign-in page and
+ *   three groups that are the roles: owner, lead, member.
+ * - **API** (3.7): a function URL that only CloudFront can call (origin access control); the
+ *   function checks the person's token itself.
+ * - **App** (3.8): the React app from a private bucket on the same CloudFront distribution, so
+ *   the app and `/api/*` share an origin and need no CORS.
+ * - **Guardrails** (3.9): reserved concurrency, 14-day logs, and an error alarm on every function
+ *   and on the workflow, all sent to one SNS topic.
+ */
+export class ScopeStack extends Stack {
+  constructor(scope: Construct, id: string, props: ScopeStackProps) {
+    super(scope, id, props);
+    const { config } = props;
+    Tags.of(this).add("project", "scope");
+    Tags.of(this).add("component", "backend");
+    Tags.of(this).add("org", config.orgId);
+
+    // ------------------------------------------------------------------ 3.1 data lake
+    const data = new Bucket(this, "Data", {
+      blockPublicAccess: BlockPublicAccess.BLOCK_ALL,
+      encryption: BucketEncryption.S3_MANAGED,
+      enforceSSL: true,
+      objectOwnership: ObjectOwnership.BUCKET_OWNER_ENFORCED,
+      versioned: false,
+      // A client's data: kept if the stack is deleted, removed on purpose (runbook).
+      removalPolicy: RemovalPolicy.RETAIN,
+      lifecycleRules: [
+        { id: "raw-90-days", prefix: "raw/", expiration: Duration.days(90) },
+        { id: "abort-uploads", abortIncompleteMultipartUploadAfter: Duration.days(1) },
+      ],
+      // Pre-signed links to the marts are fetched by the browser. The link itself is the
+      // credential (signed, 5 minutes); only GET is allowed and no cookies are involved.
+      cors: [{ allowedMethods: [HttpMethods.GET], allowedOrigins: ["*"], maxAge: 3000 }],
+    });
+
+    // ------------------------------------------------------------------ 3.2 operational table
+    const table = new Table(this, "Ops", {
+      partitionKey: { name: SCHEMA.partitionKey, type: AttributeType.STRING },
+      sortKey: { name: SCHEMA.sortKey, type: AttributeType.STRING },
+      billingMode: BillingMode.PROVISIONED,
+      readCapacity: SCHEMA.readCapacity,
+      writeCapacity: SCHEMA.writeCapacity,
+      encryption: TableEncryption.AWS_MANAGED,
+      timeToLiveAttribute: SCHEMA.ttlAttribute,
+      pointInTimeRecoverySpecification: { pointInTimeRecoveryEnabled: false },
+      removalPolicy: RemovalPolicy.RETAIN,
+    });
+    table.addGlobalSecondaryIndex({
+      indexName: SCHEMA.index.name,
+      partitionKey: { name: SCHEMA.index.partitionKey, type: AttributeType.STRING },
+      sortKey: { name: SCHEMA.index.sortKey, type: AttributeType.STRING },
+      readCapacity: SCHEMA.index.readCapacity,
+      writeCapacity: SCHEMA.index.writeCapacity,
+    });
+
+    // ------------------------------------------------------------------ alarms go here
+    const alerts = new Topic(this, "Alerts", { displayName: "Scope alerts" });
+    if (config.alarmEmail) alerts.addSubscription(new EmailSubscription(config.alarmEmail));
+
+    // ------------------------------------------------------------------ functions (3.9 guardrails)
+    const functions: LambdaFunction[] = [];
+    const fn = (
+      name: keyof typeof CONCURRENCY,
+      bundle: "pipeline" | "api",
+      handler: string,
+      opts: { memoryMb: number; timeout: Duration; env: Record<string, string> },
+    ) => {
+      const logGroup = new LogGroup(this, `${name}Logs`, {
+        retention: RetentionDays.TWO_WEEKS,
+        removalPolicy: RemovalPolicy.DESTROY,
+      });
+      const f = new LambdaFunction(this, `${name}Fn`, {
+        description: `Scope ${name}`,
+        runtime: Runtime.PYTHON_3_13,
+        architecture: Architecture.ARM_64,
+        code: lambdaCode(this, bundle),
+        handler,
+        memorySize: opts.memoryMb,
+        timeout: opts.timeout,
+        reservedConcurrentExecutions: CONCURRENCY[name],
+        logGroup,
+        environment: opts.env,
+      });
+      functions.push(f);
+      new Alarm(this, `${name}Errors`, {
+        alarmDescription: `Scope ${name} function failed`,
+        metric: f.metricErrors({ period: Duration.minutes(5) }),
+        threshold: 1,
+        evaluationPeriods: 1,
+        comparisonOperator: ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
+        treatMissingData: TreatMissingData.NOT_BREACHING,
+      }).addAlarmAction(new SnsAction(alerts));
+      return f;
+    };
+
+    const pipelineEnv = {
+      ORG_ID: config.orgId,
+      COMPANY_NAME: config.companyName,
+      DATA_BUCKET: data.bucketName,
+      TABLE_NAME: table.tableName,
+      CONNECTORS: JSON.stringify(config.connectors),
+      TIME_ZONE: config.timeZone,
+      SCOPE_DATA_DIR: "/var/task/data",
+      WORK_DIR: "/tmp/scope",
+    };
+    const sync = fn("sync", "pipeline", "scope_pipeline.lambdas.sync_handler", {
+      memoryMb: 512,
+      timeout: Duration.minutes(5),
+      env: pipelineEnv,
+    });
+    const transform = fn("transform", "pipeline", "scope_pipeline.lambdas.transform_handler", {
+      memoryMb: 1024,
+      timeout: Duration.minutes(5),
+      env: pipelineEnv,
+    });
+    const metrics = fn("metrics", "pipeline", "scope_pipeline.lambdas.metrics_handler", {
+      memoryMb: 1024,
+      timeout: Duration.minutes(2),
+      env: pipelineEnv,
+    });
+    const notify = fn("notify", "pipeline", "scope_pipeline.lambdas.notify_handler", {
+      memoryMb: 256,
+      timeout: Duration.seconds(30),
+      env: { ...pipelineEnv, TOPIC_ARN: alerts.topicArn },
+    });
+
+    // Least privilege: each function gets only what it uses.
+    data.grantReadWrite(sync, "raw/*");
+    data.grantRead(transform, "raw/*");
+    data.grantPut(transform, "curated/*");
+    data.grantPut(transform, "marts/*");
+    data.grantRead(metrics, "marts/*");
+    data.grantPut(metrics, "app/*");
+    for (const f of [sync, transform, metrics, notify]) table.grantReadWriteData(f);
+    alerts.grantPublish(notify);
+
+    // ------------------------------------------------------------------ 3.5 nightly workflow
+    const step = (id: string, f: LambdaFunction, payload: TaskInput) =>
+      new LambdaInvoke(this, id, {
+        lambdaFunction: f,
+        payload,
+        payloadResponseOnly: true,
+        retryOnServiceExceptions: true,
+        resultPath: `$.results.${id}`,
+      });
+    // Input: {"today": "<ISO time>"}. Each step's summary is kept under $.results so the last
+    // step can report all of them.
+    const today = TaskInput.fromObject({ "today.$": "$.today" });
+    const definition = step("Sync", sync, today)
+      .addRetry({ errors: ["States.TaskFailed"], maxAttempts: 2, interval: Duration.seconds(30), backoffRate: 2 })
+      .next(step("Transform", transform, today))
+      .next(step("Metrics", metrics, today))
+      .next(
+        step(
+          "Notify",
+          notify,
+          TaskInput.fromObject({
+            "results.$": "States.Array($.results.Sync, $.results.Transform, $.results.Metrics)",
+          }),
+        ),
+      );
+    const workflow = new StateMachine(this, "Nightly", {
+      stateMachineType: StateMachineType.STANDARD,
+      definitionBody: DefinitionBody.fromChainable(definition),
+      timeout: Duration.minutes(30),
+    });
+    new Alarm(this, "WorkflowFailed", {
+      alarmDescription: "Scope nightly workflow failed",
+      metric: workflow.metricFailed({ period: Duration.minutes(5) }),
+      threshold: 1,
+      evaluationPeriods: 1,
+      treatMissingData: TreatMissingData.NOT_BREACHING,
+    }).addAlarmAction(new SnsAction(alerts));
+
+    new Schedule(this, "NightlySchedule", {
+      description: "Scope nightly pipeline",
+      schedule: ScheduleExpression.expression(config.nightlySchedule, TimeZone.of(config.scheduleTimeZone)),
+      target: new StepFunctionsStartExecution(workflow, {
+        input: ScheduleTargetInput.fromObject({ today: ContextAttribute.scheduledTime }),
+        retryAttempts: 2,
+      }),
+    });
+
+    // ------------------------------------------------------------------ 3.6 sign-in
+    const pool = new UserPool(this, "Users", {
+      featurePlan: FeaturePlan.ESSENTIALS,
+      selfSignUpEnabled: false, // the owner invites people
+      signInAliases: { email: true },
+      accountRecovery: AccountRecovery.EMAIL_ONLY,
+      passwordPolicy: { minLength: 12 },
+      removalPolicy: RemovalPolicy.RETAIN,
+    });
+    for (const role of ["owner", "lead", "member"]) {
+      new UserPoolGroup(this, `${role}Group`, { userPool: pool, groupName: role, description: `Scope ${role}` });
+    }
+    const domain = pool.addDomain("SignIn", {
+      cognitoDomain: { domainPrefix: config.authDomainPrefix },
+      // The classic hosted page needs no branding resource; managed login v2 would add one.
+      managedLoginVersion: ManagedLoginVersion.CLASSIC_HOSTED_UI,
+    });
+
+    // ------------------------------------------------------------------ 3.7 API + 3.8 app
+    const site = new Bucket(this, "AppSite", {
+      blockPublicAccess: BlockPublicAccess.BLOCK_ALL,
+      encryption: BucketEncryption.S3_MANAGED,
+      enforceSSL: true,
+      objectOwnership: ObjectOwnership.BUCKET_OWNER_ENFORCED,
+      removalPolicy: RemovalPolicy.DESTROY,
+      lifecycleRules: [{ abortIncompleteMultipartUploadAfter: Duration.days(1) }],
+    });
+
+    const clientIdParameter = `/scope/${config.orgId}/app-client-id`;
+    const api = fn("api", "api", "scope_api.app.handler", {
+      memoryMb: 256,
+      timeout: Duration.seconds(10),
+      env: {
+        ORG_ID: config.orgId,
+        DATA_BUCKET: data.bucketName,
+        TABLE_NAME: table.tableName,
+        USER_POOL_ID: pool.userPoolId,
+        AUTH_DOMAIN: `${config.authDomainPrefix}.auth.${this.region}.amazoncognito.com`,
+        CLIENT_ID_PARAMETER: clientIdParameter,
+        TIME_ZONE: config.timeZone,
+      },
+    });
+    api.addToRolePolicy(
+      new PolicyStatement({
+        actions: ["ssm:GetParameter"],
+        resources: [this.formatArn({ service: "ssm", resource: "parameter", resourceName: clientIdParameter.slice(1) })],
+      }),
+    );
+    data.grantRead(api, "app/*");
+    data.grantRead(api, "marts/*");
+    // Reads, plus the two writes from Settings (goals and settings, task 4.1), each audited.
+    table.grantReadWriteData(api);
+    const apiUrl = api.addFunctionUrl({ authType: FunctionUrlAuthType.AWS_IAM });
+
+    const distribution = new Distribution(this, "AppCdn", {
+      comment: `Scope for ${config.companyName}`,
+      defaultRootObject: "index.html",
+      defaultBehavior: {
+        // LIST lets S3 answer 404 (not 403) for a path that is not a file, so only 404 needs the
+        // app fallback below and the API's own 403s reach the browser unchanged.
+        origin: S3BucketOrigin.withOriginAccessControl(site, { originAccessLevels: [AccessLevel.READ, AccessLevel.LIST] }),
+        viewerProtocolPolicy: ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
+        allowedMethods: AllowedMethods.ALLOW_GET_HEAD,
+        cachePolicy: CachePolicy.CACHING_OPTIMIZED,
+        compress: true,
+        responseHeadersPolicy: ResponseHeadersPolicy.SECURITY_HEADERS,
+      },
+      additionalBehaviors: {
+        "/api/*": {
+          origin: FunctionUrlOrigin.withOriginAccessControl(apiUrl),
+          viewerProtocolPolicy: ViewerProtocolPolicy.HTTPS_ONLY,
+          // PUT for Settings (4.1). The browser sends the body's SHA-256 in x-amz-content-sha256,
+          // which origin access control needs to sign a body for a function URL.
+          allowedMethods: AllowedMethods.ALLOW_ALL,
+          cachePolicy: CachePolicy.CACHING_DISABLED,
+          // Passes the X-Scope-Token header; CloudFront signs with its own Authorization header.
+          originRequestPolicy: OriginRequestPolicy.ALL_VIEWER_EXCEPT_HOST_HEADER,
+          responseHeadersPolicy: ResponseHeadersPolicy.SECURITY_HEADERS,
+        },
+      },
+      // Error pages apply to every path, /api/* included. Only 404 is turned into the app (a
+      // deep link such as /lumen/pipeline); the API therefore never answers 404 to the app: it
+      // answers 503 when the pipeline has not run yet, and 403 for a role that is not allowed.
+      errorResponses: [
+        { httpStatus: 404, responseHttpStatus: 200, responsePagePath: "/index.html", ttl: Duration.seconds(0) },
+      ],
+      priceClass: PriceClass.PRICE_CLASS_100,
+      httpVersion: HttpVersion.HTTP2_AND_3,
+      minimumProtocolVersion: SecurityPolicyProtocol.TLS_V1_2_2021,
+      enableIpv6: true,
+    });
+    const appUrl = `https://${distribution.distributionDomainName}`;
+
+    const client = new UserPoolClient(this, "AppClient", {
+      userPool: pool,
+      generateSecret: false, // a browser app: authorization code with PKCE
+      authFlows: { userSrp: true },
+      oAuth: {
+        flows: { authorizationCodeGrant: true },
+        scopes: [OAuthScope.OPENID, OAuthScope.EMAIL, OAuthScope.PROFILE],
+        callbackUrls: [`${appUrl}/auth/callback`, "http://localhost:5173/auth/callback"],
+        logoutUrls: [`${appUrl}/`, "http://localhost:5173/"],
+      },
+      accessTokenValidity: Duration.hours(1),
+      idTokenValidity: Duration.hours(1),
+      refreshTokenValidity: Duration.days(30),
+      preventUserExistenceErrors: true,
+    });
+    // Stored where the API reads it at start-up: passing it as an environment variable would make
+    // the API depend on the client, which depends on the distribution, which depends on the API.
+    new StringParameter(this, "AppClientId", {
+      parameterName: clientIdParameter,
+      stringValue: client.userPoolClientId,
+      description: "Scope app's Cognito client id, read by the API",
+    });
+
+    new CfnOutput(this, "DataBucket", { value: data.bucketName });
+    new CfnOutput(this, "OpsTable", { value: table.tableName });
+    new CfnOutput(this, "Workflow", { value: workflow.stateMachineArn });
+    new CfnOutput(this, "UserPoolId", { value: pool.userPoolId });
+    new CfnOutput(this, "SignInDomain", { value: domain.domainName });
+    new CfnOutput(this, "SiteBucket", { value: site.bucketName });
+    new CfnOutput(this, "DistributionId", { value: distribution.distributionId });
+    new CfnOutput(this, "SiteUrl", { value: appUrl });
+    new CfnOutput(this, "AlertsTopic", { value: alerts.topicArn });
+  }
+}

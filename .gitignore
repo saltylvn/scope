@@ -1,0 +1,15 @@
+node_modules/
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+dist/
+dist-client/
+cdk.out/
+cdk.context.json
+*.tsbuildinfo
+.env
+.env.*
+apps/web/public/demo/
+apps/web/test-results/
+apps/web/playwright-report/

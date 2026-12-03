@@ -65,6 +65,8 @@ It reads the company's CRM, turns that into a small set of trustworthy numbers, 
 ### 3.1 AWS free tier, as it works now
 
 - Accounts created after 15 July 2025 choose a Free plan or a Paid plan. Both get up to $200 in credits. A Free-plan account is closed after 6 months or when credits run out, whichever is first. **Scope accounts use the Paid plan with budget alarms**, so they are never closed and always-free allowances keep applying.
+- *Checked 2026-12-02 (AWS Free Tier FAQs):* a Free-plan account is suspended when it expires (6 months or credits gone); data is kept 90 days, then erased unless upgraded. On the Paid plan, remaining credits apply to bills until they expire 12 months after account creation, and always-free allowances continue "as long as you are an AWS customer"; usage above them is charged at standard rates. The Paid plan offers a per-project **monthly spend limit, minimum $20**, with alerts at 50/75/90% and an automatic pause of the project's resources when reached. Scope uses it as a last-resort backstop above the owner's $25-per-year budget (section 18). (Console details: verify when setting it up.)
+- *Checked 2026-12-02 (CloudFront developer guide, flat-rate pricing plans):* accounts "using AWS Free Tier" (Free plan) are not eligible for flat-rate plans; a Paid-plan account is. Up to 3 Free flat-rate plans per account. Confirms the Paid-plan choice.
 - Always-free allowances Scope relies on:
 
 | Service | Always-free allowance per month | Scope's use |
@@ -88,7 +90,7 @@ It reads the company's CRM, turns that into a small set of trustworthy numbers, 
 - **HubSpot:** Service Keys are the current credential for single-account integrations and replace legacy private apps, which can reportedly no longer be created **(verify)**. APIs use date-based versions (`2026-03` seen; newer may exist **(verify)**). HubSpot hosts its own MCP server at `mcp.hubspot.com` for raw CRM access.
 - **Slack:** the Free plan allows 10 apps. Slack's API terms name the Slack Marketplace as the only channel for commercially distributing apps, and the published summary suggests that handing customers a templated custom app is covered by that rule. Internal customer-built apps keep normal rate limits; commercially distributed non-Marketplace apps are limited to 1 request per minute and 15 messages on `conversations.history` and `conversations.replies`. See risk R1.
 - **MCP:** the current specification is `2026-07-28`. It is stateless: no handshake, no session header, and Streamable HTTP is the transport. Dynamic Client Registration is deprecated in favour of Client ID Metadata Documents.
-- **DuckDB-Wasm:** reads Parquet in the browser. The host must send CORS headers, auth headers are not supported on remote reads, and HTTP range requests are unreliable on Firefox and with some pre-signed S3 URLs.
+- **DuckDB-Wasm:** the host must send CORS headers, auth headers are not supported on remote reads, and HTTP range requests are unreliable on Firefox and with some pre-signed S3 URLs. *Checked 2026-12-02:* current builds do not bundle the Parquet or ICU extensions and download them from extensions.duckdb.org at run time, so the browser gets marts as Arrow IPC files with plain UTC timestamps, and extension downloads are switched off. The engine is about 36 MB (8 MB compressed); CloudFront compresses only files under 10 MB, so it is pre-compressed at upload.
 - **Strands Agents on Lambda:** supported with an official Lambda layer for Python 3.10–3.13. The Lambda deployment guide does not provide streamed responses.
 
 ### 3.3 People and skills
@@ -185,7 +187,7 @@ flowchart LR
 
 **The flow in words:** on a schedule, sync functions pull changed records from each CRM into S3 as raw files. A DuckDB function reshapes them into one common model and then into small summary files called marts. Agents read the marts, write findings and proposed actions to DynamoDB, and post to Slack. The React app loads the marts straight into DuckDB running in the browser, so charts and filters respond instantly without calling the backend. Slack messages arrive at a small function that acknowledges them immediately and queues the real work. The MCP function exposes the same metrics and findings to outside AI tools.
 
-**Region:** `us-west-2` by default; set per deployment. The builder confirms the chosen models are available there.
+**Region:** `us-east-2` by default; set per deployment. (It was `us-west-2` until 2026-12-03; see §23.) The builder confirms the chosen models are available there.
 
 **Languages:** Python 3.13 for all Lambda code (matches the owner's skills, Strands, and DuckDB). TypeScript for the React app and for the CDK infrastructure code. Both are builder's calls.
 
@@ -212,11 +214,13 @@ Every row also carries `org_id`, `source_system`, `source_id`, and `synced_at`.
 ```
 s3://scope-<org>-data/
   raw/<source>/<object>/dt=YYYY-MM-DD/*.json.gz    as pulled, kept 90 days
-  curated/<table>/*.parquet                         common model
+  curated/<table>.parquet                           common model
   marts/<mart>.parquet                              small summaries the app loads
 ```
 
 Transforms are plain SQL files in the repository, run by DuckDB in order. Each mart stays under 5 MB so the browser can fetch it whole.
+
+**As built (Phase 3, 2026-12-02):** each mart is written twice, as Parquet (the lake's copy) and as Arrow IPC (what the browser loads, see R7), and `app/` holds `snapshot.json`, `metrics.json` and `companies.json` for the app. Lambda functions copy what they need to `/tmp`, run DuckDB there, and copy results back, rather than reading S3 through DuckDB's `httpfs` extension: DuckDB downloads extensions at run time, and the data is small enough that a copy takes well under a second.
 
 ### 6.3 Metrics have one definition
 
@@ -224,10 +228,11 @@ A single `metrics.yaml` names every metric, its SQL, its grain, and a plain-Engl
 
 ### 6.4 Operational store
 
-One DynamoDB table, provisioned at fixed capacity inside the 25/25 allowance (table plus at most one secondary index), no auto scaling. It holds: org settings, users and roles, agent configurations, insight cards, proposed actions and their approvals, the audit log, hours-saved events, sync cursors, Slack thread context (expires automatically), and the monthly model-spend counter.
+One DynamoDB table, provisioned at fixed capacity inside the 25/25 allowance (table plus at most one secondary index), no auto scaling. As built: table 10/10 and one index 5/5, leaving 10/10 for a scratch deployment in the same account. The key design is in `services/common/scope_common/store.py` and [docs/architecture/operational-table.md](../../architecture/operational-table.md); the keys and capacity live in one file (`table_schema.json`) read by both the CDK stack and the Python store. It holds: org settings, users and roles, agent configurations, insight cards, proposed actions and their approvals, the audit log, hours-saved events, sync cursors, Slack thread context (expires automatically), and the monthly model-spend counter.
 
 ### 6.5 Sync
 
+- **Version 1 (Phase 3, as built):** each run takes a full snapshot of every object into today's `dt=` partition, paged and resumable from the keyset cursor saved after each page. The mapping reads each object's newest partition, so a snapshot is self-contained. Incremental pulls (below) arrive with the live CRMs in Phase 9, when record counts make full snapshots slow; they start from the same cursor.
 - First run: full backfill, paged, resumable from a cursor.
 - After that: incremental pull on a schedule (default hourly in business hours, plus the nightly pipeline), using each CRM's "modified since" filter.
 - Webhooks are a later improvement, not version 1.
@@ -249,6 +254,33 @@ class CrmConnector:
 - **Pipedrive (second):** API token, same storage. Its job in version 1 is to prove the interface holds for a second CRM.
 - **Fixture connector:** reads seeded files instead of an API. The demo and all automated tests use it.
 
+**How it is built (Phase 1, task 1.3) and the future problems each choice heads off:**
+
+| Choice | Why, looking ahead |
+|---|---|
+| One shared **contract test suite** every connector must pass (`services/connectors/tests/contract.py`) | HubSpot and Pipedrive (Phase 9) and any later CRM are proven against the same rules as the fixture, so swapping CRMs cannot quietly change behaviour |
+| **Keyset cursors** (last record's modified-time and id), opaque to callers | The same cursor resumes an interrupted backfill and starts the next incremental sync, so sync needs one code path, not two. Ids are not offsets, so records added mid-sync are not skipped |
+| `ApprovedAction` carries a **fingerprint** of the exact action approved | An action edited after approval is refused. Phase 5's "edit" button must create a new proposal that is approved again, which keeps the audit log honest |
+| **Replay refused:** each approved action executes once | A retried queue message or double click cannot write twice to a client's CRM |
+| Approvals must name a person and a past, timezone-aware time | Every write in the audit log has a who and a when |
+
+### 7.1 Extensibility: plug-in points
+
+Scope is not one size fits all. Clients run different CRMs, accounting tools, ticketing systems, and AI tools. Four plug-in points let a deployment fit the client's systems without forking the code:
+
+| # | Plug-in point | What plugs in | Where it is built |
+|---|---|---|---|
+| 1 | **Connector registry** | Each connector declares a `kind` (crm, accounting, ticketing, …) and its capabilities (read objects, write action types). The client configuration picks which connectors run. | Phase 3 (task 3.10) |
+| 2 | **Tool registry for agents** | Agent definitions name tools; the registry resolves them. A new tool is a new entry, not a change to the runner. | Phase 5 (task 5.4) |
+| 3 | **Scope as an MCP client** | An allowlisted outside MCP server's tools become agent tools. Read-only by default; any write tool is wrapped so it produces a proposed action, never a write. Text from the server is data, never instructions. Strands' MCP client support **(verify)**. | Phase 5 (task 5.12), used by the Analyst in Phase 6 |
+| 4 | **MCP-backed connector** | A connector that reads a client system through its MCP server instead of a direct API. It must pass the same contract suite as every other connector. | Phase 9 (task 9.6) |
+
+**Fixed whatever plugs in:**
+
+- No write to a client system without a named person's approval (section 9.3).
+- No new AWS service because a plug-in wants one (section 3.1); a plug-in that needs one is out of scope until the owner approves it.
+- Outside MCP servers are untrusted: allowlisted per client, called with the least access they offer, and their output is never treated as instructions (risk R11).
+
 ## 8. Insights
 
 All four are explainable arithmetic over the common model. Each produces an *insight card*: a headline, the number, the trend, the records behind it, and a suggested next step.
@@ -259,6 +291,8 @@ All four are explainable arithmetic over the common model. Each produces an *ins
 | **Forecast and goal pacing** | Open deal amounts weighted by the company's own historical stage-to-win rates, plus revenue already won, against the goal for the period. Shows the gap and what closes it. | Pace gauge, gap table |
 | **Speed-to-lead** | Time from a new contact or deal to the first outbound activity; share answered inside the target (default 1 business hour); list of leads still waiting. | Median, percent in target, waiting list |
 | **Client health and renewal risk** | A green/yellow/red score from days since last two-way activity, activity trend, open deal or renewal date proximity, and owner changes. Every score lists its reasons. | Client list sorted by risk |
+
+**As built in Phase 4 (2026-12-03).** Cards are written by the pipeline (`scope_pipeline/insights.py`) to the operational table and to `insights.json`, and Overview shows them; every number on a card is a metric value or a record from `metrics.yaml`. Speed-to-lead counts business minutes in the org's time zone and working hours (org settings, default Monday–Friday 9:00–17:00, target 60 minutes). The weekly review covers pipeline created, revenue and deals won, deals lost, new leads, typical first reply, leads answered in target, and clients that went quiet; pace is a quarter-to-date figure with no weekly history, so it is on its own card instead. Client health does not yet use owner changes: the common model keeps only the current owner, and owner history arrives with incremental sync in Phase 9.
 
 ## 9. Agents
 
@@ -301,8 +335,19 @@ The model writes SQL against a short list of approved views only. The SQL is par
 ### 9.5 Models and spend
 
 - Two tiers set in configuration, never hard-coded: `small` for routing, classification, and short replies; `main` for reasoning and write-ups. The builder picks current Bedrock models at build time from the pricing page.
-- Each deployment has a monthly token budget. A counter in DynamoDB is checked before every model call. At 80% the owner is alerted; at 100% agents fall back to rule-based output without narrative until the month resets or the budget is raised.
+- Each deployment has a monthly token budget. In the owner's account it must fit inside the $25-per-year cap (section 18) together with everything else; start at $1 per month and raise only with the owner's approval. A counter in DynamoDB is checked before every model call. At 80% the owner is alerted; at 100% agents fall back to rule-based output without narrative until the month resets or the budget is raised.
 - Strands is model-agnostic, so a deployment can point at another provider through configuration.
+
+**Six layers that keep model spend inside the owner's budget (owner approved, 2026-12-02):**
+
+1. **Cheap models only, enforced by IAM.** Agent roles may call `bedrock:InvokeModel` only on an explicit list of low-cost model ARNs (today: Nova Micro, Nova Lite, Nova 2 Lite). A configuration mistake cannot reach an expensive model.
+2. **Spend counter with reservation.** Before each call the runner reserves the call's worst-case cost (input tokens plus `max_tokens` at list price) against the monthly counter in DynamoDB, then settles to actual usage. A call that would cross the budget is not made; the agent falls back to rule-based output.
+3. **Hard limits per call and run.** `max_tokens` on every call, a maximum number of tool-loop steps per agent run, and reserved concurrency on agent functions.
+4. **Pre-generated demo.** Demo agent output is generated on a schedule, in batch mode where available, and served as static files. Live demo ask-your-data has a global daily cap; after it, visitors see worked examples.
+5. **AWS-level stop.** An AWS Budget filtered to Bedrock with a budget action that attaches a deny-`bedrock:InvokeModel` policy to the agent roles when exceeded. Budget-action pricing **(verify)**.
+6. **No AWS spend in development.** Unit and integration tests use recorded model replies. Local development may use a free local model through Strands' Ollama provider. Only the 5.1 smoke test calls Bedrock.
+
+**Prices checked 2026-12-02** (aws.amazon.com/nova/pricing, US East, standard on-demand, per 1M tokens input / output): Nova Micro $0.035 / $0.14 · Nova Lite $0.06 / $0.24 · Nova 2 Lite $0.33 / $2.75 (geo cross-Region) · batch about half. `us-east-2` availability and prices **(verify)**. Estimated demo use for three companies: about $11 per year (weekly reviews ~$1, nightly hygiene ~$6, capped live questions ≤ $4).
 
 ## 10. Slack
 
@@ -443,8 +488,17 @@ Where a VM is the right tool, and how the project uses that for learning:
 
 **Guardrails that ship in the template**
 
-1. An AWS Budget with email alerts at $1, $5, and the client's chosen ceiling.
+1. AWS Budgets with email alerts. **Owner's account (demo and test deployments):** Scope must be self-sustaining: steady-state use stays inside always-free allowances. The owner's AWS credits (about $100, expiring 12 months after account creation) may be spent; out-of-pocket cash is capped at $25 per year (owner, 2026-12-02). Budgets: (a) an annual **net** cost budget of $25 (after credits) with alerts at 50%, 80%, 100% actual and 100% forecast; (b) an annual **gross** usage budget (before credits) equal to credits plus $25 for year 1, then $25, so credits are not burned by accident; (c) a monthly gross budget of $10 with alerts at $5 and $10 to catch a runaway early. Whether Free Tier credits apply to Bedrock tokens **(verify)**; if not, model tokens count as cash from day one. **Client accounts:** alerts at $1, $5, and the client's chosen ceiling. Budgets alert; they do not stop spending. The other guardrails below are what keep spend low. In the owner's account, the Paid plan's monthly spend limit (minimum $20) is also set as a hard stop that pauses resources if something runs away.
 2. The model token budget in section 9.5.
+
+**Two cost stages (owner, 2026-12-02).**
+
+| Stage | When | Spending approach |
+|---|---|---|
+| **Credits year** | From account creation until the credits expire (12 months) | Use the ~$100 of credits on purpose: building and testing, the mentorship labs (including the one-off EC2 lab and the AgentCore lab), and model-tier experiments. Cash still capped at $25. |
+| **Free stage** | After the credits expire, indefinitely | Only always-free allowances and free tools. Model tokens are the only expected cash cost and must fit inside $25 per year together with S3; if they would not, agents fall back to rule-based output. No paid labs or experiments. |
+
+The switch is planned, not discovered: STATUS records the credit expiry date, and one month before it the builder reviews every recurring cost against the free stage and lowers the model token budget to fit.
 3. Reserved concurrency on every function.
 4. Log retention set to 14 days on every log group.
 5. No NAT gateways, no VPC for Lambda, no Secrets Manager, no customer-managed keys, no provisioned concurrency.
@@ -465,10 +519,11 @@ Structured JSON logs through Powertools for AWS Lambda; a correlation id carried
 | R4 | MCP authorization is moving to Client ID Metadata Documents, which Cognito may not support. | Version 1 uses pre-registered clients and bearer tokens; the demo endpoint is unauthenticated and read-only. Revisit when the first client asks for it. |
 | R5 | Always-free allowances are shared across an AWS Organization. | Each client uses their own standalone account. |
 | R6 | Free-plan accounts are closed at 6 months. | Paid plan plus budgets from day one. |
-| R7 | DuckDB-Wasm limits on remote reads. | Whole-file download into memory; marts capped at 5 MB. |
+| R7 | DuckDB-Wasm limits on remote reads; engine size; extensions fetched from a third-party host. | Whole-file download into memory; marts capped at 5 MB; Arrow IPC marts and no extensions; engine loaded lazily and pre-compressed; headline numbers from a snapshot. |
 | R8 | Lambda limits: 15 minutes, no streamed agent replies. | Agent work is queued and replies are posted when done; large backfills use the VM runbook. |
 | R9 | CRM data contains personal information. | Section 17. A client data-processing note is part of onboarding. |
 | R10 | Scope is large for one builder. | The plan is phased so every phase ends in something demoable; the demo ships before the first live CRM connection. |
+| R11 | **Outside MCP servers and plug-ins are untrusted.** A tool's output can carry instructions (prompt injection), and a write tool could bypass approvals. | Per-client allowlist; read-only by default; write tools wrapped into proposed actions; tool output passed to models as quoted data; contract and approval tests apply to every plug-in (section 7.1). |
 
 ## 21. Things to keep in mind throughout the build
 
@@ -507,7 +562,39 @@ Structured JSON logs through Powertools for AWS Lambda; a correlation id carried
 
 **Decided by the owner:** per-client deployment in the client's AWS account · serverless on always-free services with Lambda · Slack integration with bots instead of built-in chat · React and DuckDB · an MCP server · HubSpot first · all four insights · pipeline hygiene, ask-your-data, approval queue · readiness check, agent library, hours-saved tracker · public demo with marketing agency, IT managed services, and home services companies · public repository, kept current as a showcase.
 
-**Builder's calls, open to change:** Pipedrive as second CRM · Strands Agents as the agent framework · DuckDB in both Lambda and the browser · Python for Lambda code, TypeScript for React and CDK · CloudFront with function URLs instead of API Gateway · Cognito for sign-in · Parameter Store for secrets · `us-west-2` · one Slack app with personas · read-only MCP in version 1 · the home-services demo company running on Pipedrive-shaped data · rule-based forecasting and health scores · Paid-plan AWS accounts with budgets.
+**2026-12-02, owner:** Scope must be self-sustaining on price and never need paid scaling. The owner's AWS credits (about $100) may be used; out-of-pocket cash is capped at $25 per year. A Paid-plan account with budget alerts is accepted (alerts do not stop spending). Changed: section 18 guardrail 1, section 9.5 token budget and six-layer model spend plan, build plan task 0.2, AGENTS.md rule 1. Later the same day the owner set two stages: use the credits in the first year, then free-cost tools only (section 18, "Two cost stages").
+
+**2026-12-02, builder (task 1.3):** connector contract suite, keyset cursors, fingerprinted approvals with replay protection. See section 7.
+
+**2026-12-02, owner:** Scope must be able to plug in MCP servers, other connectors, CRMs, and tools per client, so it can be offered to companies with different systems. Not one size fits all. Added section 7.1 (four plug-in points), risk R11, and build plan tasks 3.10, 5.12, and 9.6.
+
+**2026-12-02, builder (Phase 3), open to change:**
+- *Transform without `httpfs`:* functions copy lake files to `/tmp` and back instead of DuckDB reading S3 directly. The build plan said `httpfs`; DuckDB downloads that extension at run time (the same finding as R7), and the data is small. Build plan 3.3 updated.
+- *Sync v1 takes full daily snapshots,* resumable by cursor; incremental pulls wait for Phase 9 (§6.5).
+- *The API reads the person's token from an `X-Scope-Token` header,* because CloudFront's origin access control signs requests to the function URL with its own `Authorization` header (AWS docs, checked 2026-12-02). The function URL requires IAM, so only CloudFront can call it.
+- *Cognito Essentials with the classic hosted sign-in page.* Managed login v2 needs a branding resource, a new resource type. Essentials and Lite both include 10,000 free monthly active users with no end date (AWS pricing page, 2026-12-02).
+- *Roles are Cognito groups* (`owner`, `lead`, `member`), read from the access token's `cognito:groups` claim.
+- *The app client id is kept in a Parameter Store value the API reads at start-up,* which breaks a dependency loop (API → client → app address → API).
+- *Mart links are pre-signed S3 URLs valid 5 minutes;* the data bucket allows cross-origin GET from any origin, because the signed link is itself the credential.
+- *Each deployment is one config file* (`infra/config/<name>.json`) whose connector list is validated by the registry in CI.
+- *Functions run on arm64, Python 3.13,* with reserved concurrency summing to 9. AWS keeps 10 unreserved, so an account limited to 10 concurrent executions must request more first (free; runbook `docs/runbooks/backend.md`).
+- *Structured logs are plain JSON lines for now;* Powertools (§19) joins with the agents in Phase 5, where correlation ids matter.
+
+**2026-12-03, builder (Phase 4), open to change:**
+- *Business minutes are computed in the pipeline,* with DuckDB's ICU time-zone functions. The browser's DuckDB has no ICU, so the leads mart carries the result. The time zone comes from the deployment config (`timeZone`) or the stored org settings.
+- *Org settings are one validated model* (`scope_common/settings.py`): time zone and the lead response target and hours. A change applies at the next nightly run.
+- *A saved goal moves pace and the gap at once.* The snapshot records the goals it was built with; when the saved goals differ, the browser replaces the `goals` table in DuckDB and reruns only the metrics whose SQL reads it. The demo keeps a visitor's goal in that browser; a client deployment saves it through `PUT /api/goals` (lead or owner). Settings writes need the owner.
+- *Writes carry the body's SHA-256 in `x-amz-content-sha256`,* because CloudFront's origin access control needs it to sign a PUT or POST to a function URL (CloudFront developer guide, checked 2026-12-03). The API checks the hash again, accepts at most 4 KB, never echoes the input in an error, and audits every write.
+- *CloudFront turns only 404 into the app,* not 403, so a member's 403 from the API reaches the app as a 403. S3 answers 404 for a missing path because origin access control may list the site bucket. An API with no data yet answers 503, not 404.
+- *The weekly review is rule-based:* each measure against the week before and the 8-week average, in the org's local weeks. A change is "top" when it moves at least 25% against the average, with a floor so tiny averages do not exaggerate.
+- *The readiness check scores 13 checks in SQL* (`marts/40_readiness.sql`): 100 points at 98% of records passing, 0 at 60%. The words and the agent gates are in `scope_pipeline/readiness.py`; an agent is "safe to switch on" when every area it relies on scores 70 or more.
+- *The seed plants data-quality problems only on records older than 180 days,* so the readiness scores differ by company while every recent insight stays the same.
+
+**2026-12-03, builder with the owner (account setup), open to change:**
+- *The default Region is `us-east-2` (Ohio), not `us-west-2`.* The owner's account was made with "Sign up for AWS (new)", which places every Regional resource in the project's Region, chosen from the contact address (US → `us-east-2`). AWS Account Management guide, "AWS Regions for your projects", checked 2026-12-03. A client on a classic account can still pick any Region per deployment.
+- *Advanced features stay off, so there is no IAM Identity Center.* Activating them removes the account's spend limit for good, which breaks guardrail 1. The owner runs one-time setup (the GitHub deploy role, `cdk bootstrap`) in AWS CloudShell, and GitHub Actions deploys with short-lived OIDC credentials; no AWS keys enter a build container.
+
+**Builder's calls, open to change:** Pipedrive as second CRM · Strands Agents as the agent framework · DuckDB in both Lambda and the browser · Python for Lambda code, TypeScript for React and CDK · CloudFront with function URLs instead of API Gateway · Cognito for sign-in · Parameter Store for secrets · `us-east-2` · one Slack app with personas · read-only MCP in version 1 · the home-services demo company running on Pipedrive-shaped data · rule-based forecasting and health scores · Paid-plan AWS accounts with budgets.
 
 ## 24. Sources (checked 2026-12-02)
 

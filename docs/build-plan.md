@@ -4,13 +4,15 @@ Read `docs/superpowers/specs/2026-12-02-scope-design.md` first. This plan turns 
 
 ## How to work this plan
 
+Every task group goes through plan → design → build → test → ship → review ([engineering process](engineering-process.md)).
+
 - Do phases in order. Inside a phase, do tasks in order unless marked *(parallel)*.
 - One branch and one pull request per task group. Never commit to `main` directly.
 - Write the test first. A task is done when its acceptance checks pass in CI, not when the code exists.
 - Before using any SDK, API, or price from memory, check current documentation. Items marked **(verify)** in the design must be checked the first time they are touched, and the design updated with what you found.
 - If a task needs an AWS service that is not on the approved list in `infra/approved-services.json`, stop and ask the owner.
 - If a task would cost money beyond model tokens and a few cents of S3, stop and ask the owner.
-- At the end of each phase: update the cost estimate (design section 18), update `docs/STATUS.md`, and prompt the owner to write their portfolio note.
+- At the end of each phase: update the cost estimate (design section 18), update `docs/STATUS.md`, write the phase review in `docs/reviews/`, and prompt the owner to write their portfolio note.
 
 ## Repository layout
 
@@ -42,9 +44,9 @@ docs/                     design, this plan, mentorship, runbooks, STATUS.md
 | # | Task | Acceptance check |
 |---|---|---|
 | 0.1 | Owner: create or confirm a Paid-plan AWS account; root MFA; IAM Identity Center user; no root access keys | Owner signs in through Identity Center; root has MFA |
-| 0.2 | Owner + builder: AWS Budget with alerts at $1 and $5 to the owner's email | Test alert received |
+| 0.2 | Owner + builder: budgets per design section 18 guardrail 1 (annual net $25, annual gross credits + $25, monthly gross $10) and the Paid-plan spend limit as a backstop, alerts to the owner's email | Test alert received |
 | 0.3 | Scaffold the repository layout above; Python tooling (uv, ruff, pytest); Node tooling (pnpm, eslint, vitest) | `make check` passes locally and in CI |
-| 0.4 | CDK app with one empty stack; `cdk bootstrap` in `us-west-2` | `cdk synth` in CI; `cdk deploy` then `cdk destroy` leaves nothing behind |
+| 0.4 | CDK app with one empty stack; `cdk bootstrap` in `us-east-2` | `cdk synth` in CI; `cdk deploy` then `cdk destroy` leaves nothing behind |
 | 0.5 | `infra/approved-services.json` and a CI step that fails if the synthesized template contains a resource type outside it | CI fails on a test branch that adds a NAT gateway |
 | 0.6 | GitHub Actions OIDC role for deploys; no stored AWS keys | Workflow deploys the empty stack |
 | 0.7 | `docs/STATUS.md` with the phase checklist | File exists and is linked from README |
@@ -90,13 +92,14 @@ docs/                     design, this plan, mentorship, runbooks, STATUS.md
 |---|---|---|
 | 3.1 | S3 data bucket with lifecycle rule for `raw/` (90 days) | Objects expire in a test prefix |
 | 3.2 | DynamoDB single table, provisioned, fixed capacity inside 25/25; key design documented | Access-pattern tests pass against DynamoDB Local |
-| 3.3 | DuckDB packaged for Lambda with `httpfs`; transform function reads and writes S3 | Function builds marts from seeded raw files in S3 |
+| 3.3 | DuckDB packaged for Lambda; transform function reads and writes S3 (copies to `/tmp` rather than `httpfs`, design §23, 2026-12-02) | Function builds marts from seeded raw files in S3 |
 | 3.4 | Sync function running the fixture connector into `raw/` | Raw files land with correct partitions |
 | 3.5 | Step Functions Standard workflow: sync → transform → metrics → notify; EventBridge Scheduler nightly | One execution succeeds; transitions per run recorded in STATUS |
 | 3.6 | Cognito user pool (Essentials), hosted sign-in, roles owner/lead/member | Sign-in works; role claim present |
 | 3.7 | API function behind a function URL and CloudFront; verifies token and role; issues pre-signed mart links | Unauthenticated call returns 401; member cannot reach owner routes |
 | 3.8 | `DataSource` client implementation; Settings screen with system health | Signed-in user sees the same dashboards from the deployed lake |
 | 3.9 | Reserved concurrency, 14-day log retention, error alarms on every function | CDK assertions test these on all functions |
+| 3.10 | Connector registry (design 7.1, plug-in point 1): each connector declares `kind` and capabilities; the client configuration selects connectors; sync reads the registry | Adding a connector is one registry entry; an unknown or disabled connector in config fails validation |
 
 **Demo outcome:** a private "client-style" deployment beside the public demo. **Learning:** track 3.
 
@@ -118,17 +121,18 @@ docs/                     design, this plan, mentorship, runbooks, STATUS.md
 
 | # | Task | Acceptance check |
 |---|---|---|
-| 5.1 | Model access through Strands with `small` and `main` tiers from configuration; owner enables model access in Bedrock | A smoke test calls each tier |
-| 5.2 | Token budget: counter in DynamoDB, check before every call, alert at 80%, rule-based fallback at 100% | Tests cover under, near, and over budget |
+| 5.1 | Model access through Strands with `small` and `main` tiers from configuration; owner enables model access in Bedrock; IAM allows only the approved low-cost model ARNs (design 9.5 layer 1); recorded-reply test double and optional local Ollama provider (layer 6) | A smoke test calls each tier; a test proves a non-approved model ID is denied; the rest of the suite makes no Bedrock calls |
+| 5.2 | Token budget: counter in DynamoDB with worst-case reservation before every call, `max_tokens` and step limits, alert at 80%, rule-based fallback at 100%; Bedrock-only AWS Budget with a deny action (layers 2, 3, 5) | Tests cover under, near, and over budget, and a call that would cross it is never made |
 | 5.3 | Agent definition schema and the shared runner; run history in DynamoDB | A definition file alone is enough to add an agent |
-| 5.4 | Tools: `get_metric`, `list_records`, `propose_action`; no tool can write outside the approval path | A test proves `execute_write` rejects unapproved actions |
+| 5.4 | Tool registry (design 7.1, plug-in point 2) with `get_metric`, `list_records`, `propose_action`; no tool can write outside the approval path | A test proves `execute_write` rejects unapproved actions |
 | 5.5 | Approval queue: proposed action model, API routes, Approvals screen, audit log | Approve, reject, and edit all recorded with who and when |
 | 5.6 | Pipeline hygiene agent | Planted stale deals produce proposed follow-ups |
 | 5.7 | Briefing agent writes the weekly review narrative from the Phase 4 comparisons | Every claim in the narrative maps to a metric value |
 | 5.8 | Lead watch and client watch agents | Alerts raised for planted cases |
 | 5.9 | Agents screen: catalogue, on/off, settings, autonomy, run history | Turning an agent off stops its next run |
 | 5.10 | Hours-saved tracker with editable assumptions | Totals equal the sum of recorded actions |
-| 5.11 | Demo: scheduled job pre-generates agent output for the three companies at fixed cost | Demo shows agent output with no live model calls |
+| 5.11 | Demo: scheduled job pre-generates agent output for the three companies at fixed cost, in batch mode where available (layer 4) | Demo shows agent output with no live model calls; yearly estimate recorded in STATUS |
+| 5.12 | MCP client (design 7.1, plug-in point 3): allowlisted outside MCP servers per client; their tools join the tool registry read-only; write tools become proposed actions; output passed as quoted data | A test MCP server's write tool produces a proposed action, never a write; a server not on the allowlist is refused; an injected instruction in tool output changes nothing |
 
 **Demo outcome:** agents visibly doing work, with approvals. **Learning:** track 5.
 
@@ -179,6 +183,7 @@ docs/                     design, this plan, mentorship, runbooks, STATUS.md
 | 9.3 | Connection setup in Settings and the Parameter Store setup script | Key never appears in logs or the repository |
 | 9.4 | Pipedrive connector, read path then writes | Same contract tests as HubSpot pass |
 | 9.5 | `docs/adding-a-connector.md` | A new connector can be started from the guide |
+| 9.6 | MCP-backed connector (design 7.1, plug-in point 4): reads a client system through its MCP server | Passes the same contract suite as the fixture, HubSpot, and Pipedrive connectors |
 
 This phase can be pulled forward to follow Phase 3 if a real client appears early.
 

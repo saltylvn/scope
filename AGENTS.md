@@ -19,7 +19,7 @@ An AWS solutions architect with strong SQL, Python, and revenue-leadership exper
 
 ## Hard rules
 
-1. **Cost.** The product runs on AWS always-free allowances. Do not add a service outside `infra/approved-services.json`. Never add: NAT gateways, Lambda in a VPC, on-demand DynamoDB tables, Secrets Manager, customer-managed KMS keys, provisioned concurrency, API Gateway, EC2 or containers in the product path. If you think one is needed, stop and ask.
+1. **Cost.** Scope must be **self-sustaining on price**: in steady state it runs on always-free allowances and never needs paid scaling. The owner's AWS credits (about $100) may be used. Out-of-pocket cash in the owner's account (demo, test deployments, and model tokens together) is capped at **$25 per year**. Two stages (design section 18): in the credits year, use the credits on purpose for building, labs, and experiments; after they expire, use only always-free allowances and free tools. Before any action that could spend money, check it fits; if unsure, stop and ask. The product runs on AWS always-free allowances. Do not add a service outside `infra/approved-services.json`. Never add: NAT gateways, Lambda in a VPC, on-demand DynamoDB tables, Secrets Manager, customer-managed KMS keys, provisioned concurrency, API Gateway, EC2 or containers in the product path. If you think one is needed, stop and ask.
 2. **No silent writes.** Nothing changes a CRM, sends a customer-facing message, or posts outside a configured Slack channel without a recorded human approval.
 3. **One definition per metric.** Numbers come from `data/metrics.yaml`. Do not compute a metric anywhere else.
 4. **Seeded data first.** Every feature must work on the fixture connector and appear in the public demo.
@@ -30,6 +30,9 @@ An AWS solutions architect with strong SQL, Python, and revenue-leadership exper
 9. **Stay in scope.** Items under "Deferred" in the plan are not built without the owner asking.
 10. **Keep the README current.** This is a public showcase repository. At the end of every phase, update `README.md`: the status table, the demo link, screenshots, and the "what's built" list. Never let the README claim something that is not built.
 11. **Slack.** Do not call `conversations.history` or `conversations.replies`. Read risk R1 before anything involving distribution to clients.
+12. **Follow the build cycle.** Plan → design → build → test → ship → review ([docs/engineering-process.md](docs/engineering-process.md)). Fill every section of the pull request template. When a phase's acceptance checks pass, write its review in `docs/reviews/phase-N.md` from the template there, and ask the owner for their "what I built and why" note.
+
+13. **Write down foresight.** For every task group, record what future problem each significant choice heads off, what room it leaves for later, which risks moved, and what comes next (see "Foresight" in [docs/engineering-process.md](docs/engineering-process.md)). Keep [docs/architecture/README.md](docs/architecture/README.md) current when the system's shape changes.
 
 ## When you finish a session
 
