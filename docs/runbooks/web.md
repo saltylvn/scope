@@ -41,6 +41,8 @@ The plan is chosen in the CloudFront console, not in CloudFormation (AWS docs, c
 
 Until this is done the distribution is on pay-as-you-go, which is still inside the always-free 1 TB and 10M requests a month.
 
+**On a "Sign up for AWS (new)" account this step is not available** (checked 2026-12-03): the console asks for IAM permissions that the AWS-managed sign-in role does not have, and adding them needs advanced features, which remove the spend limit. Skip it: the demo stays on pay-as-you-go inside the always-free allowance, with the spend limit and budgets as the backstop.
+
 ## 3. Upload the site
 
 From the repository root:

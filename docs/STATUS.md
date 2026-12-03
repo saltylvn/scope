@@ -2,7 +2,7 @@
 
 **Last updated:** 2026-12-03
 **Current phase:** 0 — Foundations (done except `Scope` backend checks) · 1 — done · 2 — **demo live** at https://d2xvb8ftrwrxk8.cloudfront.net (2026-12-03) · 3 — code complete, not deployed · 4 — done on the demo, not deployed
-**Next task:** owner: switch the demo's CloudFront distribution to the flat-rate Free plan (runbook `docs/runbooks/web.md` §2). Then deploy `Scope` (runbook `docs/runbooks/backend.md`, open questions 4 and 5) to run the Phase 3 checks that need a real account. **Builder's next task: 5.1**, which needs Bedrock model access in `us-east-2`.
+**Next task:** deploy `Scope` (runbook `docs/runbooks/backend.md`, open questions 4 and 5) to run the Phase 3 checks that need a real account. **Builder's next task: 5.1**, which needs Bedrock model access in `us-east-2`. (The CloudFront flat-rate Free plan is not available on this account type; the demo stays inside the always-free allowance, runbook `web.md` §2.)
 
 ## Phases
 
