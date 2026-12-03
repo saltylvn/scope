@@ -14,6 +14,7 @@ Key design (full table in docs/architecture/operational-table.md):
     ORG#<org>                   ACTION#<id>                      a proposed action (Phase 5)
     ORG#<org>                   INSIGHTS                         the latest insight cards (4.5)
     ORG#<org>                   REVIEW#<week start>              a weekly business review (4.7)
+    ORG#<org>                   READINESS                        the latest readiness report (4.6)
       gsi1: gsi1pk = ORG#<org>#ACTIONS#<status>, gsi1sk = <created iso time>
 
 Everything one screen needs sits under one partition key, so each read is a single Query. Run
@@ -263,6 +264,14 @@ class OpsStore:
     def reviews(self, limit: int = 4) -> list[dict[str, Any]]:
         """The latest reviews, newest first."""
         return self._query_prefix("REVIEW#", newest_first=True, limit=limit)
+
+    def put_readiness(self, report: dict[str, Any]) -> None:
+        """The latest AI readiness report (4.6), replaced as a whole each run. The Readiness
+        screen and the Phase 6 MCP tool `get_readiness_report` read it."""
+        self._put({"pk": self._pk, "sk": "READINESS", **report})
+
+    def readiness(self) -> dict[str, Any] | None:
+        return self._get("READINESS")
 
     # ---------------------------------------------------------------- audit log
 

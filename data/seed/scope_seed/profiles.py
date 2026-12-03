@@ -40,6 +40,12 @@ class Profile:
     slow: int
     waiting: int
     drifting: int
+    # Data quality (task 4.6), planted only on records older than 180 days so the insights on
+    # recent activity stay as they are. Each company gets a different readiness score.
+    missing_email: float  # share of older contacts with no email
+    duplicates: int  # older contacts entered twice with the same email
+    unlinked: float  # share of older activities on closed deals not linked to the deal
+    dormant: int  # old companies with a contact and no activity at all
 
 
 HUBSPOT_SOURCES = (
@@ -79,6 +85,10 @@ PROFILES = (
         slow=5,
         waiting=3,
         drifting=2,
+        missing_email=0.02,
+        duplicates=2,
+        unlinked=0.05,
+        dormant=4,
     ),
     Profile(
         org_id="ridgeline-managed-it",
@@ -107,6 +117,10 @@ PROFILES = (
         slow=4,
         waiting=2,
         drifting=2,
+        missing_email=0.2,
+        duplicates=14,
+        unlinked=0.45,
+        dormant=30,
     ),
     Profile(
         org_id="cedar-pine-home",
@@ -135,5 +149,9 @@ PROFILES = (
         slow=6,
         waiting=3,
         drifting=2,
+        missing_email=0.55,
+        duplicates=50,
+        unlinked=0.85,
+        dormant=110,
     ),
 )

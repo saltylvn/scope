@@ -5,6 +5,7 @@ would, and then compared with the generator's ground truth.
 """
 
 import filecmp
+import json
 from datetime import UTC, date, datetime, timedelta
 
 import pytest
@@ -282,7 +283,28 @@ def test_contact_emails_are_fictional(seeded):
             emails = [
                 e["value"] for r in read(seeded / org, "pipedrive", "persons") for e in r["email"]
             ]
+        emails = [e for e in emails if e is not None]  # some older contacts have none (4.6)
         assert emails and all(e.endswith(".example") for e in emails), org
+
+
+def test_data_quality_problems_differ_by_company(seeded):
+    """Task 4.6: each company has its own share of missing emails, duplicates, unlinked activity
+    and untouched companies, so the readiness check gives each a different score."""
+    planted = {
+        org: json.loads((seeded / org / "truth.json").read_text())["planted"] for org in COMPANIES
+    }
+    sizes = {
+        org: (
+            len(p["missing_email"]),
+            len(p["duplicates"]),
+            p["unlinked_activities"],
+            len(p["dormant"]),
+        )
+        for org, p in planted.items()
+    }
+    assert len(set(sizes.values())) == len(COMPANIES)
+    for org, (missing, dupes, unlinked, dormant) in sizes.items():
+        assert missing and dupes and unlinked and dormant, org
 
 
 @pytest.mark.parametrize("seed", [1, 3, 35, 99])

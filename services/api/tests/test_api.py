@@ -164,6 +164,12 @@ def test_insights_and_reviews_come_from_the_table(api):
     assert call(api, "/api/reviews", token()) == (200, [{"week_start": "2026-11-23", "top": []}])
 
 
+def test_readiness_comes_from_the_table(api):
+    assert call(api, "/api/readiness", token())[0] == 503
+    api.store.put_readiness({"as_of": "2026-12-02", "score": 81})
+    assert call(api, "/api/readiness", token()) == (200, {"as_of": "2026-12-02", "score": 81})
+
+
 def test_a_lead_sets_a_goal_and_it_is_audited(api):
     goal = {"period": "2026-Q4", "metric": "won_revenue", "target": 400000}
     status, body = write(api, "/api/goals", goal, token(["lead"], sub="lead-1"))

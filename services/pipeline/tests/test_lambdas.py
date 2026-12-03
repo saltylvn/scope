@@ -119,7 +119,7 @@ def test_full_run_matches_the_demo_build(ctx, aws, tmp_path):
     build_demo(seed=42, today=TODAY, out=local)
     expected = json.loads((local / ORG / "snapshot.json").read_text())
     assert snapshot == expected, "the deployed pipeline must give the demo's numbers"
-    for name in ("insights.json", "reviews.json"):
+    for name in ("insights.json", "reviews.json", "readiness.json"):
         assert json.loads(ctx.lake.get(f"app/{name}")) == json.loads(
             (local / ORG / name).read_text()
         )
@@ -134,6 +134,7 @@ def test_full_run_matches_the_demo_build(ctx, aws, tmp_path):
         "client_health",
     ]
     assert len(ctx.store.reviews()) == 4
+    assert ctx.store.readiness() == json.loads((local / ORG / "readiness.json").read_text())
 
     health = {h["component"]: h["status"] for h in ctx.store.health()}
     assert health == dict.fromkeys(("sync", "transform", "metrics", "notify"), "succeeded")

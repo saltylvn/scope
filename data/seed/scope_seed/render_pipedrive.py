@@ -111,7 +111,7 @@ def render(w: World) -> tuple[dict[str, list[dict]], dict]:
             "last_name": p.last,
             "org_id": {"value": p.org_id, "name": orgs[p.org_id].name},
             "owner_id": {"id": orgs[p.org_id].owner_id},
-            "email": [{"label": "home", "value": p.email, "primary": True}],
+            "email": [{"label": "home", "value": p.email, "primary": True}] if p.email else [],
             "add_time": ts(p.created_at),
             "update_time": ts(p.created_at),
             "active_flag": True,
@@ -196,5 +196,9 @@ def render(w: World) -> tuple[dict[str, list[dict]], dict]:
         "waiting_leads": sorted(str(i) for i in pl["waiting_leads"]),
         "quiet_client": str(pl["quiet_client"]),
         "drifting_clients": sorted(str(i) for i in pl["drifting_clients"]),
+        "missing_email": sorted(str(i) for i in pl["missing_email"]),
+        "duplicates": sorted(str(i) for i in pl["duplicates"]),
+        "unlinked_activities": pl["unlinked_activities"],
+        "dormant": sorted(str(i) for i in pl["dormant"]),
     }
     return out, planted

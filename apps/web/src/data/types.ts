@@ -31,6 +31,39 @@ export interface Snapshot {
   settings?: OrgSettings;
 }
 
+/** One rule-based readiness check (task 4.6): `good` of `total` records pass, scored 0–100. */
+export interface ReadinessCheck {
+  id: string;
+  area: string;
+  good: number;
+  total: number;
+  rate: number;
+  points: number;
+  label: string;
+  fix: string | null;
+}
+
+export interface ReadinessArea {
+  id: string;
+  label: string;
+  score: number;
+  status: "Ready" | "Needs work";
+  holding_down: string | null;
+  checks: ReadinessCheck[];
+}
+
+/** The AI readiness report (task 4.6, design §13), built by the pipeline from the readiness mart. */
+export interface Readiness {
+  as_of: string;
+  score: number;
+  status: "Ready" | "Needs work";
+  summary: string;
+  areas: ReadinessArea[];
+  fixes: { check: string; area: string; fix: string }[];
+  agents: { id: string; name: string; does: string; ready: boolean; why: string }[];
+  threshold: number;
+}
+
 /** A company-wide revenue goal for one quarter (task 4.1). */
 export interface Goal {
   period: string;
@@ -148,6 +181,8 @@ export interface DataSource {
   reviews(org: string): Promise<Review[]>;
   /** The insight cards from the latest pipeline run (4.5). */
   insights(org: string): Promise<Insights>;
+  /** The latest AI readiness report (4.6). */
+  readiness(org: string): Promise<Readiness>;
   /** Goals and settings, with what this person may change (4.1). */
   settings(org: string): Promise<SettingsView>;
   /** Save a company-wide goal; returns every goal. Rejects with AccessDenied for members. */

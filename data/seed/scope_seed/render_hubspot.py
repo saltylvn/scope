@@ -183,5 +183,9 @@ def render(w: World) -> tuple[dict[str, list[dict]], dict]:
         "waiting_leads": sorted(contact_id(i) for i in pl["waiting_leads"]),
         "quiet_client": company_id(pl["quiet_client"]),
         "drifting_clients": sorted(company_id(i) for i in pl["drifting_clients"]),
+        "missing_email": sorted(contact_id(i) for i in pl["missing_email"]),
+        "duplicates": sorted(contact_id(i) for i in pl["duplicates"]),
+        "unlinked_activities": pl["unlinked_activities"],
+        "dormant": sorted(company_id(i) for i in pl["dormant"]),
     }
     return out, planted

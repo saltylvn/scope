@@ -9,6 +9,7 @@ import {
   type Insights,
   type MetricDef,
   type OrgSettings,
+  type Readiness,
   type Review,
   type SettingsView,
   type Snapshot,
@@ -99,6 +100,10 @@ export class ApiDataSource extends BrowserDataSource {
 
   insights() {
     return this.get<Insights>("insights");
+  }
+
+  readiness() {
+    return this.get<Readiness>("readiness");
   }
 
   settings() {

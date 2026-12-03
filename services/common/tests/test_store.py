@@ -116,3 +116,19 @@ def test_insights_are_replaced_and_reviews_come_newest_first(table):
     ]
     s.put_review({"week_start": "2026-11-30", "top": [], "narrative": "Written in Phase 5"})
     assert s.reviews(limit=1)[0]["narrative"] == "Written in Phase 5"
+
+
+def test_readiness_is_one_item_replaced_each_run(table):
+    s = OpsStore(table, "acme")
+    assert s.readiness() is None
+    s.put_readiness(
+        {"as_of": "2026-12-01", "score": 70, "areas": [{"id": "duplicates", "score": 64}]}
+    )
+    s.put_readiness(
+        {"as_of": "2026-12-02", "score": 81, "areas": [{"id": "duplicates", "score": 92}]}
+    )
+    assert s.readiness() == {
+        "as_of": "2026-12-02",
+        "score": 81,
+        "areas": [{"id": "duplicates", "score": 92}],
+    }

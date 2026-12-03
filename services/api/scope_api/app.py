@@ -110,6 +110,7 @@ class Api:
             ("GET", "/api/marts"): ("member", self.marts),
             ("GET", "/api/insights"): ("member", self.insights),
             ("GET", "/api/reviews"): ("member", lambda c: self.store.reviews(limit=4)),
+            ("GET", "/api/readiness"): ("member", self.readiness),
             ("GET", "/api/settings"): ("member", self.settings),
             ("GET", "/api/health"): ("lead", self.health),
             ("GET", "/api/admin/users"): ("owner", self.users),
@@ -187,6 +188,12 @@ class Api:
 
     def insights(self, _caller: Caller) -> dict[str, Any]:
         stored = self.store.insights()
+        if stored is None:
+            raise NotFound
+        return stored
+
+    def readiness(self, _caller: Caller) -> dict[str, Any]:
+        stored = self.store.readiness()
         if stored is None:
             raise NotFound
         return stored

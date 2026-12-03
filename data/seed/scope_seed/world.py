@@ -45,7 +45,7 @@ class Person:
     org_id: int
     first: str
     last: str
-    email: str
+    email: str | None
     created_at: datetime
     source: str
 
@@ -472,6 +472,40 @@ class Builder:
             org, person = lead(self.weekday_back(1, 3))
             self.w.planted["waiting_leads"].append(person.id)
 
+    def plant_quality(self):
+        """Data-quality problems for the readiness check (task 4.6). Runs last and touches only
+        records older than 180 days, so every earlier step and every recent insight is unchanged."""
+        old = self.now - DAY * 180
+        people = [p for p in self.w.people if p.created_at < old and p.email]
+        missing = self.rng.sample(people, round(len(people) * self.p.missing_email))
+        for person in missing:
+            person.email = None
+        self.w.planted["missing_email"] = sorted(p.id for p in missing)
+        self.w.planted["duplicates"] = []
+        for person in self.rng.sample([p for p in people if p.email], self.p.duplicates):
+            copy = Person(
+                len(self.w.people) + 1,
+                person.org_id,
+                person.first,
+                person.last,
+                person.email,
+                person.created_at + DAY * self.rng.uniform(1, 60),
+                person.source,
+            )
+            self.w.people.append(copy)
+            self.w.planted["duplicates"].append(copy.id)
+        closed = {d.id for d in self.w.deals if d.status != "open"}
+        acts = [a for a in self.w.acts if a.deal_id in closed and a.at < old]
+        unlinked = self.rng.sample(acts, round(len(acts) * self.p.unlinked))
+        for act in unlinked:
+            act.deal_id = None
+        self.w.planted["unlinked_activities"] = len(unlinked)
+        self.w.planted["dormant"] = []
+        for _ in range(self.p.dormant):
+            org = self.new_org(self.days_ago(400, 1100))
+            self.new_person(org, org.created_at)
+            self.w.planted["dormant"].append(org.id)
+
     def build(self) -> World:
         self.make_owners()
         self.base()
@@ -480,6 +514,7 @@ class Builder:
         self.plant_deals(special)
         self.recent_leads()
         self.set_lifecycles()
+        self.plant_quality()
         self.w.acts.sort(key=lambda a: (a.at, a.org_id, a.kind, a.direction))
         for i, act in enumerate(self.w.acts, start=1):
             act.id = i

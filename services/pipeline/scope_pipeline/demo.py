@@ -28,6 +28,7 @@ from scope_seed import generate
 from .insights import build_insights
 from .metrics import load as load_metrics
 from .metrics import marts_connection
+from .readiness import build_readiness
 from .review import weekly_reviews
 from .transform import BuildInfo, build
 
@@ -123,6 +124,15 @@ def write_reviews(company_out: Path) -> list[dict]:
     return reviews
 
 
+def write_readiness(company_out: Path, as_of: str) -> dict:
+    """The AI readiness report (task 4.6) from the readiness mart."""
+    con = marts_connection(company_out / "marts")
+    report = build_readiness(con, as_of)
+    con.close()
+    (company_out / "readiness.json").write_text(json.dumps(report, indent=2) + "\n")
+    return report
+
+
 def write_insights(company_out: Path, snapshot: dict, reviews: list[dict]) -> dict:
     """The insight cards (task 4.5) from the metric values and the latest weekly review."""
     con = marts_connection(company_out / "marts")
@@ -191,6 +201,7 @@ def build_demo(seed: int, today: date, out: Path) -> list[dict]:
             snapshot = write_snapshot(target, today)
             reviews = write_reviews(target)
             write_insights(target, snapshot, reviews)
+            write_readiness(target, snapshot["as_of"])
             timings["metrics"] = monotonic() - t0
             write_health(target, synced, timings)
     load_metrics().export_json(out / "metrics.json")

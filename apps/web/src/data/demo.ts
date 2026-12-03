@@ -1,6 +1,6 @@
 import { BrowserDataSource, type Fetch } from "./browser";
 import type { ArrowConnection } from "./engine";
-import type { Company, Goal, Health, Insights, MetricDef, Review, SettingsView, Snapshot } from "./types";
+import type { Company, Goal, Health, Insights, MetricDef, Readiness, Review, SettingsView, Snapshot } from "./types";
 
 type GoalStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 const sameGoal = (a: Goal, b: Goal) => a.period === b.period && a.metric === b.metric && a.owner_id === b.owner_id;
@@ -92,6 +92,10 @@ export class DemoDataSource extends BrowserDataSource {
 
   insights(org: string) {
     return this.json<Insights>(`${encodeURIComponent(org)}/insights.json`);
+  }
+
+  readiness(org: string) {
+    return this.json<Readiness>(`${encodeURIComponent(org)}/readiness.json`);
   }
 
   protected async martUrls(org: string, snapshot: Snapshot) {

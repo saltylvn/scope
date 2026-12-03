@@ -11,6 +11,7 @@ import {
   type Insights,
   type MetricDef,
   type OrgSettings,
+  type Readiness,
   type Review,
   type Row,
 } from "./data/types";
@@ -47,6 +48,22 @@ const REVIEWS: Review[] = [
   { week_start: "2026-11-16", week_end: "2026-11-22", summary: "A steady week: nothing moved more than 25% from the 8-week average.", narrative: null, top: [], measures: [] },
 ];
 const INSIGHTS: Insights = { as_of: "2026-12-02", cards: [] };
+const check = (id: string, area: string, good: number, total: number, points: number, fix: string | null) => ({
+  id, area, good, total, rate: good / total, points, label: `${good} of ${total} ${id.replace(/_/g, " ")}`, fix,
+});
+const READINESS: Readiness = {
+  as_of: "2026-12-02", score: 78, status: "Needs work", threshold: 70,
+  summary: "Readiness 78 of 100. Held down by activity logging. 3 agents of 5 can be switched on now.",
+  areas: [
+    { id: "completeness", label: "Record completeness", score: 92, status: "Ready", holding_down: null, checks: [check("contacts_with_email", "completeness", 98, 100, 100, null)] },
+    { id: "activity", label: "Activity logging", score: 42, status: "Needs work", holding_down: "1755 of 2314 calls linked", checks: [check("activities_linked_to_deal", "activity", 1755, 2314, 42, "Log calls against the deal: 559 are not linked.")] },
+  ],
+  fixes: [{ check: "activities_linked_to_deal", area: "activity", fix: "Log calls against the deal: 559 are not linked." }],
+  agents: [
+    { id: "pipeline_hygiene", name: "Pipeline hygiene", does: "Finds stale deals.", ready: true, why: "Safe to switch on: record completeness scores 92." },
+    { id: "briefing", name: "Briefing", does: "Writes the weekly review.", ready: false, why: "Not yet: activity logging scores 42 (needs 70)." },
+  ],
+};
 const BUILT_GOAL: Goal = { period: "2026-Q4", metric: "won_revenue", target: 335000, owner_id: null };
 const SETTINGS: OrgSettings = {
   time_zone: "America/Los_Angeles",
@@ -92,6 +109,7 @@ function fakeSource(health: () => Promise<Health> = async () => HEALTH): DataSou
     health,
     reviews: async () => REVIEWS,
     insights: async () => INSIGHTS,
+    readiness: async () => READINESS,
     settings: async () => ({ goals, settings: SETTINGS, can_edit_goals: true, can_edit_settings: false }),
     saveGoal: async (_org, goal) => (goals = [goal]),
     // Won 260,900 plus a weighted forecast of 40,000, over the goal: what the metric SQL does.
@@ -160,6 +178,16 @@ describe("app", () => {
     fireEvent.click(screen.getByRole("button", { name: /Nov 16/ }));
     expect(await screen.findByText(/A steady week/)).toBeTruthy();
     expect(screen.queryByRole("list", { name: "Top changes" })).toBeNull();
+  });
+
+  it("the readiness check shows the score, what holds it down, and which agents can start", async () => {
+    renderAt("/acme/readiness");
+    expect((await screen.findByTestId("readiness-score")).textContent).toBe("78");
+    const areas = within(screen.getByRole("list", { name: "Areas" })).getAllByRole("listitem");
+    expect(areas[1]!.textContent).toMatch(/Activity logging.*42.*Needs work.*Holding it down/);
+    expect(within(screen.getByRole("list", { name: "Fixes" })).getByText(/559 are not linked/)).toBeTruthy();
+    const agents = within(screen.getByRole("list", { name: "Agents" })).getAllByRole("listitem");
+    expect(agents.map((a) => a.textContent)).toEqual([expect.stringMatching(/^.Ready.*Pipeline hygiene/), expect.stringMatching(/^.Not yet.*Briefing.*needs 70/)]);
   });
 
   it("saving a goal moves pace and the gap without a rebuild", async () => {
