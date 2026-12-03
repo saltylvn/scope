@@ -195,6 +195,8 @@ export interface DataSource {
   agents(org: string): Promise<AgentsView>;
   /** Approve or reject a proposed action. Rejects with AccessDenied for members. */
   decide(org: string, id: string, decision: Decision): Promise<AgentsView>;
+  /** Turn an agent on or off. Rejects with AccessDenied for anyone but the owner. */
+  setAgent(org: string, id: string, enabled: boolean): Promise<AgentsView>;
   /** Client deployments only: end the session. */
   signOut?(): void;
 }

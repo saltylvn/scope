@@ -97,6 +97,7 @@ function fakeSource(health: () => Promise<Health> = async () => HEALTH): DataSou
     agent_id: "pipeline_hygiene",
     minutes_saved: 6,
   };
+  const switches: Record<string, boolean> = {};
   const agentsView = (): AgentsView => {
     const status = decisions[action.id];
     const all = [{ ...action, status: status ?? "pending" } as ProposedAction];
@@ -112,7 +113,7 @@ function fakeSource(health: () => Promise<Health> = async () => HEALTH): DataSou
           mode: "agent",
           autonomy: "act_with_approval",
           model_tier: "small",
-          enabled: true,
+          enabled: switches.pipeline_hygiene ?? true,
           minutes_saved_per_action: 6,
           latest_run: { outcome: "rules", text: "1 follow-up proposed.", reason: "models are off for this deployment", proposals: 1, cost_usd: 0 },
         },
@@ -154,6 +155,10 @@ function fakeSource(health: () => Promise<Health> = async () => HEALTH): DataSou
     agents: async () => agentsView(),
     decide: async (_org, id, d) => {
       decisions[id] = d === "approve" ? "approved" : "rejected";
+      return agentsView();
+    },
+    setAgent: async (_org, id, on) => {
+      switches[id] = on;
       return agentsView();
     },
     // Won 260,900 plus a weighted forecast of 40,000, over the goal: what the metric SQL does.
@@ -299,5 +304,26 @@ describe("Phase 5: approvals and agents", () => {
     expect(await screen.findByText("Pipeline hygiene")).toBeTruthy();
     expect(screen.getByText(/From its rules, no model \(models are off for this deployment\)/)).toBeTruthy();
     expect(screen.getByTestId("hours-saved").textContent).toBe("0 min");
+  });
+
+  it("the owner can switch an agent off and on again", async () => {
+    renderAt("/acme/agents");
+    const sw = await screen.findByRole("switch", { name: "Pipeline hygiene: on" });
+    expect(sw.getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(sw);
+    const off = await screen.findByRole("switch", { name: "Pipeline hygiene: off" });
+    expect(off.getAttribute("aria-checked")).toBe("false");
+    fireEvent.click(off);
+    expect(await screen.findByRole("switch", { name: "Pipeline hygiene: on" })).toBeTruthy();
+  });
+
+  it("a lead who tries to switch an agent sees why it was refused", async () => {
+    const source = fakeSource();
+    source.setAgent = async () => {
+      throw new AccessDenied("Your role does not include this.");
+    };
+    renderAt("/acme/agents", source);
+    fireEvent.click(await screen.findByRole("switch", { name: "Pipeline hygiene: on" }));
+    expect((await screen.findByRole("alert")).textContent).toBe("Your role does not include this.");
   });
 });

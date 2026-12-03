@@ -107,16 +107,29 @@ export class DemoDataSource extends BrowserDataSource {
     }
   }
 
+  private switches(org: string): Record<string, boolean> {
+    try {
+      const parsed: unknown = JSON.parse(this.storage.getItem(`scope-agent-switches:${org}`) ?? "{}");
+      return parsed && typeof parsed === "object" ? (parsed as Record<string, boolean>) : {};
+    } catch {
+      return {};
+    }
+  }
+
   /** The demo's agent output, built with models off; decisions are kept in this browser only. */
   async agents(org: string): Promise<AgentsView> {
     const built = await this.json<DemoAgents>(`${encodeURIComponent(org)}/agents.json`);
     const decided = this.decisions(org);
+    const switches = this.switches(org);
     const all = built.pending.map((a): ProposedAction => {
       const status = decided[a.id];
       return status ? { ...a, status, decided_by: "you, in this browser" } : { ...a, status: "pending" };
     });
     return {
-      agents: built.agents,
+      agents: built.agents.map((a) => {
+        const on = switches[a.id];
+        return on === undefined ? a : { ...a, enabled: on };
+      }),
       pending: all.filter((a) => a.status === "pending"),
       decided: all.filter((a) => a.status !== "pending"),
       hours_saved: sumHours(all),
@@ -128,6 +141,13 @@ export class DemoDataSource extends BrowserDataSource {
   async decide(org: string, id: string, decision: Decision): Promise<AgentsView> {
     const next = { ...this.decisions(org), [id]: decision === "approve" ? "approved" : "rejected" };
     this.storage.setItem(`scope-decisions:${org}`, JSON.stringify(next));
+    return this.agents(org);
+  }
+
+  /** Switches are kept in this browser only; the demo's output was built once and stays as is. */
+  async setAgent(org: string, id: string, enabled: boolean): Promise<AgentsView> {
+    const next = { ...this.switches(org), [id]: enabled };
+    this.storage.setItem(`scope-agent-switches:${org}`, JSON.stringify(next));
     return this.agents(org);
   }
 

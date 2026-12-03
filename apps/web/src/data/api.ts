@@ -124,6 +124,11 @@ export class ApiDataSource extends BrowserDataSource {
     return this.agents();
   }
 
+  async setAgent(_org: string, id: string, enabled: boolean): Promise<AgentsView> {
+    await this.put("agents", { agent: id, enabled });
+    return this.agents();
+  }
+
   settings() {
     return this.get<SettingsView>("settings");
   }

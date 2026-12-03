@@ -1,10 +1,11 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useParams } from "react-router";
 
 import { Card } from "../components/Card";
 import { PageHeader } from "../components/Layout";
-import { StatusBadge } from "../components/StatusBadge";
+import { useDataSource } from "../data/context";
 import { formatMinutes } from "../lib/format";
-import type { AgentInfo } from "../data/types";
+import type { AgentInfo, AgentsView } from "../data/types";
 import { useAgents } from "./Approvals";
 
 const AUTONOMY: Record<AgentInfo["autonomy"], string> = {
@@ -39,6 +40,13 @@ function approvedLine(n: number): string {
 export function Agents() {
   const { org = "" } = useParams();
   const view = useAgents(org);
+  const source = useDataSource();
+  const client = useQueryClient();
+  const toggle = useMutation({
+    mutationFn: ({ id, on }: { id: string; on: boolean }) =>
+      source.setAgent(org, id, on),
+    onSuccess: (next: AgentsView) => client.setQueryData(["agents", org], next),
+  });
   const v = view.data;
 
   return (
@@ -83,6 +91,15 @@ export function Agents() {
             </p>
           </Card>
           <Card title="Library">
+            <p className="text-sm text-ink-3">
+              Only the owner can switch an agent on or off. A switched-off agent
+              skips its next runs; what it already proposed stays in Approvals.
+            </p>
+            {toggle.isError && (
+              <p className="mt-2 text-sm text-ink-2" role="alert">
+                {(toggle.error as Error).message}
+              </p>
+            )}
             <ul aria-label="Agents" className="divide-y divide-line">
               {v.agents.map((a) => (
                 <li
@@ -92,9 +109,27 @@ export function Agents() {
                 >
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-medium">{a.name}</span>
-                    <StatusBadge tone={a.enabled ? "good" : "neutral"}>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={a.enabled}
+                      aria-label={`${a.name}: ${a.enabled ? "on" : "off"}`}
+                      disabled={toggle.isPending}
+                      onClick={() =>
+                        toggle.mutate({ id: a.id, on: !a.enabled })
+                      }
+                      className={`inline-flex min-h-11 min-w-16 items-center justify-center gap-2 rounded-full border px-3 text-sm font-medium disabled:opacity-50 ${
+                        a.enabled
+                          ? "border-ink bg-ink text-surface"
+                          : "border-line text-ink-2"
+                      }`}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={`size-2 rounded-full ${a.enabled ? "bg-surface" : "bg-ink-3"}`}
+                      />
                       {a.enabled ? "On" : "Off"}
-                    </StatusBadge>
+                    </button>
                     <span className="text-sm text-ink-3">
                       {a.persona} · {AUTONOMY[a.autonomy]} ·{" "}
                       {a.mode === "rules"

@@ -42,6 +42,7 @@ export abstract class BrowserDataSource implements DataSource {
   abstract settings(org: string): Promise<SettingsView>;
   abstract agents(org: string): Promise<AgentsView>;
   abstract decide(org: string, id: string, decision: Decision): Promise<AgentsView>;
+  abstract setAgent(org: string, id: string, enabled: boolean): Promise<AgentsView>;
   abstract saveGoal(org: string, goal: Goal): Promise<Goal[]>;
   /** A URL to fetch each mart's Arrow file from, by mart name. */
   protected abstract martUrls(org: string, snapshot: Snapshot): Promise<Record<string, string>>;

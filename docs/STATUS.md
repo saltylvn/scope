@@ -100,7 +100,7 @@ Everything runs with **models off** (`MODEL_PROVIDER=none`): each agent falls ba
 | 5.6 | Done locally | Pipeline hygiene: model drafts follow-ups; the check fills any stale or past-due deal it missed with a rule proposal. Planted stale deals all get one (test) |
 | 5.7 | Done locally | Briefing: every number in the narrative must be written in the review, or the plain review is used (tests with a good and an invented number) |
 | 5.8 | Done locally | Lead watch and client watch run on rules only (no model cost); planted waiting leads and drifting clients are flagged; one open proposal per record |
-| 5.9 | Done locally | Agents screen (library, on/off state, latest run, time saved); `PUT /api/agents` (owner) turns an agent off, and the next run does nothing (test). On/off controls in the UI are next |
+| 5.9 | Done locally | Agents screen (library, on/off state, latest run, time saved); `PUT /api/agents` (owner) turns an agent off, and the next run does nothing (test). On/off switch on each agent (owner only; a lead sees why it was refused; the demo keeps switches in the browser) |
 | 5.10 | Done locally | Hours saved: plain sums over approved items and written reports, editable minutes per agent; totals equal the sum (test) |
 | 5.11 | Partly done | Demo output built with models off (`scope_agents.demo`, `agents.json`), $0. Model-written demo output in batch mode waits for the owner's go on Bedrock spend |
 | 5.12 | Not started | MCP client |
