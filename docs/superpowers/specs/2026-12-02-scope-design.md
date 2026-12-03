@@ -349,6 +349,8 @@ The model writes SQL against a short list of approved views only. The SQL is par
 
 **Prices checked 2026-12-02** (aws.amazon.com/nova/pricing, US East, standard on-demand, per 1M tokens input / output): Nova Micro $0.035 / $0.14 · Nova Lite $0.06 / $0.24 · Nova 2 Lite $0.33 / $2.75 (geo cross-Region) · batch about half. `us-east-2` availability and prices **(verify)**. Estimated demo use for three companies: about $11 per year (weekly reviews ~$1, nightly hygiene ~$6, capped live questions ≤ $4).
 
+**As built in Phase 5 (2026-12-03), models off.** Code in `services/agents/scope_agents`, definitions in `services/agents/definitions/`. `mode: agent | rules` was added to the definition shape: lead watch and client watch are rules-only (their output is a list of records, so a model adds cost and nothing else). Every model run is followed by a check in code (`library.py`): hygiene fills any deal the model missed with a rule proposal; the briefing's numbers must all be written in the review. `suggest` agents cannot list `propose_action`; `act_automatically` is refused for any kind outside the low-risk set (`create_task`, `notify_owner`). A deployment runs with `MODEL_PROVIDER=none` until its config sets `agents.modelProvider: "bedrock"`, which also adds the IAM allowlist and the Bedrock-only budget. Layer 5's deny action is not built: `AWS::Budgets::BudgetsAction` is not on the approved list.
+
 ## 10. Slack
 
 **One app, several personas.** A single Slack app posts under different display names and icons per agent. This stays inside the Free plan's 10-app limit.
