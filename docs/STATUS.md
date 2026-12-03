@@ -112,8 +112,9 @@ Everything runs with **models off** (`MODEL_PROVIDER=none`): each agent falls ba
 3. Slack risk R1: confirm with Slack before the first paying client.
 4. Before deploying `Scope`: the account's Lambda concurrency limit (Service Quotas). Scope reserves 10 (the agents function added 1), and AWS keeps 10 unreserved, so a limit of 10 must be raised first (free request).
 5. A sign-in prefix for the client-style deployment (`authDomainPrefix` in `infra/config/client-demo.json`, unique across AWS) and, if wanted, an email for alarms.
-6. Phase 5 models: when to enable Bedrock model access in `us-east-2` and run the 5.1 smoke test (a few cents of credits), and whether to approve `AWS::Budgets::BudgetsAction` for the deny-InvokeModel stop (layer 5; first two action-enabled budgets free **(verify)**).
-7. Phase 5 demo: keep the rules-only agent output on the public demo, or pre-generate model-written output in batch mode (5.11; estimated about $1 a year at the checked prices).
+6. ~~Phase 5 models and the hard stop~~ Answered 2026-12-03: **run the live test** (owner enables Nova Micro and Lite in `us-east-2`; one run per agent on demo data, paid from credits, estimated under $0.05), and **approve `AWS::Budgets::BudgetsAction`** for the deny-InvokeModel stop (layer 5).
+7. ~~Phase 5 demo output~~ Answered 2026-12-03: **rules only, $0.** The public demo keeps the rule-based agent output.
+8. ~~5.12 MCP client~~ Answered 2026-12-03: **build it with an empty allowlist.** It is tested against a fake server inside the tests and connects to nothing until a server is added to a client's config.
 
 ## Decisions this session
 

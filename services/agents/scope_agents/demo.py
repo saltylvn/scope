@@ -31,7 +31,7 @@ from .tools import RunContext
 PUBLIC = ("id", "kind", "target", "title", "preview", "reason", "agent_id", "minutes_saved")
 
 
-def _demo_table():
+def _demo_table(passthrough: tuple[str, ...] = ()):
     for var in ("AWS_PROFILE", "AWS_SESSION_TOKEN"):
         os.environ.pop(var, None)
     # Placeholder values for the in-process fake; moto never sends them anywhere.
@@ -47,7 +47,9 @@ def _demo_table():
 
     from scope_common.store import create_table
 
-    mock = mock_aws()
+    # `passthrough` lets the named services reach AWS for real: only the owner-approved smoke test
+    # (scope_agents.smoke) passes one; the demo build passes none and stays offline.
+    mock = mock_aws(config={"core": {"passthrough": {"services": list(passthrough), "urls": []}}})
     mock.start()
     table = create_table(boto3.resource("dynamodb", region_name="us-east-2"), "scope-demo")
     return mock, table

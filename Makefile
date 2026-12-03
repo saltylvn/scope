@@ -2,7 +2,7 @@
 # environment so `cdk synth` cannot reach an account, and nothing here deploys.
 NO_AWS := env -u AWS_ACCESS_KEY_ID -u AWS_SECRET_ACCESS_KEY -u AWS_SESSION_TOKEN -u AWS_PROFILE CDK_DISABLE_CLI_TELEMETRY=true
 
-.PHONY: install check lint test synth check-services seed demo-data web web-client e2e lambdas lambda-smoke
+.PHONY: install check lint test synth check-services seed demo-data web web-client e2e lambdas lambda-smoke model-smoke
 
 install:
 	uv sync
@@ -58,3 +58,7 @@ lambdas:
 # path: proves the trimmed bundle is complete.
 lambda-smoke:
 	uv run python infra/scripts/build_lambdas.py --smoke
+
+# Calls Bedrock for real and spends credits: run by hand, only with the owner's approval (5.1).
+model-smoke:
+	PYTHONPATH=$(PY_PATH) uv run python -m scope_agents.smoke --i-approve-spend
