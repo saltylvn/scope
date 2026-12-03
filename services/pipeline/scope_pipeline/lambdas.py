@@ -32,7 +32,7 @@ from scope_common.store import OpsStore
 from scope_connectors.mapping import map_company
 from scope_connectors.registry import resolve_options, validate
 
-from .demo import demo_goals, write_snapshot
+from .demo import demo_goals, write_insights, write_reviews, write_snapshot
 from .lake import Lake
 from .metrics import load as load_metrics
 from .sync import sync_connector
@@ -173,6 +173,11 @@ def run_metrics(ctx: Context, today: date) -> dict[str, Any]:
         company = ctx.fresh("metrics")
         ctx.lake.download("marts/", company / "marts")
         snapshot = write_snapshot(company, today)
+        reviews = write_reviews(company)
+        insights = write_insights(company, snapshot, reviews)
+        for review in reviews:
+            ctx.store.put_review(review)
+        ctx.store.put_insights(insights["as_of"], insights["cards"])
         catalogue = company / "metrics.json"
         load_metrics().export_json(catalogue)
         companies = [{"org_id": ctx.org, "company_name": ctx.company_name}]
@@ -180,8 +185,15 @@ def run_metrics(ctx: Context, today: date) -> dict[str, Any]:
             "app/snapshot.json", (company / "snapshot.json").read_bytes(), "application/json"
         )
         ctx.lake.put("app/metrics.json", catalogue.read_bytes(), "application/json")
+        for name in ("reviews.json", "insights.json"):
+            ctx.lake.put(f"app/{name}", (company / name).read_bytes(), "application/json")
         ctx.lake.put("app/companies.json", json.dumps(companies).encode(), "application/json")
-        return {"metrics": len(snapshot["metrics"]), "as_of": snapshot["as_of"]}
+        return {
+            "metrics": len(snapshot["metrics"]),
+            "as_of": snapshot["as_of"],
+            "insights": len(insights["cards"]),
+            "reviews": len(reviews),
+        }
 
     return _timed(ctx, "metrics", step)
 

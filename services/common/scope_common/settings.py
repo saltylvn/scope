@@ -9,7 +9,7 @@ Settings.
 from __future__ import annotations
 
 import re
-from typing import Any
+from typing import Any, Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -87,3 +87,14 @@ class OrgSettings(BaseModel):
                 lr["business_days"] = tuple(int(d) for d in lr["business_days"])
             known["lead_response"] = lr
         return cls.model_validate(known)
+
+
+class GoalInput(BaseModel):
+    """A company-wide goal the owner or a lead enters in Settings (task 4.1). Per-person goals
+    (owner_id) are a later step; the metric catalogue already reads the company-wide one."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    period: str = Field(pattern=r"^20\d\d-Q[1-4]$")
+    metric: Literal["won_revenue"] = "won_revenue"
+    target: float = Field(gt=0, le=1_000_000_000)

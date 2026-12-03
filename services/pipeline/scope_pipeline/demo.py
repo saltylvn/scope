@@ -25,8 +25,10 @@ from scope_common.settings import OrgSettings
 from scope_connectors.mapping import map_company
 from scope_seed import generate
 
+from .insights import build_insights
 from .metrics import load as load_metrics
 from .metrics import marts_connection
+from .review import weekly_reviews
 from .transform import BuildInfo, build
 
 
@@ -83,6 +85,27 @@ def write_snapshot(company_out: Path, as_of: date) -> dict:
     return snapshot
 
 
+def write_reviews(company_out: Path) -> list[dict]:
+    """The latest weekly reviews (task 4.7), newest first, for the Weekly review screen."""
+    con = marts_connection(company_out / "marts")
+    reviews = weekly_reviews(con)
+    con.close()
+    (company_out / "reviews.json").write_text(json.dumps(reviews, indent=2) + "\n")
+    return reviews
+
+
+def write_insights(company_out: Path, snapshot: dict, reviews: list[dict]) -> dict:
+    """The insight cards (task 4.5) from the metric values and the latest weekly review."""
+    con = marts_connection(company_out / "marts")
+    cards = build_insights(
+        con, load_metrics(), snapshot["metrics"], reviews[0] if reviews else None
+    )
+    con.close()
+    insights = {"as_of": snapshot["as_of"], "cards": cards}
+    (company_out / "insights.json").write_text(json.dumps(insights, indent=2, default=str) + "\n")
+    return insights
+
+
 def write_health(company_out: Path, ran_at: datetime, timings: dict[str, float]) -> dict:
     """What Settings shows as system health (3.8). In the demo the pipeline runs when the site
     is built, so these are that build's real step times; a deployment reads its own runs."""
@@ -136,7 +159,9 @@ def build_demo(seed: int, today: date, out: Path) -> list[dict]:
             con.close()
             timings["transform"] = monotonic() - t0
             t0 = monotonic()
-            write_snapshot(target, today)
+            snapshot = write_snapshot(target, today)
+            reviews = write_reviews(target)
+            write_insights(target, snapshot, reviews)
             timings["metrics"] = monotonic() - t0
             write_health(target, synced, timings)
     load_metrics().export_json(out / "metrics.json")

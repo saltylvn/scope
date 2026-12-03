@@ -115,9 +115,27 @@ describe("ScopeStack", () => {
     });
     template.hasResourceProperties("AWS::CloudFront::Distribution", {
       DistributionConfig: Match.objectLike({
-        CacheBehaviors: [Match.objectLike({ PathPattern: "/api/*", AllowedMethods: ["GET", "HEAD"] })],
+        CacheBehaviors: [Match.objectLike({ PathPattern: "/api/*", CachePolicyId: Match.anyValue() })],
       }),
     });
+  });
+
+  it("4.1 CloudFront passes PUT to the API and only turns 404 into the app", () => {
+    const [cdn] = ofType("AWS::CloudFront::Distribution");
+    const dist = cdn!.Properties.DistributionConfig;
+    const api = dist.CacheBehaviors.find((b: Json) => b.PathPattern === "/api/*");
+    expect(api.AllowedMethods).toEqual(expect.arrayContaining(["GET", "PUT", "OPTIONS"]));
+    // A 403 from the API (a member on an owner route) must reach the app as a 403.
+    expect(dist.CustomErrorResponses.map((e: Json) => e.ErrorCode)).toEqual([404]);
+    // So S3 must answer 404 for a missing path: CloudFront may list the site bucket.
+    const policies = ofType("AWS::S3::BucketPolicy").map((p) => JSON.stringify(p.Properties.PolicyDocument));
+    expect(policies.some((p) => p.includes("s3:ListBucket") && p.includes("cloudfront.amazonaws.com"))).toBe(true);
+  });
+
+  it("4.3 pipeline and API know the company's time zone", () => {
+    const fns = ofType("AWS::Lambda::Function").filter((f) => f.Properties.Environment?.Variables?.ORG_ID);
+    expect(fns.length).toBe(5);
+    for (const f of fns) expect(f.Properties.Environment.Variables.TIME_ZONE).toBe(config.timeZone);
   });
 
   it("3.9 every function: reserved concurrency, 14-day logs, an error alarm; no VPC", () => {

@@ -97,3 +97,22 @@ def test_bad_org_and_naive_times_refused(table):
         OpsStore(table, "a#b")
     with pytest.raises(ValueError):
         OpsStore(table, "acme").record_run("sync", "running", datetime(2026, 12, 2))
+
+
+def test_insights_are_replaced_and_reviews_come_newest_first(table):
+    s = OpsStore(table, "acme")
+    assert s.insights() is None and s.reviews() == []
+    s.put_insights("2026-12-01", [{"id": "pace", "value": 0.85}])
+    s.put_insights("2026-12-02", [{"id": "pace", "value": 0.9}])
+    assert s.insights() == {"as_of": "2026-12-02", "cards": [{"id": "pace", "value": 0.9}]}
+    for week in ("2026-11-02", "2026-11-09", "2026-11-16", "2026-11-23", "2026-11-30"):
+        s.put_review({"week_start": week, "top": [], "narrative": None})
+    got = s.reviews(limit=4)
+    assert [r["week_start"] for r in got] == [
+        "2026-11-30",
+        "2026-11-23",
+        "2026-11-16",
+        "2026-11-09",
+    ]
+    s.put_review({"week_start": "2026-11-30", "top": [], "narrative": "Written in Phase 5"})
+    assert s.reviews(limit=1)[0]["narrative"] == "Written in Phase 5"

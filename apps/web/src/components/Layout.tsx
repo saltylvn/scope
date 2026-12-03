@@ -14,12 +14,12 @@ export const SCREENS = [
   { path: "pipeline", label: "Pipeline" },
   { path: "leads", label: "Leads" },
   { path: "clients", label: "Clients" },
+  { path: "review", label: "Weekly review" },
   { path: "settings", label: "Settings" },
 ] as const;
 
 /** Screens in the design that later phases build. Shown so visitors see where Scope is going. */
 const LATER = [
-  { label: "Weekly review", phase: 4 },
   { label: "Readiness", phase: 4 },
   { label: "Approvals", phase: 5 },
   { label: "Agents", phase: 5 },

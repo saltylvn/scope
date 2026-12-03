@@ -119,6 +119,21 @@ def test_full_run_matches_the_demo_build(ctx, aws, tmp_path):
     build_demo(seed=42, today=TODAY, out=local)
     expected = json.loads((local / ORG / "snapshot.json").read_text())
     assert snapshot == expected, "the deployed pipeline must give the demo's numbers"
+    for name in ("insights.json", "reviews.json"):
+        assert json.loads(ctx.lake.get(f"app/{name}")) == json.loads(
+            (local / ORG / name).read_text()
+        )
+
+    # 4.5 and 4.7: cards and reviews are in the operational table for the API
+    stored = ctx.store.insights()
+    assert stored is not None and stored["as_of"] == expected["as_of"]
+    assert [c["id"] for c in stored["cards"]][:4] == [
+        "pace",
+        "hygiene",
+        "speed_to_lead",
+        "client_health",
+    ]
+    assert len(ctx.store.reviews()) == 4
 
     health = {h["component"]: h["status"] for h in ctx.store.health()}
     assert health == dict.fromkeys(("sync", "transform", "metrics", "notify"), "succeeded")
@@ -146,3 +161,13 @@ def test_stored_goals_replace_the_demo_goal(ctx):
     run_metrics(ctx, TODAY)
     snapshot = json.loads(ctx.lake.get("app/snapshot.json"))
     assert snapshot["metrics"]["revenue_goal"] == 123000
+
+
+def test_stored_settings_change_the_lead_target(ctx):
+    """4.3: the response target and hours entered in Settings shape the next run."""
+    ctx.store.put_settings({"lead_response": {"target_minutes": 5, "day_start": "08:00"}})
+    run_sync(ctx, TODAY)
+    run_transform(ctx, TODAY)
+    run_metrics(ctx, TODAY)
+    snapshot = json.loads(ctx.lake.get("app/snapshot.json"))
+    assert snapshot["metrics"]["leads_in_target"] < 0.5

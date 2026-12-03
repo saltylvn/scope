@@ -3,8 +3,11 @@ owner routes. Tokens are signed here with a throwaway RSA key; nothing calls Cog
 
 from __future__ import annotations
 
+import base64
+import hashlib
 import json
 import time
+from datetime import UTC, datetime
 
 import jwt
 import pytest
@@ -118,7 +121,8 @@ def test_marts_are_short_lived_links(api):
 
 def test_app_files_and_unknown_routes(api):
     assert call(api, "/api/companies", token()) == (200, [{"org_id": "acme"}])
-    assert call(api, "/api/metrics", token())[0] == 404  # not built yet: a clear 404
+    # not built yet: 503, because CloudFront serves the app for any 404
+    assert call(api, "/api/metrics", token())[0] == 503
     assert call(api, "/api/nope", token())[0] == 404
     assert call(api, "/api/me", token(), method="POST")[0] == 404
 
@@ -129,3 +133,68 @@ def test_health_shows_pipeline_runs(api):
     api.store.record_run("sync", "succeeded", datetime.now(UTC), datetime.now(UTC), {"n": 1})
     status, body = call(api, "/api/health", token(["owner"]))
     assert status == 200 and body["latest"][0]["component"] == "sync"
+
+
+# ------------------------------------------------------------------ Phase 4
+
+
+def write(api, path, body, tok, *, raw=None, digest=None):
+    data = raw if raw is not None else json.dumps(body).encode()
+    headers = {TOKEN_HEADER: tok} if tok else {}
+    headers["x-amz-content-sha256"] = digest or hashlib.sha256(data).hexdigest()
+    event = {
+        "rawPath": path,
+        "requestContext": {"http": {"method": "PUT"}},
+        "headers": headers,
+        "body": base64.b64encode(data).decode(),
+        "isBase64Encoded": True,
+    }
+    r = api.handle(event)
+    return r["statusCode"], json.loads(r["body"])
+
+
+def test_insights_and_reviews_come_from_the_table(api):
+    assert call(api, "/api/insights", token())[0] == 503  # before the first run
+    api.store.put_insights("2026-12-02", [{"id": "pace"}])
+    api.store.put_review({"week_start": "2026-11-23", "top": []})
+    assert call(api, "/api/insights", token()) == (
+        200,
+        {"as_of": "2026-12-02", "cards": [{"id": "pace"}]},
+    )
+    assert call(api, "/api/reviews", token()) == (200, [{"week_start": "2026-11-23", "top": []}])
+
+
+def test_a_lead_sets_a_goal_and_it_is_audited(api):
+    goal = {"period": "2026-Q4", "metric": "won_revenue", "target": 400000}
+    status, body = write(api, "/api/goals", goal, token(["lead"], sub="lead-1"))
+    assert status == 200
+    assert body["goals"] == [{**goal, "owner_id": None}]
+    (entry,) = api.store.audit_log(datetime.now(UTC).strftime("%Y-%m"))
+    assert (entry["event"], entry["actor"]) == ("goal.set", "lead-1")
+
+
+def test_goal_writes_are_checked(api):
+    good = {"period": "2026-Q4", "target": 1000}
+    assert write(api, "/api/goals", good, None)[0] == 401
+    assert write(api, "/api/goals", good, token(["member"]))[0] == 403
+    for bad in ({"period": "Q4", "target": 1}, {"period": "2026-Q4", "target": -5}, {"x": 1}):
+        status, body = write(api, "/api/goals", bad, token(["owner"]))
+        assert status == 400 and "-5" not in body["error"]
+    # a body that does not match the hash CloudFront signed is refused
+    assert write(api, "/api/goals", good, token(["owner"]), digest="0" * 64)[0] == 400
+    assert write(api, "/api/goals", None, token(["owner"]), raw=b"[1]")[0] == 400
+    assert write(api, "/api/goals", None, token(["owner"]), raw=b"x" * 5000)[0] == 400
+    assert api.store.goals() == []
+
+
+def test_only_the_owner_changes_lead_response_settings(api):
+    change = {"lead_response": {"target_minutes": 30, "day_start": "08:00", "day_end": "18:00"}}
+    assert write(api, "/api/settings", change, token(["lead"]))[0] == 403
+    status, body = write(api, "/api/settings", change, token(["owner"]))
+    assert status == 200 and body["settings"]["lead_response"]["target_minutes"] == 30
+    status, body = call(api, "/api/settings", token(["member"]))
+    assert status == 200
+    assert body["settings"]["lead_response"]["day_start"] == "08:00"
+    assert (body["can_edit_goals"], body["can_edit_settings"]) == (False, False)
+    bad = {"lead_response": {"day_start": "18:00", "day_end": "08:00"}}
+    assert write(api, "/api/settings", bad, token(["owner"]))[0] == 400

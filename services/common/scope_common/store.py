@@ -12,6 +12,8 @@ Key design (full table in docs/architecture/operational-table.md):
     ORG#<org>#RUNS#<yyyy-mm>    <iso time>#<component>           run history, by month
     ORG#<org>#AUDIT#<yyyy-mm>   <iso time>#<id>                  audit log, by month
     ORG#<org>                   ACTION#<id>                      a proposed action (Phase 5)
+    ORG#<org>                   INSIGHTS                         the latest insight cards (4.5)
+    ORG#<org>                   REVIEW#<week start>              a weekly business review (4.7)
       gsi1: gsi1pk = ORG#<org>#ACTIONS#<status>, gsi1sk = <created iso time>
 
 Everything one screen needs sits under one partition key, so each read is a single Query. Run
@@ -127,7 +129,9 @@ class OpsStore:
         item = self.table.get_item(Key={"pk": self._pk, "sk": sk}).get("Item")
         return _strip(item) if item else None
 
-    def _query_prefix(self, prefix: str, pk: str | None = None, newest_first=False) -> list[dict]:
+    def _query_prefix(
+        self, prefix: str, pk: str | None = None, newest_first=False, limit: int | None = None
+    ) -> list[dict]:
         out: list[dict] = []
         condition = Key("pk").eq(pk or self._pk)
         if prefix:
@@ -137,9 +141,11 @@ class OpsStore:
             "ScanIndexForward": not newest_first,
         }
         while True:
+            if limit is not None:
+                kwargs["Limit"] = limit - len(out)
             page = self.table.query(**kwargs)
             out += [_strip(i) for i in page["Items"]]
-            if "LastEvaluatedKey" not in page:
+            if "LastEvaluatedKey" not in page or (limit is not None and len(out) >= limit):
                 return out
             kwargs["ExclusiveStartKey"] = page["LastEvaluatedKey"]
 
@@ -239,6 +245,24 @@ class OpsStore:
 
     def runs(self, month: str, newest_first: bool = True) -> list[dict[str, Any]]:
         return self._query_prefix("", pk=f"{self._pk}#RUNS#{month}", newest_first=newest_first)
+
+    # ---------------------------------------------------------------- insights and reviews
+
+    def put_insights(self, as_of: str, cards: list[dict[str, Any]]) -> None:
+        """The pipeline's latest insight cards (4.5), replaced as a whole each run."""
+        self._put({"pk": self._pk, "sk": "INSIGHTS", "as_of": as_of, "cards": cards})
+
+    def insights(self) -> dict[str, Any] | None:
+        return self._get("INSIGHTS")
+
+    def put_review(self, review: dict[str, Any]) -> None:
+        """A weekly review (4.7), keyed by the Monday it starts. A rerun replaces it, so the
+        Phase 5 narrative is written by updating the same item."""
+        self._put({"pk": self._pk, "sk": f"REVIEW#{review['week_start']}", **review})
+
+    def reviews(self, limit: int = 4) -> list[dict[str, Any]]:
+        """The latest reviews, newest first."""
+        return self._query_prefix("REVIEW#", newest_first=True, limit=limit)
 
     # ---------------------------------------------------------------- audit log
 

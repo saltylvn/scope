@@ -11,5 +11,6 @@
   ],
   "nightlySchedule": "cron(23 10 * * ? *)",
   "scheduleTimeZone": "UTC",
-  "authDomainPrefix": "scope-lumen-lark"
+  "authDomainPrefix": "scope-lumen-lark",
+  "timeZone": "America/Los_Angeles"
 }

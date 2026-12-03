@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "react-router";
 
 import { Card } from "../components/Card";
@@ -7,16 +8,54 @@ import { MetricCard } from "../components/MetricCard";
 import { SectionRule } from "../components/SectionRule";
 import { useShell } from "../components/shell";
 import { StatusBadge } from "../components/StatusBadge";
+import { useDataSource } from "../data/context";
 import { useMetricDefs, useSnapshot } from "../data/hooks";
+import type { Insight } from "../data/types";
 import { formatMetric } from "../lib/format";
 
-function Insight({ to, title, headline, tone, status }: { to: string; title: string; headline: string; tone: "good" | "bad" | "warn" | "caution"; status: string }) {
+/** One insight card from the latest pipeline run (design §8, task 4.5): the headline and its
+ * number, the trend from the weekly review, and a suggested next step. */
+function InsightCard({ org, card }: { org: string; card: Insight }) {
+  const { openDrill } = useShell();
   return (
-    <Link to={to} className="flex flex-col gap-2 rounded-card border border-line bg-surface p-4 hover:border-brand-border">
-      <span className="text-sm text-ink-2">{title}</span>
-      <span className="font-display text-lg font-semibold leading-snug">{headline}</span>
-      <StatusBadge tone={tone}>{status}</StatusBadge>
-    </Link>
+    <article aria-label={card.title} className="flex flex-col gap-2 rounded-card border border-line bg-surface p-4">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="text-sm text-ink-2">{card.title}</h3>
+        <StatusBadge tone={card.tone}>{card.status}</StatusBadge>
+      </div>
+      <p className="font-display text-lg font-semibold leading-snug">{card.headline}</p>
+      {card.trend && <p className="text-sm text-ink-3">{card.trend}</p>}
+      <p className="text-sm text-ink-2">
+        <span className="font-semibold text-ink">Next step: </span>
+        {card.next_step}
+      </p>
+      <div className="mt-auto flex flex-wrap gap-3 pt-1 text-sm">
+        <Link to={`/${org}/${card.screen}`} className="text-frontend-ink hover:underline">
+          Open {card.screen === "review" ? "the weekly review" : card.screen}
+        </Link>
+        {card.metric && (
+          <button type="button" className="text-frontend-ink hover:underline" onClick={() => openDrill({ title: card.title, metricId: card.metric! })}>
+            Show the records
+          </button>
+        )}
+      </div>
+    </article>
+  );
+}
+
+function InsightCards({ org }: { org: string }) {
+  const source = useDataSource();
+  const insights = useQuery({ queryKey: ["insights", org], queryFn: () => source.insights(org), staleTime: Infinity });
+  if (insights.isPending) return <div className="h-32 animate-pulse rounded-card bg-surface-2" />;
+  if (insights.isError) return <p className="text-sm text-ink-2">The insight cards could not be loaded.</p>;
+  // The pace card is the gauge above; the rest are the things that need someone this week.
+  const cards = insights.data.cards.filter((c) => c.id !== "pace");
+  return (
+    <div className="grid gap-4 sm:grid-cols-2">
+      {cards.map((c) => (
+        <InsightCard key={c.id} org={org} card={c} />
+      ))}
+    </div>
   );
 }
 
@@ -89,32 +128,8 @@ export function Overview() {
       </div>
 
       <SectionRule>Needs you this week</SectionRule>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <Insight
-          to={`/${org}/pipeline`}
-          title="Pipeline hygiene"
-          headline={`${formatMetric("count", v("stale_deals"))} stale deals, ${formatMetric("count", v("past_due_deals"))} past due`}
-          tone={v("stale_deals") + v("past_due_deals") > 0 ? "caution" : "good"}
-          status={v("stale_deals") + v("past_due_deals") > 0 ? "Clean up" : "Clean"}
-        />
-        <Insight
-          to={`/${org}/leads`}
-          title="Speed to lead"
-          headline={`Median first reply ${formatMetric("minutes", v("median_response_minutes"))}, ${formatMetric("count", v("waiting_leads"))} waiting`}
-          tone={v("waiting_leads") > 0 ? "warn" : "good"}
-          status={v("waiting_leads") > 0 ? "Leads waiting" : "No one waiting"}
-        />
-        <Insight
-          to={`/${org}/clients`}
-          title="Client health"
-          headline={`${formatMetric("count", v("clients_at_risk"))} at risk, ${formatMetric("count", v("clients_to_watch"))} to watch`}
-          tone={v("clients_at_risk") > 0 ? "bad" : "good"}
-          status={v("clients_at_risk") > 0 ? "At risk" : "Healthy"}
-        />
-      </div>
-      <p className="text-sm text-ink-3">
-        The weekly business review arrives in Phase 4, and hours saved by agents in Phase 5.
-      </p>
+      <InsightCards org={org} />
+      <p className="text-sm text-ink-3">Hours saved by agents arrive in Phase 5.</p>
     </>
   );
 }

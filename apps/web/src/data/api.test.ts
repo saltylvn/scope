@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { ApiDataSource, SignInRequired } from "./api";
+import { ApiDataSource, NoDataYet, SignInRequired } from "./api";
 import type { Auth } from "./auth";
 import { AccessDenied } from "./types";
 
@@ -39,5 +39,10 @@ describe("ApiDataSource (client deployment)", () => {
   it("a role that is not allowed is AccessDenied", async () => {
     const { api } = source({ "/api/health": new Response("{}", { status: 403 }) });
     await expect(api.health()).rejects.toBeInstanceOf(AccessDenied);
+  });
+
+  it("503 means the pipeline has not run yet", async () => {
+    const { api } = source({ "/api/insights": new Response("{}", { status: 503 }) });
+    await expect(api.insights()).rejects.toBeInstanceOf(NoDataYet);
   });
 });

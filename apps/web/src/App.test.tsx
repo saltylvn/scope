@@ -3,7 +3,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { Providers, routes } from "./App";
-import { AccessDenied, type DataSource, type Health, type MetricDef, type Row } from "./data/types";
+import { AccessDenied, type DataSource, type Health, type Insights, type MetricDef, type Review, type Row } from "./data/types";
 
 const METRICS: MetricDef[] = [
   { id: "won_revenue_qtd", label: "Won this quarter", description: "Won since the quarter began.", unit: "usd", grain: "quarter", sql: "SELECT 1 AS value", records: "RECORDS won" },
@@ -20,6 +20,23 @@ const HEALTH: Health = {
   ],
   runs: [],
 };
+
+const change = (measure: string, label: string, value: number, average: number, tone: "good" | "bad" | "neutral", headline: string) => ({
+  measure, label, unit: "count" as const, value, previous: value, average, vs_average: (value - average) / average,
+  direction: value > average ? ("up" as const) : ("down" as const), tone, score: Math.abs(value - average) / average, headline,
+});
+const REVIEWS: Review[] = [
+  {
+    week_start: "2026-11-23", week_end: "2026-11-29", summary: "2 measures moved more than 25% from the 8-week average.", narrative: null,
+    top: [
+      change("deals_lost", "Deals lost", 4, 0.6, "bad", "Deals lost: 4, up 567% on the 8-week average of 0.6 (last week 4)"),
+      change("deals_won", "Deals won", 3, 1, "good", "Deals won: 3, up 200% on the 8-week average of 1 (last week 3)"),
+    ],
+    measures: [change("deals_lost", "Deals lost", 4, 0.6, "bad", "x"), change("deals_won", "Deals won", 3, 1, "good", "y")],
+  },
+  { week_start: "2026-11-16", week_end: "2026-11-22", summary: "A steady week: nothing moved more than 25% from the 8-week average.", narrative: null, top: [], measures: [] },
+];
+const INSIGHTS: Insights = { as_of: "2026-12-02", cards: [] };
 
 function fakeSource(health: () => Promise<Health> = async () => HEALTH): DataSource & { queries: string[] } {
   const queries: string[] = [];
@@ -54,6 +71,8 @@ function fakeSource(health: () => Promise<Health> = async () => HEALTH): DataSou
       return rows[sql] ?? [];
     },
     health,
+    reviews: async () => REVIEWS,
+    insights: async () => INSIGHTS,
   };
 }
 
@@ -102,6 +121,19 @@ describe("app", () => {
     expect(within(table).getByText("Juniper Labs")).toBeTruthy(); // running total 42,000 covers 34,100
     expect(within(table).queryByText("Kestrel Farms")).toBeNull();
     expect(screen.getByText(/Closing these 2 deals/)).toBeTruthy();
+  });
+
+  it("the weekly review lists the top changes and switches weeks", async () => {
+    renderAt("/acme/review");
+    const top = await screen.findByRole("list", { name: "Top changes" });
+    const items = within(top).getAllByRole("listitem").map((li) => li.textContent ?? "");
+    expect(items).toHaveLength(2);
+    expect(items[0]).toMatch(/Worse.*Deals lost: 4, up 567%/);
+    expect(items[1]).toMatch(/Better.*Deals won: 3, up 200%/);
+    expect(within(screen.getByRole("table", { name: "Every measure" })).getByText("0.6")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /Nov 16/ }));
+    expect(await screen.findByText(/A steady week/)).toBeTruthy();
+    expect(screen.queryByRole("list", { name: "Top changes" })).toBeNull();
   });
 
   it("Info shows the definition and the SQL", async () => {

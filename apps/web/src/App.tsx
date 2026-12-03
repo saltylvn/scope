@@ -13,6 +13,7 @@ import { Leads } from "./pages/Leads";
 import { Overview } from "./pages/Overview";
 import { Pipeline } from "./pages/Pipeline";
 import { Settings } from "./pages/Settings";
+import { WeeklyReview } from "./pages/WeeklyReview";
 
 function Home() {
   const companies = useCompanies();
@@ -43,6 +44,7 @@ export const routes = [
       { path: ":org/pipeline", element: <Pipeline /> },
       { path: ":org/leads", element: <Leads /> },
       { path: ":org/clients", element: <Clients /> },
+      { path: ":org/review", element: <WeeklyReview /> },
       { path: ":org/settings", element: <Settings /> },
       { path: "*", element: <Navigate to="/" replace /> },
     ],

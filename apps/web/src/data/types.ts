@@ -45,6 +45,53 @@ export interface Health {
   note?: string;
 }
 
+/** One measure in a weekly review, compared with the week before and the 8-week average (4.7). */
+export interface ReviewChange {
+  measure: string;
+  label: string;
+  unit: Unit;
+  value: number | null;
+  previous: number | null;
+  average: number | null;
+  vs_average: number | null;
+  direction: "up" | "down" | "flat";
+  tone: "good" | "bad" | "neutral";
+  score: number;
+  headline: string;
+}
+
+export interface Review {
+  week_start: string;
+  week_end: string;
+  summary: string;
+  top: ReviewChange[];
+  measures: ReviewChange[];
+  /** Written by the briefing agent from Phase 5; null until then. */
+  narrative: string | null;
+}
+
+/** An insight card written by the pipeline (design §8, task 4.5). */
+export interface Insight {
+  id: string;
+  title: string;
+  headline: string;
+  /** The metric behind the number: its records open from the card. */
+  metric: string | null;
+  value: number | null;
+  unit: Unit;
+  trend: string | null;
+  tone: "good" | "bad" | "warn" | "caution" | "info";
+  status: string;
+  next_step: string;
+  /** The screen that holds the detail. */
+  screen: string;
+}
+
+export interface Insights {
+  as_of: string;
+  cards: Insight[];
+}
+
 /** Thrown when the signed-in person's role does not allow a request (HTTP 403). */
 export class AccessDenied extends Error {}
 
@@ -62,6 +109,10 @@ export interface DataSource {
   query(org: string, sql: string): Promise<Row[]>;
   /** The pipeline's latest runs, for Settings. Rejects with AccessDenied for members. */
   health(org: string): Promise<Health>;
+  /** The latest weekly reviews, newest first (4.7). */
+  reviews(org: string): Promise<Review[]>;
+  /** The insight cards from the latest pipeline run (4.5). */
+  insights(org: string): Promise<Insights>;
   /** Client deployments only: end the session. */
   signOut?(): void;
 }

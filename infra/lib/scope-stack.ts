@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { CfnOutput, Duration, RemovalPolicy, Stack, type StackProps, Tags, TimeZone } from "aws-cdk-lib";
 import {
+  AccessLevel,
   AllowedMethods,
   CachePolicy,
   Distribution,
@@ -62,6 +63,8 @@ export interface DeploymentConfig {
   nightlySchedule: string;
   scheduleTimeZone: string;
   authDomainPrefix: string;
+  /** The company's IANA time zone: business hours and weekly reviews use it (Phase 4). */
+  timeZone: string;
   alarmEmail?: string;
 }
 
@@ -194,6 +197,7 @@ export class ScopeStack extends Stack {
       DATA_BUCKET: data.bucketName,
       TABLE_NAME: table.tableName,
       CONNECTORS: JSON.stringify(config.connectors),
+      TIME_ZONE: config.timeZone,
       SCOPE_DATA_DIR: "/var/task/data",
       WORK_DIR: "/tmp/scope",
     };
@@ -314,6 +318,7 @@ export class ScopeStack extends Stack {
         USER_POOL_ID: pool.userPoolId,
         AUTH_DOMAIN: `${config.authDomainPrefix}.auth.${this.region}.amazoncognito.com`,
         CLIENT_ID_PARAMETER: clientIdParameter,
+        TIME_ZONE: config.timeZone,
       },
     });
     api.addToRolePolicy(
@@ -324,14 +329,17 @@ export class ScopeStack extends Stack {
     );
     data.grantRead(api, "app/*");
     data.grantRead(api, "marts/*");
-    table.grantReadData(api);
+    // Reads, plus the two writes from Settings (goals and settings, task 4.1), each audited.
+    table.grantReadWriteData(api);
     const apiUrl = api.addFunctionUrl({ authType: FunctionUrlAuthType.AWS_IAM });
 
     const distribution = new Distribution(this, "AppCdn", {
       comment: `Scope for ${config.companyName}`,
       defaultRootObject: "index.html",
       defaultBehavior: {
-        origin: S3BucketOrigin.withOriginAccessControl(site),
+        // LIST lets S3 answer 404 (not 403) for a path that is not a file, so only 404 needs the
+        // app fallback below and the API's own 403s reach the browser unchanged.
+        origin: S3BucketOrigin.withOriginAccessControl(site, { originAccessLevels: [AccessLevel.READ, AccessLevel.LIST] }),
         viewerProtocolPolicy: ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
         allowedMethods: AllowedMethods.ALLOW_GET_HEAD,
         cachePolicy: CachePolicy.CACHING_OPTIMIZED,
@@ -342,15 +350,19 @@ export class ScopeStack extends Stack {
         "/api/*": {
           origin: FunctionUrlOrigin.withOriginAccessControl(apiUrl),
           viewerProtocolPolicy: ViewerProtocolPolicy.HTTPS_ONLY,
-          allowedMethods: AllowedMethods.ALLOW_GET_HEAD,
+          // PUT for Settings (4.1). The browser sends the body's SHA-256 in x-amz-content-sha256,
+          // which origin access control needs to sign a body for a function URL.
+          allowedMethods: AllowedMethods.ALLOW_ALL,
           cachePolicy: CachePolicy.CACHING_DISABLED,
           // Passes the X-Scope-Token header; CloudFront signs with its own Authorization header.
           originRequestPolicy: OriginRequestPolicy.ALL_VIEWER_EXCEPT_HOST_HEADER,
           responseHeadersPolicy: ResponseHeadersPolicy.SECURITY_HEADERS,
         },
       },
+      // Error pages apply to every path, /api/* included. Only 404 is turned into the app (a
+      // deep link such as /lumen/pipeline); the API therefore never answers 404 to the app: it
+      // answers 503 when the pipeline has not run yet, and 403 for a role that is not allowed.
       errorResponses: [
-        { httpStatus: 403, responseHttpStatus: 200, responsePagePath: "/index.html", ttl: Duration.seconds(0) },
         { httpStatus: 404, responseHttpStatus: 200, responsePagePath: "/index.html", ttl: Duration.seconds(0) },
       ],
       priceClass: PriceClass.PRICE_CLASS_100,

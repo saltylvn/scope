@@ -1,6 +1,6 @@
 import { BrowserDataSource, type Fetch } from "./browser";
 import type { ArrowConnection } from "./engine";
-import type { Company, Health, MetricDef, Snapshot } from "./types";
+import type { Company, Health, Insights, MetricDef, Review, Snapshot } from "./types";
 
 /**
  * The public demo: static JSON and Arrow files under `base` (`/demo` on CloudFront), queried in
@@ -37,6 +37,14 @@ export class DemoDataSource extends BrowserDataSource {
 
   health(org: string) {
     return this.json<Health>(`${encodeURIComponent(org)}/health.json`);
+  }
+
+  reviews(org: string) {
+    return this.json<Review[]>(`${encodeURIComponent(org)}/reviews.json`);
+  }
+
+  insights(org: string) {
+    return this.json<Insights>(`${encodeURIComponent(org)}/insights.json`);
   }
 
   protected async martUrls(org: string, snapshot: Snapshot) {

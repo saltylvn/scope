@@ -8,78 +8,24 @@ from __future__ import annotations
 
 import json
 import statistics
-import time
-from datetime import UTC, date, datetime, timedelta
+from datetime import datetime, timedelta
 from decimal import Decimal
-from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import pytest
+from pipeline_fixtures import (
+    NOW,
+    ORGS,
+    Q_END,
+    Q_START,
+    TIME_ZONES,
+    TODAY,
+    business_minutes,
+    con_for,
+)
 
-from scope_pipeline.demo import build_demo
-from scope_pipeline.metrics import Catalogue, Metric, load, marts_connection
+from scope_pipeline.metrics import Catalogue, Metric, load
 from scope_pipeline.transform import MART_LIMIT_BYTES
-
-TODAY = date(2026, 12, 2)
-NOW = datetime.combine(TODAY + timedelta(days=1), datetime.min.time(), tzinfo=UTC)
-Q_START = datetime(2026, 10, 1, tzinfo=UTC)
-Q_END = date(2026, 12, 31)
-ORGS = ("lumen-lark-creative", "ridgeline-managed-it", "cedar-pine-home")
-TIME_ZONES = {
-    "lumen-lark-creative": "America/Los_Angeles",
-    "ridgeline-managed-it": "America/Denver",
-    "cedar-pine-home": "America/Chicago",
-}
-
-
-def business_minutes(start: datetime, end: datetime, tz: str) -> float:
-    """Minutes between two instants that fall Monday to Friday, 9:00 to 17:00 local time (the
-    default settings), walked one local day at a time."""
-    zone = ZoneInfo(tz)
-    a = start.astimezone(zone).replace(tzinfo=None)
-    b = end.astimezone(zone).replace(tzinfo=None)
-    total = 0.0
-    day = datetime(a.year, a.month, a.day)
-    while day <= b:
-        if day.isoweekday() <= 5:
-            lo = max(a, day + timedelta(hours=9))
-            hi = min(b, day + timedelta(hours=17))
-            total += max(0.0, (hi - lo).total_seconds() / 60)
-        day += timedelta(days=1)
-    return total
-
-
-@pytest.fixture(scope="module")
-def demo(tmp_path_factory) -> Path:
-    out = tmp_path_factory.mktemp("demo")
-    started = time.monotonic()
-    build_demo(seed=42, today=TODAY, out=out)
-    elapsed = time.monotonic() - started
-    assert elapsed < 30, f"demo build took {elapsed:.1f}s"
-    return out
-
-
-@pytest.fixture(scope="module")
-def truth(tmp_path_factory):
-    """Ground truth and mapped rows, rebuilt independently of the transforms."""
-    from scope_connectors.mapping import map_company
-    from scope_seed import generate
-
-    out = tmp_path_factory.mktemp("seed")
-    generate(seed=42, today=TODAY, out=out)
-    synced = datetime.combine(TODAY, datetime.min.time(), tzinfo=UTC) + timedelta(hours=6)
-    return {
-        org: {
-            "tables": map_company(out / org, synced),
-            "planted": json.loads((out / org / "truth.json").read_text())["planted"],
-        }
-        for org in ORGS
-    }
-
-
-def con_for(demo, org):
-    return marts_connection(demo / org / "marts")
-
 
 # ------------------------------------------------------------------ transforms (1.5)
 

@@ -1,10 +1,13 @@
 import type { Auth } from "./auth";
 import { BrowserDataSource, type Fetch } from "./browser";
 import type { ArrowConnection } from "./engine";
-import { AccessDenied, type Company, type Health, type MetricDef, type Snapshot } from "./types";
+import { AccessDenied, type Company, type Health, type Insights, type MetricDef, type Review, type Snapshot } from "./types";
 
 /** Raised when the API says the token is missing or no longer valid; the app signs in again. */
 export class SignInRequired extends Error {}
+
+/** 503 from the API: the nightly pipeline has not produced this yet (a new deployment). */
+export class NoDataYet extends Error {}
 
 /**
  * A client deployment (build plan 3.8): the same screens, fed by the API behind CloudFront.
@@ -35,6 +38,7 @@ export class ApiDataSource extends BrowserDataSource {
     const res = await this.fetchFn(`/api/${path}`, { headers: { "X-Scope-Token": token } });
     if (res.status === 401) this.expired();
     if (res.status === 403) throw new AccessDenied("Your role does not include this.");
+    if (res.status === 503) throw new NoDataYet("No data yet: the nightly pipeline has not run.");
     if (!res.ok) throw new Error(`${path}: ${res.status}`);
     return (await res.json()) as T;
   }
@@ -55,6 +59,14 @@ export class ApiDataSource extends BrowserDataSource {
 
   health() {
     return this.get<Health>("health");
+  }
+
+  reviews() {
+    return this.get<Review[]>("reviews");
+  }
+
+  insights() {
+    return this.get<Insights>("insights");
   }
 
   signOut() {
