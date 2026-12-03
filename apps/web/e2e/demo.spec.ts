@@ -69,6 +69,9 @@ test("every screen renders for every company without errors", async ({ page }) =
       await page.goto(`/${c.org_id}/${screen}`);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       await expect(page.getByRole("navigation", { name: "Breadcrumbs" })).toContainText(c.company_name);
+      // Let the screen's own requests finish before leaving it: Safari reports a fetch cut off by
+      // navigation as a page error ("cannot load … due to access control checks").
+      await page.waitForLoadState("networkidle");
     }
   }
   await page.goto("/architecture");
