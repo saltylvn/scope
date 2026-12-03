@@ -307,7 +307,7 @@ def test_gap_view_lists_deals_until_the_gap_is_covered(demo, org):
     total = float(catalogue.value(con, "forecast_upside"))
     assert float(rows[-1]["cumulative_upside"]) == pytest.approx(total, abs=0.05)
     due = con.execute(
-        "SELECT sum(amount) FROM deals d, meta m WHERE status = 'open' AND close_date <= quarter_end"
+        "SELECT sum(amount) FROM deals, meta WHERE status = 'open' AND close_date <= quarter_end"
     ).fetchone()[0]
     forecast = float(catalogue.value(con, "weighted_forecast"))
     assert forecast + total == pytest.approx(float(due), abs=0.05)
