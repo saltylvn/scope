@@ -5,7 +5,7 @@ export function Glyph({ size = 20 }: { size?: number }) {
       <rect x="2" y="2" width="13" height="13" rx="3" fill="#FF9900" />
       <rect x="17" y="2" width="13" height="13" rx="3" fill="#5C95EE" />
       <rect x="2" y="17" width="13" height="13" rx="3" fill="#D27FE3" />
-      <rect x="17" y="17" width="13" height="13" rx="3" fill="#FFD940" />
+      <rect x="17" y="17" width="13" height="13" rx="3" fill="#FFF100" />
     </svg>
   );
 }
