@@ -12,7 +12,7 @@ from . import blocks
 from .adapter import Persona
 from .worker import Worker, persona
 
-SCHEDULES = json.loads((Path(__file__).parents[1] / "schedules.json").read_text())["schedules"]
+SCHEDULES = json.loads((Path(__file__).with_name("schedules.json")).read_text())["schedules"]
 MAX_APPROVALS_PER_POST = 5
 
 

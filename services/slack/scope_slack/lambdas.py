@@ -1,12 +1,12 @@
-"""Lambda entry points for Slack (build plan 7.2).
+"""The Slack worker's Lambda entry point (build plan 7.2, 7.4). The receiver's is
+`receiver_lambda.py`.
 
 Environment (set by the CDK stack):
     SLACK_SECRET_PARAM   name of a SecureString parameter holding
                          {"signing_secret": ..., "bot_token": ...}; the owner creates it
                          (it is a secret, so CloudFormation never sees its value)
-    QUEUE_URL            receiver only: the SQS queue
     ORG_ID, TABLE_NAME, DATA_BUCKET, MODEL_PROVIDER, MONTHLY_BUDGET_USD, ASK_CAP_PER_DAY
-                         worker only, as for the agents function
+                         as for the agents function
 
 Slack is off unless the org's settings hold a `slack` block (`config.SlackConfig`): the worker
 then ignores every event.
@@ -27,7 +27,6 @@ import boto3
 from .adapter import Incoming
 from .config import SlackConfig
 from .posts import post_scheduled
-from .receiver import receive
 from .slack import SlackAdapter, https_transport
 from .state import SlackState
 from .worker import Worker
@@ -40,17 +39,6 @@ log.setLevel(logging.INFO)
 def _secrets(param: str) -> dict[str, str]:
     value = boto3.client("ssm").get_parameter(Name=param, WithDecryption=True)["Parameter"]["Value"]
     return json.loads(value)
-
-
-def receiver_handler(event, _context):
-    env = os.environ
-    sqs = boto3.client("sqs")
-    secret = _secrets(env["SLACK_SECRET_PARAM"]).get("signing_secret", "")
-    return receive(
-        event or {},
-        secret=secret,
-        send=lambda body: sqs.send_message(QueueUrl=env["QUEUE_URL"], MessageBody=body),
-    )
 
 
 def build_worker(env: dict[str, str], *, dynamodb=None, s3=None, transport=None) -> Worker | None:
