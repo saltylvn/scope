@@ -614,3 +614,29 @@ def test_the_worker_lambda_runs_queued_events_and_schedules(
         transport=recorder,
     )
     assert out == {"batchItemFailures": [{"itemIdentifier": "m2"}]}
+
+
+# ------------------------------------------------------------------ 7.8 demo
+
+
+def test_the_demo_thread_is_the_real_worker_output(demo_root, table):
+    from datetime import UTC, datetime
+
+    from scope_slack.demo import QUESTION, company_slack
+
+    as_of = datetime(2026, 12, 2, tzinfo=UTC)
+    out = company_slack(demo_root / ORG, as_of, "America/Chicago", table)
+    assert set(out["methods"]) <= {"chat.postMessage", "chat.update"}
+    msgs = out["messages"]
+    question = next(m for m in msgs if m.get("person"))
+    assert QUESTION in question["text"] and len(question["thread"]) == 1
+    db = AskDatabase(demo_root / ORG / "marts")
+    expected = ask_rules.answer(db, QUESTION)
+    db.close()
+    answer = question["thread"][0]
+    assert blocks.figure(expected["unit"], expected["figure"]) in answer["text"]
+    assert answer["persona"] == "Scope Analyst"
+    edited = [m for m in msgs if m.get("edited")]
+    assert len(edited) == 1 and "Approved by sales.lead@example.com" in json.dumps(edited[0])
+    assert any(m["persona"] == "Scope Briefing" for m in msgs)
+    assert [float(m["ts"]) for m in msgs] == sorted(float(m["ts"]) for m in msgs)

@@ -19,6 +19,7 @@ import { Agents } from "./pages/Agents";
 import { WeeklyReview } from "./pages/WeeklyReview";
 import { Ask } from "./pages/Ask";
 import { HowAiHelps } from "./pages/HowAiHelps";
+import { Slack } from "./pages/Slack";
 
 function Home() {
   const companies = useCompanies();
@@ -55,6 +56,7 @@ export const routes = [
       { path: ":org/agents", element: <Agents /> },
       { path: ":org/ask", element: <Ask /> },
       { path: ":org/how-ai-helps", element: <HowAiHelps /> },
+      { path: ":org/slack", element: <Slack /> },
       { path: ":org/settings", element: <Settings /> },
       { path: "*", element: <Navigate to="/" replace /> },
     ],

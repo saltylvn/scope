@@ -11,6 +11,7 @@ import type {
   Insights,
   MetricDef,
   Readiness,
+  SlackView,
   Review,
   Row,
   SettingsView,
@@ -41,6 +42,7 @@ export abstract class BrowserDataSource implements DataSource {
   abstract reviews(org: string): Promise<Review[]>;
   abstract insights(org: string): Promise<Insights>;
   abstract readiness(org: string): Promise<Readiness>;
+  abstract slack(org: string): Promise<SlackView | null>;
   abstract settings(org: string): Promise<SettingsView>;
   abstract agents(org: string): Promise<AgentsView>;
   abstract decide(org: string, id: string, decision: Decision): Promise<AgentsView>;

@@ -227,6 +227,8 @@ export interface DataSource {
   setAgent(org: string, id: string, enabled: boolean): Promise<AgentsView>;
   /** Answer a question from the data: reviewed questions by rules, in the browser (6.3). */
   ask(org: string, question: string): Promise<AskAnswer>;
+  /** What Scope's Slack app sent, recorded for the demo (7.8). Null where there is none. */
+  slack(org: string): Promise<SlackView | null>;
   /** Client deployments only: end the session. */
   signOut?(): void;
 }
@@ -284,4 +286,37 @@ export interface AgentsView {
   hours_saved: HoursSaved;
   can_decide: boolean;
   note?: string;
+}
+
+/** A Block Kit block as Scope sends it (scope_slack/blocks.py): only these three kinds. */
+export type SlackBlock =
+  | { type: "section"; text: { type: "mrkdwn"; text: string } }
+  | { type: "context"; elements: { type: "mrkdwn"; text: string }[] }
+  | {
+      type: "actions";
+      block_id?: string;
+      elements: { type: "button"; action_id: string; text: { type: "plain_text"; text: string }; value: string; style?: string }[];
+    };
+
+export interface SlackMessage {
+  ts: string;
+  persona: string;
+  icon: string;
+  text: string;
+  blocks: SlackBlock[];
+  person?: boolean;
+  edited?: boolean;
+  /** Replies; absent on a reply itself. */
+  thread?: SlackMessage[];
+}
+
+/** The demo's Slack channel (7.8): the real worker's output for one company. */
+export interface SlackView {
+  as_of: string;
+  time_zone: string;
+  channel: string;
+  models: "off" | "on";
+  note: string;
+  methods: string[];
+  messages: SlackMessage[];
 }
