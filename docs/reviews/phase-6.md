@@ -1,6 +1,6 @@
 # Phase 6 review: Ask-your-data (on the demo, Analyst not deployed)
 
-**Dates:** 2026-12-04 · **Pull request:** see the Phase 6 pull request linked from [STATUS](../STATUS.md)
+**Dates:** 2026-12-04 · **Pull request:** [saltylvn/scope#21](https://github.com/saltylvn/scope/pull/21)
 
 ## What was built
 
