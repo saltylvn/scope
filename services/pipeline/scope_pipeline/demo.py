@@ -25,6 +25,7 @@ from scope_common.settings import OrgSettings
 from scope_connectors.mapping import map_company
 from scope_seed import generate
 
+from .ask_rules import export_json as export_ask_rules
 from .insights import build_insights
 from .metrics import load as load_metrics
 from .metrics import marts_connection
@@ -205,6 +206,7 @@ def build_demo(seed: int, today: date, out: Path) -> list[dict]:
             timings["metrics"] = monotonic() - t0
             write_health(target, synced, timings)
     load_metrics().export_json(out / "metrics.json")
+    export_ask_rules(out / "ask.json")
     (out / "companies.json").write_text(json.dumps(manifest, indent=2) + "\n")
     return manifest
 

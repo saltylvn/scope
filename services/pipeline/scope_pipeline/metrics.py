@@ -34,15 +34,28 @@ class Metric(BaseModel):
     records: str | None = None
 
 
+class View(BaseModel):
+    """An approved view for ask-your-data (build plan 6.1): one SELECT over the marts."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    id: str = Field(pattern=r"^ask_[a-z0-9_]+$")
+    description: str
+    sql: str
+    columns: dict[str, str]
+
+
 class MetricsFile(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     version: Literal[1]
     metrics: list[Metric]
+    views: list[View] = []
 
 
 class Catalogue:
-    def __init__(self, metrics: list[Metric]):
+    def __init__(self, metrics: list[Metric], views: list[View] | None = None):
+        self.views = {v.id: v for v in views or []}
         self.metrics = {m.id: m for m in metrics}
         if len(self.metrics) != len(metrics):
             raise ValueError("metric ids must be unique")
@@ -87,13 +100,15 @@ class Catalogue:
             {**m.model_dump(exclude={"sql"}), "sql": self.expanded(m.id)}
             for m in self.metrics.values()
         ]
-        Path(path).write_text(json.dumps({"version": 1, "metrics": out}, indent=2) + "\n")
+        views = [v.model_dump() for v in self.views.values()]
+        doc = {"version": 1, "metrics": out, "views": views}
+        Path(path).write_text(json.dumps(doc, indent=2) + "\n")
 
 
 @cache
 def load(path: Path = METRICS_FILE) -> Catalogue:
     data = MetricsFile.model_validate(yaml.safe_load(Path(path).read_text()))
-    return Catalogue(data.metrics)
+    return Catalogue(data.metrics, data.views)
 
 
 def marts_connection(marts_dir: Path) -> duckdb.DuckDBPyConnection:

@@ -25,7 +25,7 @@ def budget(table, limit=1.0):
 
 def test_library_loads_and_every_tool_is_registered():
     lib = library()
-    assert set(lib) == {"pipeline_hygiene", "briefing", "lead_watch", "client_watch"}
+    assert set(lib) == {"pipeline_hygiene", "briefing", "lead_watch", "client_watch", "analyst"}
     for d in lib.values():
         assert set(d.tools) <= REGISTRY.names(), d.id
 
