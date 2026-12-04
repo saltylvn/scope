@@ -152,3 +152,7 @@ Built so far: the `CrmConnector` interface, the contract suite every connector m
 | 10 | Client deployment and hardening | Not started |
 
 **Live demo:** [d2xvb8ftrwrxk8.cloudfront.net](https://d2xvb8ftrwrxk8.cloudfront.net), on generated data for three made-up companies ([runbook](docs/runbooks/web.md)).
+
+## License
+
+[MIT](LICENSE). The demo data is generated; no company or person in it is real.
