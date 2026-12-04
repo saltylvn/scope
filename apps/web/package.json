@@ -12,7 +12,8 @@
     "test": "vitest run",
     "e2e": "playwright test",
     "social": "node scripts/render-social.mjs",
-    "icons": "node scripts/render-icons.mjs"
+    "icons": "node scripts/render-icons.mjs",
+    "readme-shots": "node scripts/render-readme-shots.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.63.0",

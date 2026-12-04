@@ -34,3 +34,13 @@ ffmpeg -i /tmp/scope-video/<file printed above>.webm -c:v libx264 -crf 18 -prese
 ```
 
 The recording approves one item in Approvals; that is kept in the recording browser only.
+
+## Retaking the README screenshots
+
+With the same build running on port 4173 (`pnpm build && pnpm preview --port 4173` in `apps/web`):
+
+```bash
+cd apps/web && pnpm readme-shots
+```
+
+This writes `docs/images/demo-overview-mac.png` (1440 × 900 at 2x) and `docs/images/demo-overview-iphone.png` (393 × 852 at 3x), both of the Overview in light mode. Retake them after any change to the look of the app.
