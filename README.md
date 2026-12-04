@@ -146,7 +146,7 @@ Built so far: the `CrmConnector` interface, the contract suite every connector m
 | 4 | All four insights and the readiness check | Live on the demo ([review](docs/reviews/phase-4.md)) |
 | 5 | Agents, approvals, hours saved | Built and tested; live model test passed; demo runs on rules ([review](docs/reviews/phase-5.md)) |
 | 6 | Ask-your-data | Live on the demo (reviewed questions, no AI); Analyst built and tested, not deployed ([review](docs/reviews/phase-6.md)) |
-| 7 | Slack | Not started |
+| 7 | Slack | Built and tested; the demo shows a day of Slack from the real bot; not installed or deployed ([review](docs/reviews/phase-7.md)) |
 | 8 | MCP server | Not started |
 | 9 | Live HubSpot and Pipedrive | Not started |
 | 10 | Client deployment and hardening | Not started |

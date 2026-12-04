@@ -378,6 +378,8 @@ The model writes SQL against a short list of approved views only. The SQL is par
 
 **Adapter.** All of the above sits behind a `ChatAdapter` interface (`post`, `reply`, `ask_approval`, `on_message`) so Teams or Google Chat can be added.
 
+**As built in Phase 7 (2026-12-04), not installed or deployed.** Code in `services/slack/scope_slack`, manifest in `services/slack/manifest.yaml`, steps in `docs/runbooks/slack.md`. The adapter added `update` (to replace an approval's buttons with the decision) and `tell` (an ephemeral message, used to refuse an approval from someone who is not a lead or owner). The Slack client is a small `urllib` wrapper that allows only `chat.postMessage`, `chat.postEphemeral` and `chat.update`; a test greps the whole repository for the two history methods. The receiver checks `v0=` HMAC-SHA256 of `v0:timestamp:body` with a constant-time compare and a 5-minute window, answers Slack's URL check, and queues everything else; the worker drops events it has already seen (by event id) and events from other workspaces. Personas use `chat:write.customize` (checked 2026-12-04). Mentions go to the same Analyst as the Ask screen: reviewed questions with no model, then the model only when models are on and the ask cap has room. Approvals run through the same approval queue as the app, so a decision in either place shows in both. Chime-in's stage 2 is the `chime_in` agent (small tier, one step), and its reply must pass a code check: at most 60 words, and every number in it must appear in the insight it is about. The manifest asks for `channels:history` and `groups:history` only because Slack sends `message` events to apps that hold them; Scope never calls a history method. The public demo shows a day of `#sales` for each company, recorded from the real worker with a fake transport (7.8).
+
 ## 11. MCP server
 
 - A Lambda function behind its own URL, speaking Streamable HTTP per the `2026-07-28` specification. Stateless by design, so Lambda fits without session storage.
@@ -605,6 +607,14 @@ Structured JSON logs through Powertools for AWS Lambda; a correlation id carried
 - *The SQL guard is server-only.* DuckDB-Wasm 1.33 does not bundle the JSON extension that provides `json_serialize_sql`, and extension downloads are off (R7), so the browser cannot parse SQL safely. The browser therefore runs no SQL a person or a model wrote: only the reviewed rule SQL bundled with the app, which CI passes through the server guard.
 - *The public demo is rules-only for Ask,* in line with the Phase 5 owner decision: 23 reviewed questions answer in the browser at $0, and anything else gets the worked examples. The demo's ask cap is therefore 0 model calls a day (6.4). A client deployment sets its own cap (`AskCap`, one conditional DynamoDB write per question).
 - *Wiring `/api/ask` to the Analyst in a client deployment is deferred* to the next deployment task: the Analyst, guard and cap are built and tested, but no route calls them yet.
+
+**2026-12-04, builder (Phase 7), open to change:**
+- *The receiver is a public function URL with no AWS auth.* Slack cannot sign AWS requests, so Slack's own signature is the check; a refused signature returns 401 before anything is queued, and bodies over 200 KB are refused.
+- *The worker shares the agents' role,* so the Bedrock allowlist, the monthly budget and its deny stop cover Slack's model calls too.
+- *The API's reserved concurrency drops from 5 to 3 when Slack is on,* so the receiver and worker (1 each) keep the total at 10 (open question 4). Alarms stay at 10.
+- *No Slack SDK.* Three Web API methods over `urllib` are enough, and a new dependency needs the owner's approval; `slack_sdk` can replace it later behind the same adapter.
+- *Slack secrets live in one SecureString* (`/scope/<orgId>/slack`, JSON with the signing secret and bot token), created by the owner in CloudShell.
+- *Turning Slack off needs no deploy:* removing the `slack` block from the org's settings makes the worker ignore every event.
 
 ## 24. Sources (checked 2026-12-02)
 

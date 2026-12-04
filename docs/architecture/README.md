@@ -26,7 +26,7 @@ flowchart LR
 | Pipeline | Step Functions, EventBridge Scheduler | Nightly sync → transform → agents | Phase 3 |
 | API | Python on Lambda, function URL behind CloudFront | Auth, pre-signed mart links, approvals | Phase 3 |
 | Agents | Strands on Lambda, Bedrock | Findings, drafts, proposed actions | Phase 5 |
-| Slack | Lambda receiver + SQS + worker | Bots that post, answer, and collect approvals | Phase 7 |
+| Slack | Lambda receiver (public URL, Slack signature) + SQS with dead letters + worker | Bots that post, answer, and collect approvals | Phase 7 (built, not deployed) |
 | MCP | Lambda function URL | Read-only metrics and insights for outside AI tools | Phase 8 |
 | Data lake | S3 | `raw/`, `curated/`, `marts/` | Phase 3 |
 | Operational store | DynamoDB, one provisioned table | Settings, approvals, audit log, spend counter | Phase 3 |
@@ -51,6 +51,7 @@ The full diagram is in [design §5](../superpowers/specs/2026-12-02-scope-design
 | API | `services/api/scope_api` | Checks the Cognito token and role, serves small JSON and 5-minute links to the marts |
 | Backend stack | `infra/lib/scope-stack.ts`, `infra/config/*.json` | Lake, table, functions, nightly workflow, sign-in, app and API behind one CloudFront distribution |
 | Ask-your-data | `data/metrics.yaml` (`views:`), `data/ask/`, `services/pipeline/scope_pipeline/{ask,ask_rules}.py`, `services/agents/scope_agents/analyst.py`, `apps/web/src/data/ask.ts` | Seven approved views ([generated doc](ask-views.md)); a guard that parses SQL into DuckDB's syntax tree and allows only a single SELECT over those views, with allowlisted functions; a sealed in-memory database with no file or network access, a row limit and a timeout. Reviewed questions answer by rules (browser and server agree on all 20 benchmark questions); the Analyst model only answers the rest, and its figure must appear in a query that ran |
+| Slack | `services/slack/scope_slack/`, `services/slack/manifest.yaml`, `docs/runbooks/slack.md` | Receiver checks Slack's signature and queues; the worker dedupes by event id, answers mentions through the Analyst, takes approvals from leads and owners only, and chimes in only where a channel allows it. Calls only `chat.postMessage`, `chat.postEphemeral` and `chat.update`; never reads channel history. Thread context and caps live in the operational table and expire |
 
 ## 4. Quality goals, in priority order
 
