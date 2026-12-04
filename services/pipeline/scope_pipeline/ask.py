@@ -15,8 +15,10 @@ the common attacks, so one mistake is not a breach:
 4. **Limit what comes back.** The query is wrapped in `SELECT * FROM (...) LIMIT n`, and a timer
    interrupts it after a few seconds.
 
-The browser runs the same checks (`apps/web/src/data/askGuard.ts`) against the same hostile
-cases (`data/ask/hostile.json`), so the public demo and a client deployment refuse the same SQL.
+The guard runs on the server only. DuckDB-Wasm does not include the JSON extension that
+parses SQL, and the browser never downloads extensions (design 23), so the browser runs no SQL a
+person or a model wrote: only the reviewed rule SQL bundled with the app, which CI runs through
+this guard (`test_every_rule_passes_the_guard`).
 """
 
 from __future__ import annotations
@@ -305,6 +307,9 @@ if __name__ == "__main__":
     import sys
 
     if "--docs" in sys.argv:
+        from .ask_rules import WEB_FILE, write_browser_doc
+
         out = DATA_DIR.parent / "docs" / "architecture" / "ask-views.md"
         out.write_text(views_markdown())
-        print(f"wrote {out}")
+        write_browser_doc()
+        print(f"wrote {out} and {WEB_FILE}")

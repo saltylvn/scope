@@ -132,6 +132,22 @@ function fakeSource(health: () => Promise<Health> = async () => HEALTH): DataSou
       { org_id: "birch", company_name: "Birch Ltd", source_system: "pipedrive" },
     ],
     metrics: async () => METRICS,
+    ask: async (_org, question) =>
+      question.toLowerCase().includes("won")
+        ? {
+            answered: true,
+            question,
+            source: "rules",
+            rule: "won_this_quarter",
+            label: "Won this quarter",
+            unit: "usd",
+            figure: 260900,
+            period: "2026-Q4 (Oct 1 to Dec 2)",
+            sql: "SELECT sum(amount) AS value FROM ask_deals WHERE status = 'won'",
+            columns: ["value"],
+            rows: [],
+          }
+        : { answered: false, question, source: "none", text: "That is not one of the reviewed questions yet." },
     snapshot: async (org) => ({
       as_of: "2026-12-02",
       marts: [],
@@ -339,5 +355,27 @@ describe("How AI helps", () => {
     expect(screen.getAllByText(/1 follow-up proposed\./).length).toBeGreaterThan(0);
     expect(screen.getByRole("button", { name: "Save all (3 images)" })).toBeTruthy();
     expect(screen.getAllByRole("button", { name: /^Save image: / })).toHaveLength(3);
+  });
+});
+
+describe("Phase 6: ask your data", () => {
+  it("answers a reviewed question with the figure, the period and the query", async () => {
+    renderAt("/acme/ask");
+    const input = await screen.findByLabelText("Your question");
+    fireEvent.change(input, { target: { value: "How much have we won this quarter?" } });
+    fireEvent.click(screen.getByRole("button", { name: "Ask" }));
+    expect((await screen.findByTestId("ask-figure")).textContent).toBe("$260,900");
+    expect(screen.getByText("2026-Q4 (Oct 1 to Dec 2)")).toBeTruthy();
+    expect(screen.getByText(/FROM ask_deals/)).toBeTruthy();
+    expect(screen.getByText(/Reviewed · no AI/)).toBeTruthy();
+  });
+
+  it("an unknown question says so and keeps the examples", async () => {
+    renderAt("/acme/ask");
+    fireEvent.change(await screen.findByLabelText("Your question"), { target: { value: "Who is our CEO?" } });
+    fireEvent.click(screen.getByRole("button", { name: "Ask" }));
+    expect(await screen.findByText(/not one of the reviewed questions/)).toBeTruthy();
+    expect(screen.getByText("Try one of these")).toBeTruthy();
+    expect(screen.getByText(/AI Analyst.*off in the public demo/)).toBeTruthy();
   });
 });

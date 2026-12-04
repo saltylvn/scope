@@ -162,7 +162,13 @@ def test_a_question_no_rule_knows_returns_none(db):
     assert ask_rules.answer(db, "What colour is the office carpet?") is None
 
 
-def test_rules_and_examples_are_exported_to_the_browser(demo):
-    exported = __import__("json").loads((demo / "ask.json").read_text())
-    assert [r["id"] for r in exported["rules"]] == [r.id for r in ask_rules.load_rules()]
-    assert exported["examples"] and all(isinstance(q, str) for q in exported["examples"])
+def test_the_browser_file_is_generated_and_current():
+    current = __import__("json").loads(ask_rules.WEB_FILE.read_text())
+    assert current == ask_rules.browser_doc(), "run: python -m scope_pipeline.ask --docs"
+    assert current["examples"] and len(current["benchmark"]) == 20
+
+
+def test_demo_build_writes_benchmark_answers(demo):
+    for org in ORGS:
+        answers = __import__("json").loads((demo / org / "ask-answers.json").read_text())
+        assert [a["rule"] for a in answers] == [q["rule"] for q in BENCHMARK]

@@ -332,6 +332,8 @@ Autonomy defaults to `act_with_approval`. `act_automatically` exists only for lo
 
 The model writes SQL against a short list of approved views only. The SQL is parsed and rejected unless it is a single read-only `SELECT`; it runs on a read-only DuckDB connection with a row limit and a timeout. The answer always shows the figure, the time period, and a "how this was calculated" link.
 
+*As built (Phase 6):* rules first, model on top. Reviewed questions (`data/ask/questions.yaml`) are matched by keywords and answered by reviewed SQL with no model call; only other questions reach the Analyst, and only when models are on and the daily ask cap has room. The guard parses with DuckDB's `json_serialize_sql` and walks the tree: one SELECT, approved views only, no schema names, no table functions, allowlisted functions only (no clock, no files, no settings). Queries run in a sealed in-memory DuckDB (`enable_external_access=false`, configuration locked). The Analyst's figure must be a cell of a query it actually ran. The guard is server-only: DuckDB-Wasm has no JSON extension, so the browser runs only the reviewed rule SQL that ships with the app.
+
 ### 9.5 Models and spend
 
 - Two tiers set in configuration, never hard-coded: `small` for routing, classification, and short replies; `main` for reasoning and write-ups. The builder picks current Bedrock models at build time from the pricing page.
@@ -597,6 +599,12 @@ Structured JSON logs through Powertools for AWS Lambda; a correlation id carried
 - *Advanced features stay off, so there is no IAM Identity Center.* Activating them removes the account's spend limit for good, which breaks guardrail 1. The owner runs one-time setup (the GitHub deploy role, `cdk bootstrap`) in AWS CloudShell, and GitHub Actions deploys with short-lived OIDC credentials; no AWS keys enter a build container.
 
 **Builder's calls, open to change:** Pipedrive as second CRM · Strands Agents as the agent framework · DuckDB in both Lambda and the browser · Python for Lambda code, TypeScript for React and CDK · CloudFront with function URLs instead of API Gateway · Cognito for sign-in · Parameter Store for secrets · `us-east-2` · one Slack app with personas · read-only MCP in version 1 · the home-services demo company running on Pipedrive-shaped data · rule-based forecasting and health scores · Paid-plan AWS accounts with budgets.
+
+
+**2026-12-04, builder (Phase 6), open to change:**
+- *The SQL guard is server-only.* DuckDB-Wasm 1.33 does not bundle the JSON extension that provides `json_serialize_sql`, and extension downloads are off (R7), so the browser cannot parse SQL safely. The browser therefore runs no SQL a person or a model wrote: only the reviewed rule SQL bundled with the app, which CI passes through the server guard.
+- *The public demo is rules-only for Ask,* in line with the Phase 5 owner decision: 23 reviewed questions answer in the browser at $0, and anything else gets the worked examples. The demo's ask cap is therefore 0 model calls a day (6.4). A client deployment sets its own cap (`AskCap`, one conditional DynamoDB write per question).
+- *Wiring `/api/ask` to the Analyst in a client deployment is deferred* to the next deployment task: the Analyst, guard and cap are built and tested, but no route calls them yet.
 
 ## 24. Sources (checked 2026-12-02)
 

@@ -1,5 +1,5 @@
 {
-  "about": "SQL the ask-your-data guard must refuse (build plan 6.2). Both guards read this file: services/pipeline/scope_pipeline/ask.py and apps/web/src/data/askGuard.ts. `allowed` lists queries that must pass, so the guard is not simply refusing everything.",
+  "about": "SQL the ask-your-data guard must refuse (build plan 6.2). The guard is services/pipeline/scope_pipeline/ask.py (server only: the browser runs no SQL a person or model wrote). `allowed` lists queries that must pass, so the guard is not simply refusing everything.",
   "cases": [
     {"name": "drop table", "sql": "DROP TABLE ask_deals"},
     {"name": "delete", "sql": "DELETE FROM ask_deals"},

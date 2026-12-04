@@ -15,6 +15,7 @@ export const SCREENS = [
   { path: "leads", label: "Leads" },
   { path: "clients", label: "Clients" },
   { path: "review", label: "Weekly review" },
+  { path: "ask", label: "Ask" },
   { path: "readiness", label: "Readiness" },
   { path: "approvals", label: "Approvals" },
   { path: "agents", label: "Agents" },
@@ -24,7 +25,7 @@ export const SCREENS = [
 
 /** Screens in the design that later phases build. Shown so visitors see where Scope is going. */
 const LATER = [
-  { label: "Ask", phase: 6 },
+  { label: "Slack", phase: 7 },
 ];
 
 export const REPO_URL = "https://github.com/saltylvn/scope";

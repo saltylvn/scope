@@ -2,8 +2,9 @@
 
 `data/ask/questions.yaml` holds the reviewed questions; `match` picks one for a question in
 plain words, and `answer` runs its SQL through the guard (`ask.AskDatabase`). The browser runs
-the same matcher (`apps/web/src/data/askRules.ts`) on the same file, exported to
-`dist/demo/ask.json`, and the 20-question benchmark (`data/ask/benchmark.yaml`) checks both.
+the same matcher (`apps/web/src/data/ask.ts`) on the same rules, bundled as
+`apps/web/src/data/ask.generated.json`, and the 20-question benchmark (`data/ask/benchmark.yaml`)
+checks both.
 """
 
 from __future__ import annotations
@@ -107,13 +108,30 @@ def answer(db: AskDatabase, question: str, rule: Rule | None = None) -> dict[str
     }
 
 
-def export_json(path: Path) -> None:
-    """The rules for the browser, plus the benchmark's questions as worked examples."""
+WEB_FILE = DATA_DIR.parent / "apps" / "web" / "src" / "data" / "ask.generated.json"
+
+
+def browser_doc() -> dict[str, Any]:
+    """What the Ask screen needs, bundled into the web app (both builds): the approved views to
+    create, the reviewed questions, and the example questions. Generated; a test checks it."""
+    from .metrics import load as load_catalogue
+
     bench = yaml.safe_load(BENCHMARK_FILE.read_text())
-    examples = [q["question"] for q in bench["questions"] if q.get("example")]
-    doc = {
+    return {
         "version": 1,
+        "views": [{"id": v.id, "sql": v.sql} for v in load_catalogue().views.values()],
         "rules": [r.model_dump() for r in load_rules()],
-        "examples": examples,
+        "examples": [q["question"] for q in bench["questions"] if q.get("example")],
+        "benchmark": [{"question": q["question"], "rule": q["rule"]} for q in bench["questions"]],
     }
-    Path(path).write_text(json.dumps(doc, indent=2) + "\n")
+
+
+def write_browser_doc(path: Path = WEB_FILE) -> None:
+    Path(path).write_text(json.dumps(browser_doc(), indent=2) + "\n")
+
+
+def benchmark_answers(db: AskDatabase) -> list[dict[str, Any]]:
+    """Every benchmark question answered by the rules for one company; the browser's answers
+    are checked against these (apps/web/src/data/duckdb.node.test.ts)."""
+    bench = yaml.safe_load(BENCHMARK_FILE.read_text())["questions"]
+    return [answer(db, q["question"]) for q in bench]

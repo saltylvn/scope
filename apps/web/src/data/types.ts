@@ -167,6 +167,34 @@ export class AccessDenied extends Error {}
  * Where the app's data comes from. The demo reads static files; the client deployment (task 3.8)
  * asks the API for short-lived links to the same files. Screens only ever see this interface.
  */
+/** A reviewed question answered by rules (6.3), from data/ask/questions.yaml. */
+export interface AskRule {
+  id: string;
+  label: string;
+  unit: Unit;
+  kind: "value" | "list";
+  figure: "first" | "count" | null;
+  period: string;
+  match: string[][];
+  sql: string;
+}
+
+/** An ask-your-data answer: the figure, the period and the query, or why there is none. */
+export interface AskAnswer {
+  answered: boolean;
+  question: string;
+  source: "rules" | "model" | "none" | "capped";
+  text?: string;
+  rule?: string;
+  label?: string;
+  unit?: Unit;
+  figure?: number | null;
+  period?: string;
+  sql?: string;
+  columns?: string[];
+  rows?: unknown[][];
+}
+
 export interface DataSource {
   readonly kind: "demo" | "client";
   companies(): Promise<Company[]>;
@@ -197,6 +225,8 @@ export interface DataSource {
   decide(org: string, id: string, decision: Decision): Promise<AgentsView>;
   /** Turn an agent on or off. Rejects with AccessDenied for anyone but the owner. */
   setAgent(org: string, id: string, enabled: boolean): Promise<AgentsView>;
+  /** Answer a question from the data: reviewed questions by rules, in the browser (6.3). */
+  ask(org: string, question: string): Promise<AskAnswer>;
   /** Client deployments only: end the session. */
   signOut?(): void;
 }

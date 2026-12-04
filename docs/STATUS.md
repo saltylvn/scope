@@ -1,8 +1,8 @@
 # Status
 
-**Last updated:** 2026-12-03
-**Current phase:** 0 — Foundations (done except `Scope` backend checks) · 1 — done · 2 — **demo live** at https://d2xvb8ftrwrxk8.cloudfront.net (2026-12-03) · 3 — code complete, not deployed · 4 — done on the demo, not deployed · 5 — **code complete** (2026-12-03): live model test passed, hard stop and MCP client built; not deployed · 6 — next
-**Next task:** deploy `Scope` (runbook `docs/runbooks/backend.md`, open questions 4 and 5) to run the Phase 3 checks that need a real account. **Builder's next task: Phase 6** (ask-your-data). (The CloudFront flat-rate Free plan is not available on this account type; the demo stays inside the always-free allowance, runbook `web.md` §2.)
+**Last updated:** 2026-12-04
+**Current phase:** 0 — Foundations (done except `Scope` backend checks) · 1 — done · 2 — **demo live** at https://d2xvb8ftrwrxk8.cloudfront.net (2026-12-03) · 3 — code complete, not deployed · 4 — done on the demo, not deployed · 5 — **code complete** (2026-12-03): live model test passed, hard stop and MCP client built; not deployed · 6 — **done on the demo** (2026-12-04): Ask screen on reviewed questions; Analyst built, not deployed · 7 — next
+**Next task:** deploy `Scope` (runbook `docs/runbooks/backend.md`, open questions 4 and 5) to run the Phase 3 checks that need a real account. **Builder's next task: Phase 7** (Slack; read risk R1 first). Carried over from Phase 6: wire `/api/ask` to the Analyst and `AskCap` in a client deployment. (The CloudFront flat-rate Free plan is not available on this account type; the demo stays inside the always-free allowance, runbook `web.md` §2.)
 
 ## Phases
 
@@ -12,7 +12,7 @@
 - [x] 3 Backend core: code complete, not deployed ([review](reviews/phase-3.md))
 - [x] 4 Insights complete: done on the demo, not deployed ([review](reviews/phase-4.md))
 - [x] 5 Agents, approvals, and hours saved: code complete; live model test passed 2026-12-03; not deployed ([review](reviews/phase-5.md))
-- [ ] 6 Ask-your-data
+- [x] 6 Ask-your-data: done on the demo (reviewed questions, no AI); Analyst built, not deployed ([review](reviews/phase-6.md))
 - [ ] 7 Slack
 - [ ] 8 MCP server
 - [ ] 9 Live CRMs
@@ -106,6 +106,17 @@ Everything runs with **models off** (`MODEL_PROVIDER=none`): each agent falls ba
 | 5.12 | Done locally | `scope_agents/outside_tools.py`: a deployment allowlist of exact hosts (`agents.mcpAllowlist` in its config, `MCP_ALLOWLIST`, **empty by default**), https only; a client's `settings.mcp_servers` names each server's read and write tools, and only those are exposed; a write tool is never called, it creates a pending proposal; read output goes to the model inside untrusted-data markers, capped at 4,000 characters, with markers inside it neutralised. Tests run a real MCP server in memory: a write proposes and never reaches the server, a refused server is never contacted, an agent that follows an injected instruction still only proposes. Executing an approved outside write is not built yet (no client needs it) |
 | 5.13 | Done locally | "How AI helps" screen (`/:org/how-ai-helps`), built for client demos at the owner's request 2026-12-03: three 16:9 pictures drawn from the org's real agents and approvals. (1) One agent's loop: wakes, reads, rules or AI, checks itself, drafts, you decide. (2) How Scope connects: CRM and MCP tools, read-only connectors, data, agents, approvals, Bedrock and the guardrails. (3) Live feed of today's runs with what waits, time saved, changes made without approval (0) and AI cost. Each saves as a 2400 × 1350 still PNG with the brand fonts embedded (`lib/saveVisual.ts`); "Save all" saves the three. Motion pauses on request and is off for reduced motion. Exports for Cedar & Pine are in `docs/images/how-ai-helps-*.png`. No new dependency, $0 |
 
+## Phase 6 tasks
+
+The public demo answers Ask with rules only ($0). The Analyst model path is built and tested with recorded replies; nothing calls Bedrock.
+
+| # | State | Notes |
+|---|---|---|
+| 6.1 | Done | Seven approved views in `data/metrics.yaml` (`views:`), one SELECT each over the marts; `docs/architecture/ask-views.md` and the bundled `apps/web/src/data/ask.generated.json` are generated (`python -m scope_pipeline.ask --docs`) and a test fails if either is stale |
+| 6.2 | Done (server) | `scope_pipeline/ask.py`: DuckDB parses the SQL to its syntax tree; only a single SELECT over the views passes, with allowlisted functions and expressions; no schema names, table functions, sampling, clock or settings. Runs in a sealed in-memory DuckDB (no external access, configuration locked), wrapped in a row limit (200), stopped at 5 s. `data/ask/hostile.json`: 60 hostile inputs all refused and never run; 9 good queries pass. A refusal says how to fix the query. Server-only, because DuckDB-Wasm has no JSON extension: the browser runs only reviewed rule SQL |
+| 6.3 | Done on the demo | 23 reviewed questions (`data/ask/questions.yaml`); the 20-question benchmark (`data/ask/benchmark.yaml`) is answered correctly for all three companies, each checked against a metric or independent SQL; the browser gives the same answers as Python (node test). Analyst agent (`analyst.yaml`, `scope_agents/analyst.py`): `run_query` tool through the guard; its answer is refused unless the SQL ran and the figure is in the result. Ask screen (`/:org/ask`): figure, period, "How this was calculated" with the SQL, examples |
+| 6.4 | Done | `AskCap`: a global daily cap, one conditional DynamoDB write per model question, resets each day (test); a capped or models-off question gets the worked examples; rule answers never use the cap. The demo's cap is 0 (rules only) |
+
 ## Open questions for the owner
 
 1. ~~Is the AWS account new?~~ Answered 2026-12-03: new, created 2026-12-03 with the new sign-up; now on the Paid plan.
@@ -140,6 +151,8 @@ Everything runs with **models off** (`MODEL_PROVIDER=none`): each agent falls ba
 - 2026-12-03, owner: **runkiri.com as a styling influence**, with Amplify colours as the accents and Atlas's fonts and foundations kept. The owner picked draft C of three: slate neutrals, faint grid, mono panel headers, boxed tags, joined metric tiles, Amplify pixel blocks beside card labels; Atlas's 12 px corners stay. Brand guide §1c.
 
 ## Verified facts log
+- 2026-12-04: DuckDB `json_serialize_sql` refuses anything but SELECT ("Only SELECT statements can be serialized"), which makes it a sound first gate; DuckDB-Wasm 1.33.1 (DuckDB 1.5.4) does not bundle the JSON extension, so the guard cannot run in the browser.
+
 
 See design section 24. Add new verifications here with the date.
 
@@ -158,6 +171,7 @@ See design section 24. Add new verifications here with the date.
 - 2026-12-02: tool versions checked on the registries: aws-cdk-lib 2.278.0, aws-cdk CLI 2.1149.0, TypeScript 6.0.3 (TS 7 exists but typescript-eslint supports <6.1), vitest 5.1.2, eslint 9.39, typescript-eslint 8.74, pytest 9.2, ruff 0.17, uv 0.11, pnpm 10.28, Node 22.
 
 ## Session notes
+- 2026-12-04: Phase 6 (6.1–6.4) built in an unattended session: approved views, SQL guard with 60 hostile cases, 23 reviewed questions, 20-question benchmark matched in Python and the browser, Analyst agent with a figure check, daily ask cap, Ask screen. Nothing deployed, no Bedrock calls, $0.
 
 - 2026-12-03 (evening): Built the "How AI helps" screen (5.13) and a silent walkthrough video for small business owners (`docs/demo/`, recorded with Playwright from the local build by `apps/web/scripts/record-walkthrough.mjs`). README refreshed for visitors: live demo link, video, the three slides, Phase 5 review. Removed two lines of copy that still said agents "arrive in Phase 5".
 

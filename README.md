@@ -145,7 +145,7 @@ Built so far: the `CrmConnector` interface, the contract suite every connector m
 | 3 | Backend core: sign-in, API, lake, nightly pipeline | Built and tested; not deployed ([review](docs/reviews/phase-3.md)) |
 | 4 | All four insights and the readiness check | Live on the demo ([review](docs/reviews/phase-4.md)) |
 | 5 | Agents, approvals, hours saved | Built and tested; live model test passed; demo runs on rules ([review](docs/reviews/phase-5.md)) |
-| 6 | Ask-your-data | Not started |
+| 6 | Ask-your-data | Live on the demo (reviewed questions, no AI); Analyst built and tested, not deployed ([review](docs/reviews/phase-6.md)) |
 | 7 | Slack | Not started |
 | 8 | MCP server | Not started |
 | 9 | Live HubSpot and Pipedrive | Not started |

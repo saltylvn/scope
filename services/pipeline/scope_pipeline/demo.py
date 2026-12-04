@@ -25,7 +25,8 @@ from scope_common.settings import OrgSettings
 from scope_connectors.mapping import map_company
 from scope_seed import generate
 
-from .ask_rules import export_json as export_ask_rules
+from .ask import AskDatabase
+from .ask_rules import benchmark_answers
 from .insights import build_insights
 from .metrics import load as load_metrics
 from .metrics import marts_connection
@@ -134,6 +135,16 @@ def write_readiness(company_out: Path, as_of: str) -> dict:
     return report
 
 
+def write_ask_answers(company_out: Path) -> None:
+    """The 20 benchmark questions answered by the rules (6.3); the browser's answers must match."""
+    db = AskDatabase(company_out / "marts")
+    try:
+        answers = benchmark_answers(db)
+    finally:
+        db.close()
+    (company_out / "ask-answers.json").write_text(json.dumps(answers, indent=2) + "\n")
+
+
 def write_insights(company_out: Path, snapshot: dict, reviews: list[dict]) -> dict:
     """The insight cards (task 4.5) from the metric values and the latest weekly review."""
     con = marts_connection(company_out / "marts")
@@ -203,10 +214,10 @@ def build_demo(seed: int, today: date, out: Path) -> list[dict]:
             reviews = write_reviews(target)
             write_insights(target, snapshot, reviews)
             write_readiness(target, snapshot["as_of"])
+            write_ask_answers(target)
             timings["metrics"] = monotonic() - t0
             write_health(target, synced, timings)
     load_metrics().export_json(out / "metrics.json")
-    export_ask_rules(out / "ask.json")
     (out / "companies.json").write_text(json.dumps(manifest, indent=2) + "\n")
     return manifest
 

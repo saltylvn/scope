@@ -50,6 +50,7 @@ The full diagram is in [design §5](../superpowers/specs/2026-12-02-scope-design
 | Pipeline functions | `services/pipeline/scope_pipeline/{sync,lake,lambdas}.py` | Sync takes a resumable daily snapshot; transform and metrics run the same code as the demo build, so a deployment's numbers equal the demo's |
 | API | `services/api/scope_api` | Checks the Cognito token and role, serves small JSON and 5-minute links to the marts |
 | Backend stack | `infra/lib/scope-stack.ts`, `infra/config/*.json` | Lake, table, functions, nightly workflow, sign-in, app and API behind one CloudFront distribution |
+| Ask-your-data | `data/metrics.yaml` (`views:`), `data/ask/`, `services/pipeline/scope_pipeline/{ask,ask_rules}.py`, `services/agents/scope_agents/analyst.py`, `apps/web/src/data/ask.ts` | Seven approved views ([generated doc](ask-views.md)); a guard that parses SQL into DuckDB's syntax tree and allows only a single SELECT over those views, with allowlisted functions; a sealed in-memory database with no file or network access, a row limit and a timeout. Reviewed questions answer by rules (browser and server agree on all 20 benchmark questions); the Analyst model only answers the rest, and its figure must appear in a query that ran |
 
 ## 4. Quality goals, in priority order
 

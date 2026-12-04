@@ -1,0 +1,779 @@
+{
+  "version": 1,
+  "views": [
+    {
+      "id": "ask_period",
+      "sql": "SELECT company_name, as_of, quarter_label, quarter_start, quarter_end FROM meta\n"
+    },
+    {
+      "id": "ask_deals",
+      "sql": "SELECT id, company_name, owner_name, stage, status, amount, close_date,\n       CAST(created_at AS DATE) AS created_on, CAST(closed_at AS DATE) AS closed_on,\n       days_since_touch, is_stale, is_past_due\nFROM deals\n"
+    },
+    {
+      "id": "ask_leads",
+      "sql": "SELECT id, company_name, source, CAST(created_at AS DATE) AS created_on, status,\n       business_response_minutes, business_minutes_open, is_overdue\nFROM leads\n"
+    },
+    {
+      "id": "ask_clients",
+      "sql": "SELECT name, owner_name, health, days_since_two_way, acts_30d, next_renewal_date,\n       renewal_amount, days_to_renewal, array_to_string(reasons, '; ') AS reasons\nFROM clients\n"
+    },
+    {
+      "id": "ask_monthly",
+      "sql": "SELECT month, created_deals, created_amount, won_deals, won_amount, lost_deals FROM monthly\n"
+    },
+    {
+      "id": "ask_weekly",
+      "sql": "SELECT week, deals_created, pipeline_created_amount, deals_won, won_amount, deals_lost,\n       new_leads, median_response_minutes, leads_in_target_rate, clients_went_quiet\nFROM weekly\n"
+    },
+    {
+      "id": "ask_stages",
+      "sql": "SELECT stage, stage_order, win_rate, open_deals, open_amount, weighted_amount,\n       stale_deals, past_due_deals\nFROM pipeline_stages\n"
+    }
+  ],
+  "rules": [
+    {
+      "id": "won_this_quarter",
+      "label": "Won this quarter",
+      "unit": "usd",
+      "kind": "value",
+      "figure": null,
+      "period": "this quarter ({quarter_label}), up to {as_of}",
+      "match": [
+        [
+          "won",
+          "quarter"
+        ],
+        [
+          "revenue",
+          "quarter"
+        ],
+        [
+          "closed",
+          "won"
+        ],
+        [
+          "sales",
+          "quarter"
+        ],
+        [
+          "how",
+          "much",
+          "win*"
+        ]
+      ],
+      "sql": "SELECT coalesce(sum(d.amount), 0) AS value\nFROM ask_deals d, ask_period p\nWHERE d.status = 'won' AND d.closed_on >= p.quarter_start\n"
+    },
+    {
+      "id": "deals_won_quarter_count",
+      "label": "Deals won this quarter",
+      "unit": "count",
+      "kind": "value",
+      "figure": null,
+      "period": "this quarter ({quarter_label}), up to {as_of}",
+      "match": [
+        [
+          "how",
+          "many",
+          "deals",
+          "won"
+        ],
+        [
+          "number",
+          "deals",
+          "won"
+        ],
+        [
+          "deals",
+          "won",
+          "count"
+        ]
+      ],
+      "sql": "SELECT count(*) AS value\nFROM ask_deals d, ask_period p\nWHERE d.status = 'won' AND d.closed_on >= p.quarter_start\n"
+    },
+    {
+      "id": "deals_lost_quarter",
+      "label": "Deals lost this quarter",
+      "unit": "count",
+      "kind": "value",
+      "figure": null,
+      "period": "this quarter ({quarter_label}), up to {as_of}",
+      "match": [
+        [
+          "lost"
+        ],
+        [
+          "lose"
+        ],
+        [
+          "losses"
+        ]
+      ],
+      "sql": "SELECT count(*) AS value\nFROM ask_deals d, ask_period p\nWHERE d.status = 'lost' AND d.closed_on >= p.quarter_start\n"
+    },
+    {
+      "id": "open_pipeline",
+      "label": "Open pipeline",
+      "unit": "usd",
+      "kind": "value",
+      "figure": null,
+      "period": "open deals on {as_of}",
+      "match": [
+        [
+          "pipeline"
+        ],
+        [
+          "open",
+          "deals",
+          "worth"
+        ],
+        [
+          "open",
+          "deal",
+          "value"
+        ],
+        [
+          "total",
+          "open"
+        ]
+      ],
+      "sql": "SELECT coalesce(sum(amount), 0) AS value FROM ask_deals WHERE status = 'open'\n"
+    },
+    {
+      "id": "open_deals_count",
+      "label": "Open deals",
+      "unit": "count",
+      "kind": "value",
+      "figure": null,
+      "period": "on {as_of}",
+      "match": [
+        [
+          "how",
+          "many",
+          "open",
+          "deals"
+        ],
+        [
+          "number",
+          "open",
+          "deals"
+        ],
+        [
+          "count",
+          "open",
+          "deals"
+        ]
+      ],
+      "sql": "SELECT count(*) AS value FROM ask_deals WHERE status = 'open'"
+    },
+    {
+      "id": "stale_deals",
+      "label": "Stale deals",
+      "unit": "count",
+      "kind": "value",
+      "figure": null,
+      "period": "open deals on {as_of}",
+      "match": [
+        [
+          "stale"
+        ],
+        [
+          "stuck"
+        ],
+        [
+          "no",
+          "activity"
+        ],
+        [
+          "gone",
+          "cold"
+        ]
+      ],
+      "sql": "SELECT count(*) AS value FROM ask_deals WHERE is_stale"
+    },
+    {
+      "id": "past_due_deals",
+      "label": "Deals past their close date",
+      "unit": "count",
+      "kind": "value",
+      "figure": null,
+      "period": "open deals on {as_of}",
+      "match": [
+        [
+          "past",
+          "due"
+        ],
+        [
+          "overdue",
+          "deals"
+        ],
+        [
+          "past",
+          "close",
+          "date"
+        ],
+        [
+          "close",
+          "date",
+          "passed"
+        ],
+        [
+          "late",
+          "deals"
+        ],
+        [
+          "missed",
+          "close"
+        ]
+      ],
+      "sql": "SELECT count(*) AS value FROM ask_deals WHERE is_past_due"
+    },
+    {
+      "id": "win_rate",
+      "label": "Win rate",
+      "unit": "percent",
+      "kind": "value",
+      "figure": null,
+      "period": "deals closed in the 365 days to {as_of}",
+      "match": [
+        [
+          "win",
+          "rate"
+        ],
+        [
+          "close",
+          "rate"
+        ],
+        [
+          "winning",
+          "percent*"
+        ],
+        [
+          "what",
+          "share",
+          "won"
+        ]
+      ],
+      "sql": "SELECT round(count(*) FILTER (WHERE d.status = 'won') / nullif(count(*), 0), 4) AS value\nFROM ask_deals d, ask_period p\nWHERE d.status IN ('won', 'lost') AND d.closed_on > p.as_of - 365\n"
+    },
+    {
+      "id": "biggest_open_deal",
+      "label": "Biggest open deal",
+      "unit": "usd",
+      "kind": "list",
+      "figure": "first",
+      "period": "open deals on {as_of}",
+      "match": [
+        [
+          "biggest",
+          "deal"
+        ],
+        [
+          "largest",
+          "deal"
+        ],
+        [
+          "top",
+          "deal"
+        ],
+        [
+          "biggest",
+          "opportunit*"
+        ],
+        [
+          "largest",
+          "opportunit*"
+        ]
+      ],
+      "sql": "SELECT company_name, owner_name, stage, amount AS value, close_date\nFROM ask_deals WHERE status = 'open' ORDER BY amount DESC, id LIMIT 1\n"
+    },
+    {
+      "id": "top_owner_quarter",
+      "label": "Top seller this quarter",
+      "unit": "usd",
+      "kind": "list",
+      "figure": "first",
+      "period": "deals won this quarter ({quarter_label}), up to {as_of}",
+      "match": [
+        [
+          "who",
+          "sold",
+          "most"
+        ],
+        [
+          "top",
+          "sell*"
+        ],
+        [
+          "best",
+          "sell*"
+        ],
+        [
+          "top",
+          "rep"
+        ],
+        [
+          "who",
+          "won",
+          "most"
+        ],
+        [
+          "leaderboard"
+        ]
+      ],
+      "sql": "SELECT d.owner_name, sum(d.amount) AS value, count(*) AS deals\nFROM ask_deals d, ask_period p\nWHERE d.status = 'won' AND d.closed_on >= p.quarter_start\nGROUP BY d.owner_name ORDER BY value DESC, d.owner_name LIMIT 5\n"
+    },
+    {
+      "id": "average_won_deal",
+      "label": "Average won deal",
+      "unit": "usd",
+      "kind": "value",
+      "figure": null,
+      "period": "deals won in the 365 days to {as_of}",
+      "match": [
+        [
+          "average",
+          "deal"
+        ],
+        [
+          "avg",
+          "deal"
+        ],
+        [
+          "typical",
+          "deal",
+          "size"
+        ],
+        [
+          "mean",
+          "deal"
+        ]
+      ],
+      "sql": "SELECT round(avg(d.amount), 2) AS value\nFROM ask_deals d, ask_period p\nWHERE d.status = 'won' AND d.closed_on > p.as_of - 365\n"
+    },
+    {
+      "id": "open_by_stage",
+      "label": "Open pipeline by stage",
+      "unit": "usd",
+      "kind": "list",
+      "figure": "count",
+      "period": "open deals on {as_of}",
+      "match": [
+        [
+          "by",
+          "stage"
+        ],
+        [
+          "per",
+          "stage"
+        ],
+        [
+          "each",
+          "stage"
+        ],
+        [
+          "stage",
+          "breakdown"
+        ]
+      ],
+      "sql": "SELECT stage, open_deals, open_amount AS value FROM ask_stages ORDER BY stage_order\n"
+    },
+    {
+      "id": "won_last_month",
+      "label": "Won last month",
+      "unit": "usd",
+      "kind": "value",
+      "figure": null,
+      "period": "the last full calendar month before {as_of}",
+      "match": [
+        [
+          "last",
+          "month"
+        ],
+        [
+          "much",
+          "win*",
+          "last",
+          "month"
+        ],
+        [
+          "won",
+          "last",
+          "month"
+        ]
+      ],
+      "sql": "SELECT coalesce(max(m.won_amount), 0) AS value\nFROM ask_monthly m, ask_period p\nWHERE m.month = date_trunc('month', p.as_of) - INTERVAL 1 MONTH\n"
+    },
+    {
+      "id": "created_this_month",
+      "label": "Pipeline created this month",
+      "unit": "usd",
+      "kind": "value",
+      "figure": null,
+      "period": "this calendar month, up to {as_of}",
+      "match": [
+        [
+          "this",
+          "month"
+        ],
+        [
+          "new",
+          "pipeline"
+        ],
+        [
+          "pipeline",
+          "created"
+        ],
+        [
+          "created",
+          "month"
+        ]
+      ],
+      "sql": "SELECT coalesce(max(m.created_amount), 0) AS value\nFROM ask_monthly m, ask_period p\nWHERE m.month = date_trunc('month', p.as_of)\n"
+    },
+    {
+      "id": "waiting_leads",
+      "label": "Leads still waiting",
+      "unit": "count",
+      "kind": "value",
+      "figure": null,
+      "period": "leads from the 30 days to {as_of}",
+      "match": [
+        [
+          "waiting"
+        ],
+        [
+          "still",
+          "waiting",
+          "reply"
+        ],
+        [
+          "no",
+          "reply"
+        ],
+        [
+          "not",
+          "contacted"
+        ],
+        [
+          "unanswered"
+        ],
+        [
+          "nobody",
+          "called"
+        ]
+      ],
+      "sql": "SELECT count(*) AS value\nFROM ask_leads l, ask_period p\nWHERE l.status = 'waiting' AND l.created_on > p.as_of - 30\n"
+    },
+    {
+      "id": "overdue_leads",
+      "label": "Leads past the reply target",
+      "unit": "count",
+      "kind": "value",
+      "figure": null,
+      "period": "waiting leads on {as_of}",
+      "match": [
+        [
+          "overdue",
+          "lead*"
+        ],
+        [
+          "late",
+          "lead*"
+        ],
+        [
+          "leads",
+          "past",
+          "target"
+        ]
+      ],
+      "sql": "SELECT count(*) AS value FROM ask_leads WHERE is_overdue"
+    },
+    {
+      "id": "response_time",
+      "label": "Typical time to first reply",
+      "unit": "minutes",
+      "kind": "value",
+      "figure": null,
+      "period": "leads from the 30 days to {as_of}, business minutes",
+      "match": [
+        [
+          "response",
+          "time"
+        ],
+        [
+          "reply",
+          "time"
+        ],
+        [
+          "how",
+          "fast"
+        ],
+        [
+          "speed",
+          "lead"
+        ],
+        [
+          "how",
+          "quickly"
+        ],
+        [
+          "first",
+          "reply"
+        ]
+      ],
+      "sql": "SELECT median(l.business_response_minutes) AS value\nFROM ask_leads l, ask_period p\nWHERE l.created_on > p.as_of - 30 AND l.business_response_minutes IS NOT NULL\n"
+    },
+    {
+      "id": "lead_sources",
+      "label": "Leads by source",
+      "unit": "count",
+      "kind": "list",
+      "figure": "count",
+      "period": "leads from the 30 days to {as_of}",
+      "match": [
+        [
+          "lead*",
+          "source*"
+        ],
+        [
+          "where",
+          "leads",
+          "coming"
+        ],
+        [
+          "where",
+          "leads",
+          "come"
+        ],
+        [
+          "which",
+          "channel*"
+        ]
+      ],
+      "sql": "SELECT coalesce(l.source, 'not recorded') AS source, count(*) AS value\nFROM ask_leads l, ask_period p\nWHERE l.created_on > p.as_of - 30\nGROUP BY 1 ORDER BY value DESC, source\n"
+    },
+    {
+      "id": "new_leads_count",
+      "label": "New leads",
+      "unit": "count",
+      "kind": "value",
+      "figure": null,
+      "period": "the 30 days to {as_of}",
+      "match": [
+        [
+          "how",
+          "many",
+          "leads"
+        ],
+        [
+          "new",
+          "leads"
+        ],
+        [
+          "number",
+          "leads"
+        ],
+        [
+          "lead",
+          "count"
+        ]
+      ],
+      "sql": "SELECT count(*) AS value FROM ask_leads l, ask_period p WHERE l.created_on > p.as_of - 30\n"
+    },
+    {
+      "id": "clients_at_risk",
+      "label": "Clients at risk",
+      "unit": "count",
+      "kind": "list",
+      "figure": "count",
+      "period": "customers on {as_of}",
+      "match": [
+        [
+          "at",
+          "risk"
+        ],
+        [
+          "red",
+          "client*"
+        ],
+        [
+          "churn*"
+        ],
+        [
+          "unhappy"
+        ]
+      ],
+      "sql": "SELECT name, owner_name, days_since_two_way, next_renewal_date, reasons\nFROM ask_clients WHERE health = 'red' ORDER BY days_since_two_way DESC, name\n"
+    },
+    {
+      "id": "clients_to_watch",
+      "label": "Clients to watch",
+      "unit": "count",
+      "kind": "list",
+      "figure": "count",
+      "period": "customers on {as_of}",
+      "match": [
+        [
+          "to",
+          "watch"
+        ],
+        [
+          "yellow",
+          "client*"
+        ],
+        [
+          "watch",
+          "list"
+        ],
+        [
+          "drifting"
+        ]
+      ],
+      "sql": "SELECT name, owner_name, days_since_two_way, next_renewal_date, reasons\nFROM ask_clients WHERE health = 'yellow' ORDER BY days_since_two_way DESC, name\n"
+    },
+    {
+      "id": "renewals_soon",
+      "label": "Renewals in the next 60 days",
+      "unit": "usd",
+      "kind": "value",
+      "figure": null,
+      "period": "renewals due in the 60 days after {as_of}",
+      "match": [
+        [
+          "renewal*"
+        ],
+        [
+          "renew*"
+        ],
+        [
+          "up",
+          "for",
+          "renewal"
+        ]
+      ],
+      "sql": "SELECT coalesce(sum(renewal_amount), 0) AS value\nFROM ask_clients WHERE days_to_renewal BETWEEN 0 AND 60\n"
+    },
+    {
+      "id": "quiet_clients",
+      "label": "Clients without a reply in 30 days",
+      "unit": "count",
+      "kind": "value",
+      "figure": null,
+      "period": "customers on {as_of}",
+      "match": [
+        [
+          "quiet"
+        ],
+        [
+          "havent",
+          "heard",
+          "from"
+        ],
+        [
+          "no",
+          "contact"
+        ],
+        [
+          "not",
+          "heard"
+        ]
+      ],
+      "sql": "SELECT count(*) AS value FROM ask_clients WHERE days_since_two_way > 30"
+    }
+  ],
+  "examples": [
+    "How much revenue have we won this quarter?",
+    "What's our total open pipeline right now?",
+    "How many deals are stale?",
+    "What is our win rate?",
+    "How many leads are still waiting for a reply?",
+    "How fast do we respond to new leads?",
+    "Which clients are at risk?",
+    "What's the biggest deal still open?",
+    "Who is our top seller this quarter?",
+    "Where are our leads coming from?",
+    "How much is up for renewal in the next two months?"
+  ],
+  "benchmark": [
+    {
+      "question": "How much revenue have we won this quarter?",
+      "rule": "won_this_quarter"
+    },
+    {
+      "question": "What's our total open pipeline right now?",
+      "rule": "open_pipeline"
+    },
+    {
+      "question": "How many deals are stale?",
+      "rule": "stale_deals"
+    },
+    {
+      "question": "Which deals are past their close date?",
+      "rule": "past_due_deals"
+    },
+    {
+      "question": "What is our win rate?",
+      "rule": "win_rate"
+    },
+    {
+      "question": "How many leads are still waiting for a reply?",
+      "rule": "waiting_leads"
+    },
+    {
+      "question": "How fast do we respond to new leads?",
+      "rule": "response_time"
+    },
+    {
+      "question": "Which clients are at risk?",
+      "rule": "clients_at_risk"
+    },
+    {
+      "question": "Which clients should I keep an eye on, the ones to watch?",
+      "rule": "clients_to_watch"
+    },
+    {
+      "question": "What's the biggest deal still open?",
+      "rule": "biggest_open_deal"
+    },
+    {
+      "question": "Who is our top seller this quarter?",
+      "rule": "top_owner_quarter"
+    },
+    {
+      "question": "How many deals did we lose this quarter?",
+      "rule": "deals_lost_quarter"
+    },
+    {
+      "question": "How many open deals do we have?",
+      "rule": "open_deals_count"
+    },
+    {
+      "question": "What's our average deal size?",
+      "rule": "average_won_deal"
+    },
+    {
+      "question": "How much did we win last month?",
+      "rule": "won_last_month"
+    },
+    {
+      "question": "How much new pipeline was created this month?",
+      "rule": "created_this_month"
+    },
+    {
+      "question": "Where are our leads coming from?",
+      "rule": "lead_sources"
+    },
+    {
+      "question": "How many new leads did we get in the last 30 days?",
+      "rule": "new_leads_count"
+    },
+    {
+      "question": "How much is up for renewal in the next two months?",
+      "rule": "renewals_soon"
+    },
+    {
+      "question": "How many clients haven't we heard from in a month?",
+      "rule": "quiet_clients"
+    }
+  ]
+}
