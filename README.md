@@ -11,8 +11,8 @@ It is built to bring small and mid-size businesses into the agentic age without 
 **Try it:** [live demo](https://d2xvb8ftrwrxk8.cloudfront.net) on made-up data · [2-minute walkthrough video](docs/demo/scope-demo-walkthrough.mp4) · [client demo kit](docs/demo/README.md)
 
 <p>
-  <img src="docs/images/demo-mac-light.png" alt="Scope demo on a Mac: Overview with pace against the quarter's goal and insight cards with a next step" width="68%">
-  <img src="docs/images/demo-iphone-light.png" alt="Scope demo on an iPhone" width="26%">
+  <img src="docs/images/demo-overview-mac.png" alt="Scope demo on a Mac: Overview with pace against the quarter's goal and insight cards with a next step" width="68%">
+  <img src="docs/images/demo-overview-iphone.png" alt="Scope demo on an iPhone" width="26%">
 </p>
 
 ## See it in two minutes
