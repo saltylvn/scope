@@ -327,3 +327,17 @@ describe("Phase 5: approvals and agents", () => {
     expect((await screen.findByRole("alert")).textContent).toBe("Your role does not include this.");
   });
 });
+
+describe("How AI helps", () => {
+  it("draws the loop, the connections map and the live feed from the org's agents", async () => {
+    renderAt("/acme/how-ai-helps");
+    expect(await screen.findByRole("img", { name: "How the Pipeline hygiene agent works: one loop" })).toBeTruthy();
+    expect(screen.getByRole("img", { name: "How Scope connects to Acme Co's systems" })).toBeTruthy();
+    expect(screen.getByRole("img", { name: "Live feed: what Scope's agents did today for Acme Co" })).toBeTruthy();
+    // The map names the client's CRM, and the feed shows the agent's latest run.
+    expect(screen.getAllByText("HubSpot").length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/1 follow-up proposed\./).length).toBeGreaterThan(0);
+    expect(screen.getByRole("button", { name: "Save all (3 images)" })).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: /^Save image: / })).toHaveLength(3);
+  });
+});

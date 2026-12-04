@@ -18,6 +18,7 @@ export const SCREENS = [
   { path: "readiness", label: "Readiness" },
   { path: "approvals", label: "Approvals" },
   { path: "agents", label: "Agents" },
+  { path: "how-ai-helps", label: "How AI helps" },
   { path: "settings", label: "Settings" },
 ] as const;
 

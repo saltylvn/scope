@@ -8,10 +8,10 @@
 
 - [ ] 0 Foundations
 - [x] 1 Seeded data and the common model ([review](reviews/phase-1.md))
-- [x] 2 Public demo, version 1 — code complete, not deployed ([review](reviews/phase-2.md))
+- [x] 2 Public demo, version 1: live at https://d2xvb8ftrwrxk8.cloudfront.net ([review](reviews/phase-2.md))
 - [x] 3 Backend core: code complete, not deployed ([review](reviews/phase-3.md))
 - [x] 4 Insights complete: done on the demo, not deployed ([review](reviews/phase-4.md))
-- [x] 5 Agents, approvals, and hours saved: code complete; live model test passed 2026-12-03; not deployed
+- [x] 5 Agents, approvals, and hours saved: code complete; live model test passed 2026-12-03; not deployed ([review](reviews/phase-5.md))
 - [ ] 6 Ask-your-data
 - [ ] 7 Slack
 - [ ] 8 MCP server
@@ -104,6 +104,7 @@ Everything runs with **models off** (`MODEL_PROVIDER=none`): each agent falls ba
 | 5.10 | Done locally | Hours saved: plain sums over approved items and written reports, editable minutes per agent; totals equal the sum (test) |
 | 5.11 | Done | Demo output built with models off (`scope_agents.demo`, `agents.json`), $0. Owner decision 2026-12-03: the public demo stays rules-only (no batch model output) |
 | 5.12 | Done locally | `scope_agents/outside_tools.py`: a deployment allowlist of exact hosts (`agents.mcpAllowlist` in its config, `MCP_ALLOWLIST`, **empty by default**), https only; a client's `settings.mcp_servers` names each server's read and write tools, and only those are exposed; a write tool is never called, it creates a pending proposal; read output goes to the model inside untrusted-data markers, capped at 4,000 characters, with markers inside it neutralised. Tests run a real MCP server in memory: a write proposes and never reaches the server, a refused server is never contacted, an agent that follows an injected instruction still only proposes. Executing an approved outside write is not built yet (no client needs it) |
+| 5.13 | Done locally | "How AI helps" screen (`/:org/how-ai-helps`), built for client demos at the owner's request 2026-12-03: three 16:9 pictures drawn from the org's real agents and approvals. (1) One agent's loop: wakes, reads, rules or AI, checks itself, drafts, you decide. (2) How Scope connects: CRM and MCP tools, read-only connectors, data, agents, approvals, Bedrock and the guardrails. (3) Live feed of today's runs with what waits, time saved, changes made without approval (0) and AI cost. Each saves as a 2400 × 1350 still PNG with the brand fonts embedded (`lib/saveVisual.ts`); "Save all" saves the three. Motion pauses on request and is off for reduced motion. Exports for Cedar & Pine are in `docs/images/how-ai-helps-*.png`. No new dependency, $0 |
 
 ## Open questions for the owner
 
@@ -157,6 +158,8 @@ See design section 24. Add new verifications here with the date.
 - 2026-12-02: tool versions checked on the registries: aws-cdk-lib 2.278.0, aws-cdk CLI 2.1149.0, TypeScript 6.0.3 (TS 7 exists but typescript-eslint supports <6.1), vitest 5.1.2, eslint 9.39, typescript-eslint 8.74, pytest 9.2, ruff 0.17, uv 0.11, pnpm 10.28, Node 22.
 
 ## Session notes
+
+- 2026-12-03 (evening): Built the "How AI helps" screen (5.13) and a silent walkthrough video for small business owners (`docs/demo/`, recorded with Playwright from the local build by `apps/web/scripts/record-walkthrough.mjs`). README refreshed for visitors: live demo link, video, the three slides, Phase 5 review. Removed two lines of copy that still said agents "arrive in Phase 5".
 
 - 2026-12-03 (later): **First live model calls** (5.1 smoke test, owner-approved). Findings, each fixed with a test: Nova writes its reasoning in `<thinking>` tags, so the runner strips them before anyone sees the text; Nova Micro proposes several actions in one reply and hit the 400-token limit, so the small tier's `max_tokens` is now 1000 (worst case about $0.00014 a call); Micro proposed 4 of 7 follow-ups and the code check added the rest, so the summary now says what the rules added. In AWS's current setup, Amazon's own models need no access request; a short-term Bedrock API key (12 hours at most) was enough.
 
