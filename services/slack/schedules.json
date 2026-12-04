@@ -1,0 +1,8 @@
+{
+  "$comment": "Scheduled Slack posts (build plan 7.4), one EventBridge Scheduler schedule each in the org's time zone, invoking the Slack worker with {\"scheduled\": kind}. Each runs a little after the agent that produces its content. services/slack/tests/test_slack.py checks the kinds.",
+  "schedules": [
+    { "post": "findings", "cron": "45 6 * * 1-5" },
+    { "post": "review", "cron": "0 8 * * 1" },
+    { "post": "leads", "cron": "20 9-16 * * 1-5" }
+  ]
+}

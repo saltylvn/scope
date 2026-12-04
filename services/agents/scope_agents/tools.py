@@ -57,6 +57,7 @@ class RunContext:
     auto_approve: bool = False
     allowed_kinds: frozenset[str] = frozenset()
     review: dict[str, Any] | None = None
+    chime: dict[str, Any] | None = None  # chime-in: the topic and the insight (7.7)
     proposals: list[dict[str, Any]] = field(default_factory=list)
     tool_calls: list[dict[str, Any]] = field(default_factory=list)
     # Ask-your-data (6.3): the sealed database over the approved views, and every query that ran.

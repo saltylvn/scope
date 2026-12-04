@@ -294,6 +294,43 @@ def analyst_check(ctx: RunContext, s: Settings, text: str) -> Outcome:
     return Outcome(json.dumps(answer), True)
 
 
+# ---------------------------------------------------------------- chime-in (7.7)
+
+CHIME_MAX_WORDS = 60
+
+
+def chime_in_rules(ctx: RunContext, s: Settings) -> Outcome:
+    """With no model there is no stage 2, so Scope stays quiet: chime-in needs the model's
+    judgement that a reply would help (design §10)."""
+    return Outcome(json.dumps({"helpful": False, "confidence": 0, "reply": ""}), False)
+
+
+def chime_in_check(ctx: RunContext, s: Settings, text: str) -> Outcome:
+    """Accept a reply only if it is short, says it would help, and every number in it is one
+    the insight states. Anything else keeps Scope quiet."""
+    quiet = chime_in_rules(ctx, s).text
+    try:
+        out = json.loads(text)
+        helpful = out["helpful"] is True
+        confidence = float(out.get("confidence", 0))
+        reply = str(out.get("reply", "")).strip()
+    except (json.JSONDecodeError, KeyError, TypeError, ValueError):
+        return Outcome(quiet, False, "not JSON")
+    if not helpful or not reply:
+        return Outcome(quiet, False, "model said a reply would not help")
+    if len(reply.split()) > CHIME_MAX_WORDS:
+        return Outcome(quiet, False, f"reply too long ({len(reply.split())} words)")
+    insight = (ctx.chime or {}).get("insight", "")
+    allowed = {_norm(t) for t in NUMBER.findall(insight)}
+    bad = [t for t in NUMBER.findall(reply) if _norm(t) not in allowed]
+    if bad:
+        return Outcome(quiet, False, f"unsupported numbers {bad[:5]}")
+    return Outcome(
+        json.dumps({"helpful": True, "confidence": max(0.0, min(confidence, 1.0)), "reply": reply}),
+        True,
+    )
+
+
 @dataclass(frozen=True)
 class Logic:
     rules: Callable[[RunContext, Settings], Outcome]
@@ -306,4 +343,5 @@ LOGIC: dict[str, Logic] = {
     "lead_watch": Logic(lead_watch_rules),
     "client_watch": Logic(client_watch_rules),
     "analyst": Logic(analyst_rules, analyst_check),
+    "chime_in": Logic(chime_in_rules, chime_in_check),
 }
