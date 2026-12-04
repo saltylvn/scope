@@ -16,6 +16,7 @@ import {
   type Readiness,
   type Review,
   type Row,
+  SlackView,
 } from "./data/types";
 
 const METRICS: MetricDef[] = [
@@ -70,6 +71,54 @@ const BUILT_GOAL: Goal = { period: "2026-Q4", metric: "won_revenue", target: 335
 const SETTINGS: OrgSettings = {
   time_zone: "America/Los_Angeles",
   lead_response: { target_minutes: 60, business_days: [1, 2, 3, 4, 5], day_start: "09:00", day_end: "17:00" },
+};
+
+const SLACK: SlackView = {
+  as_of: "2026-12-04",
+  time_zone: "America/Los_Angeles",
+  channel: "#sales",
+  models: "off",
+  note: "Recorded instead of sent.",
+  methods: ["chat.postMessage", "chat.update"],
+  messages: [
+    {
+      ts: "1764864300.000000",
+      persona: "Scope Approvals",
+      icon: ":white_check_mark:",
+      text: "Needs a decision: Follow up on Acme",
+      blocks: [
+        { type: "section", text: { type: "mrkdwn", text: "*Follow up on Acme*\nNo activity in 40 days &amp; past due" } },
+        {
+          type: "actions",
+          elements: [
+            { type: "button", action_id: "scope_approve", text: { type: "plain_text", text: "Approve" }, value: "a1", style: "primary" },
+            { type: "button", action_id: "scope_reject", text: { type: "plain_text", text: "Reject" }, value: "a1" },
+          ],
+        },
+      ],
+      thread: [],
+    },
+    {
+      ts: "1764872000.000000",
+      persona: "Sales lead",
+      icon: "",
+      person: true,
+      text: "@Scope What's our total open pipeline right now?",
+      blocks: [],
+      thread: [
+        {
+          ts: "1764872002.000000",
+          persona: "Scope Analyst",
+          icon: ":bar_chart:",
+          text: "Open pipeline: $120,000",
+          blocks: [
+            { type: "section", text: { type: "mrkdwn", text: "*Open pipeline:* $120,000" } },
+            { type: "context", elements: [{ type: "mrkdwn", text: "How this was calculated:\n```SELECT sum(amount) AS value FROM ask_deals```" }] },
+          ],
+        },
+      ],
+    },
+  ],
 };
 
 function fakeSource(health: () => Promise<Health> = async () => HEALTH): DataSource & { queries: string[] } {
@@ -132,6 +181,22 @@ function fakeSource(health: () => Promise<Health> = async () => HEALTH): DataSou
       { org_id: "birch", company_name: "Birch Ltd", source_system: "pipedrive" },
     ],
     metrics: async () => METRICS,
+    ask: async (_org, question) =>
+      question.toLowerCase().includes("won")
+        ? {
+            answered: true,
+            question,
+            source: "rules",
+            rule: "won_this_quarter",
+            label: "Won this quarter",
+            unit: "usd",
+            figure: 260900,
+            period: "2026-Q4 (Oct 1 to Dec 2)",
+            sql: "SELECT sum(amount) AS value FROM ask_deals WHERE status = 'won'",
+            columns: ["value"],
+            rows: [],
+          }
+        : { answered: false, question, source: "none", text: "That is not one of the reviewed questions yet." },
     snapshot: async (org) => ({
       as_of: "2026-12-02",
       marts: [],
@@ -150,6 +215,7 @@ function fakeSource(health: () => Promise<Health> = async () => HEALTH): DataSou
     reviews: async () => REVIEWS,
     insights: async () => INSIGHTS,
     readiness: async () => READINESS,
+    slack: async () => SLACK,
     settings: async () => ({ goals, settings: SETTINGS, can_edit_goals: true, can_edit_settings: false }),
     saveGoal: async (_org, goal) => (goals = [goal]),
     agents: async () => agentsView(),
@@ -339,5 +405,42 @@ describe("How AI helps", () => {
     expect(screen.getAllByText(/1 follow-up proposed\./).length).toBeGreaterThan(0);
     expect(screen.getByRole("button", { name: "Save all (3 images)" })).toBeTruthy();
     expect(screen.getAllByRole("button", { name: /^Save image: / })).toHaveLength(3);
+  });
+});
+
+describe("Phase 6: ask your data", () => {
+  it("answers a reviewed question with the figure, the period and the query", async () => {
+    renderAt("/acme/ask");
+    const input = await screen.findByLabelText("Your question");
+    fireEvent.change(input, { target: { value: "How much have we won this quarter?" } });
+    fireEvent.click(screen.getByRole("button", { name: "Ask" }));
+    expect((await screen.findByTestId("ask-figure")).textContent).toBe("$260,900");
+    expect(screen.getByText("2026-Q4 (Oct 1 to Dec 2)")).toBeTruthy();
+    expect(screen.getByText(/FROM ask_deals/)).toBeTruthy();
+    expect(screen.getByText(/Reviewed · no AI/)).toBeTruthy();
+  });
+
+  it("an unknown question says so and keeps the examples", async () => {
+    renderAt("/acme/ask");
+    fireEvent.change(await screen.findByLabelText("Your question"), { target: { value: "Who is our CEO?" } });
+    fireEvent.click(screen.getByRole("button", { name: "Ask" }));
+    expect(await screen.findByText(/not one of the reviewed questions/)).toBeTruthy();
+    expect(screen.getByText("Try one of these")).toBeTruthy();
+    expect(screen.getByText(/AI Analyst.*off in the public demo/)).toBeTruthy();
+  });
+});
+
+describe("Phase 7: Slack", () => {
+  it("draws the recorded channel: personas, buttons that only work in Slack, and a threaded answer", async () => {
+    renderAt("/acme/slack");
+    expect(await screen.findByRole("region", { name: "#sales, as Scope posted to it" })).toBeTruthy();
+    expect(screen.getByText("Scope Approvals")).toBeTruthy();
+    const approve = screen.getByRole("button", { name: "Approve" }) as HTMLButtonElement;
+    expect(approve.disabled).toBe(true);
+    expect(screen.getByText(/No activity in 40 days & past due/)).toBeTruthy();
+    const thread = screen.getByRole("list", { name: "Thread: 1 reply" });
+    expect(within(thread).getByText("Scope Analyst")).toBeTruthy();
+    expect(within(thread).getByText(/FROM ask_deals/)).toBeTruthy();
+    expect(screen.getByText(/never reads channel history/)).toBeTruthy();
   });
 });

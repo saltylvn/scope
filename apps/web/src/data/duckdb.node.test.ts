@@ -11,8 +11,9 @@ import { dirname, resolve } from "node:path";
 
 import { beforeAll, describe, expect, it } from "vitest";
 
+import { answerRule, ASK_DOC, match, sameFigure } from "./ask";
 import { type ArrowConnection, type CompanyDb, openCompany } from "./engine";
-import type { Company, MetricDef, Snapshot } from "./types";
+import type { AskAnswer, Company, MetricDef, Snapshot } from "./types";
 
 const DEMO = resolve(__dirname, "../../../../dist/demo");
 const require = createRequire(import.meta.url);
@@ -125,6 +126,21 @@ describe.skipIf(process.env.SKIP_DEMO_DATA === "1")("DuckDB-Wasm over the demo m
     }
     expect(await value("pace")).toBeCloseTo(snap.metrics.pace!, 6);
     await expect(db.replaceGoals([{ ...goal, period: "2026-Q4'); DROP TABLE deals; --" }])).rejects.toThrow("not a valid goal");
+  });
+
+  it("ask-your-data: the browser answers the 20 benchmark questions exactly as Python does (6.3)", async () => {
+    expect(ASK_DOC.benchmark).toHaveLength(20);
+    for (const c of companies) {
+      const db = dbs.get(c.org_id)!;
+      const want = read<AskAnswer[]>(`${c.org_id}/ask-answers.json`);
+      for (const [i, item] of ASK_DOC.benchmark.entries()) {
+        const rule = match(item.question);
+        expect(rule?.id, item.question).toBe(item.rule);
+        const got = await answerRule((sql) => db.query(sql), item.question, rule!);
+        expect(sameFigure(got.figure, want[i]!.figure), `${c.org_id}: ${item.question}`).toBe(true);
+        expect(got.period, item.question).toBe(want[i]!.period);
+      }
+    }
   });
 
   it("refuses unsafe company and mart names", async () => {

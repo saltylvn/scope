@@ -1,0 +1,42 @@
+# Scope's Slack app (build plan 7.1). Create the app from this manifest at api.slack.com/apps
+# ("From a manifest"), then replace both request URLs with the deployment's Slack receiver URL
+# (CDK output `SlackReceiverUrl`). One app, several personas: agents post under their own names
+# with chat:write.customize, which keeps a workspace inside the Free plan's 10-app limit.
+#
+# Scope does not call conversations.history or conversations.replies (risk R1). The *:history
+# scopes below are what Slack requires to *push* message events to Scope; Scope keeps at most the
+# last 10 messages of a thread, for 24 hours.
+_metadata:
+  major_version: 1
+  minor_version: 1
+display_information:
+  name: Scope
+  description: Your business numbers, explained, with agents that draft the follow-up.
+  background_color: "#1a1a1a"
+features:
+  bot_user:
+    display_name: Scope
+    always_online: false
+oauth_config:
+  scopes:
+    bot:
+      - app_mentions:read     # 7.5 answer when mentioned
+      - chat:write            # post and reply in threads
+      - chat:write.customize  # 7.3 a name and icon per agent
+      - channels:history      # 7.7 receive messages in public channels Scope was invited to
+      - groups:history        # ...and private channels it was invited to
+      - reactions:read        # "not helpful" mutes a topic
+settings:
+  event_subscriptions:
+    request_url: https://REPLACE-WITH-SlackReceiverUrl/
+    bot_events:
+      - app_mention
+      - message.channels
+      - message.groups
+      - reaction_added
+  interactivity:
+    is_enabled: true
+    request_url: https://REPLACE-WITH-SlackReceiverUrl/
+  org_deploy_enabled: false
+  socket_mode_enabled: false
+  token_rotation_enabled: false

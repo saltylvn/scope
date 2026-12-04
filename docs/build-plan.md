@@ -153,7 +153,7 @@ docs/                     design, this plan, mentorship, runbooks, STATUS.md
 |---|---|---|
 | 7.1 | `ChatAdapter` interface and Slack implementation; app manifest in the repository | Manifest installs in the owner's workspace |
 | 7.2 | Receiver function: signature check, enqueue, reply inside 3 seconds; worker on SQS with a dead-letter queue | Replayed and forged requests rejected |
-| 7.3 | Personas per agent (needs `chat:write.customize` **(verify)**) | Posts show per-agent names |
+| 7.3 | Personas per agent (`chat:write.customize`, verified 2026-12-04) | Posts show per-agent names |
 | 7.4 | Scheduled posts: Monday review, nightly findings, lead alerts to configured channels | Posts arrive on schedule |
 | 7.5 | Mentions answered by the Analyst in thread | Benchmark questions work from Slack |
 | 7.6 | Approvals with buttons; decisions sync with the app | Approving in Slack updates the Approvals screen |

@@ -15,6 +15,7 @@ import {
   type OrgSettings,
   type ProposedAction,
   type Readiness,
+  type SlackView,
   type Review,
   type SettingsView,
   type Snapshot,
@@ -109,6 +110,11 @@ export class ApiDataSource extends BrowserDataSource {
 
   readiness() {
     return this.get<Readiness>("readiness");
+  }
+
+  /** A deployment posts in the client's own workspace; the recorded channel is demo-only. */
+  async slack(): Promise<SlackView | null> {
+    return null;
   }
 
   async agents(): Promise<AgentsView> {

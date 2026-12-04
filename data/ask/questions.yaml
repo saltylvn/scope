@@ -1,0 +1,251 @@
+# Rule answers for ask-your-data (build plan 6.3). Rules first, AI on top: a question that matches
+# one of these is answered by its reviewed SQL, at no model cost. The public demo answers only
+# from this list (owner decision 2026-12-03: the demo stays rules-only); a client deployment sends
+# anything that matches nothing to the Analyst model.
+#
+# Matching (the same in Python, scope_pipeline/ask_rules.py, and the browser, askRules.ts):
+# lower-case the question and keep letters, digits and spaces. A rule matches when every word in
+# one of its `match` groups appears in the question (a word ending in * matches any word that
+# starts with it). The rule whose matching group has the most words wins; ties go to the rule
+# listed first. No match: the Analyst, or in the demo the worked examples.
+#
+# Every `sql` reads the approved views only and still goes through the guard. `kind: value`
+# returns one row with a `value` column; `kind: list` returns rows, and the figure is how many.
+# `period` may use {quarter_label}, {as_of} and {quarter_start} from ask_period.
+version: 1
+rules:
+  - id: won_this_quarter
+    label: Won this quarter
+    unit: usd
+    kind: value
+    period: "this quarter ({quarter_label}), up to {as_of}"
+    match: [[won, quarter], [revenue, quarter], [closed, won], [sales, quarter], [how, much, win*]]
+    sql: |
+      SELECT coalesce(sum(d.amount), 0) AS value
+      FROM ask_deals d, ask_period p
+      WHERE d.status = 'won' AND d.closed_on >= p.quarter_start
+
+  - id: deals_won_quarter_count
+    label: Deals won this quarter
+    unit: count
+    kind: value
+    period: "this quarter ({quarter_label}), up to {as_of}"
+    match: [[how, many, deals, won], [number, deals, won], [deals, won, count]]
+    sql: |
+      SELECT count(*) AS value
+      FROM ask_deals d, ask_period p
+      WHERE d.status = 'won' AND d.closed_on >= p.quarter_start
+
+  - id: deals_lost_quarter
+    label: Deals lost this quarter
+    unit: count
+    kind: value
+    period: "this quarter ({quarter_label}), up to {as_of}"
+    match: [[lost], [lose], [losses]]
+    sql: |
+      SELECT count(*) AS value
+      FROM ask_deals d, ask_period p
+      WHERE d.status = 'lost' AND d.closed_on >= p.quarter_start
+
+  - id: open_pipeline
+    label: Open pipeline
+    unit: usd
+    kind: value
+    period: "open deals on {as_of}"
+    match: [[pipeline], [open, deals, worth], [open, deal, value], [total, open]]
+    sql: |
+      SELECT coalesce(sum(amount), 0) AS value FROM ask_deals WHERE status = 'open'
+
+  - id: open_deals_count
+    label: Open deals
+    unit: count
+    kind: value
+    period: "on {as_of}"
+    match: [[how, many, open, deals], [number, open, deals], [count, open, deals]]
+    sql: SELECT count(*) AS value FROM ask_deals WHERE status = 'open'
+
+  - id: stale_deals
+    label: Stale deals
+    unit: count
+    kind: value
+    period: "open deals on {as_of}"
+    match: [[stale], [stuck], ["no", activity], [gone, cold]]
+    sql: SELECT count(*) AS value FROM ask_deals WHERE is_stale
+
+  - id: past_due_deals
+    label: Deals past their close date
+    unit: count
+    kind: value
+    period: "open deals on {as_of}"
+    match: [[past, due], [overdue, deals], [past, close, date], [close, date, passed], [late, deals], [missed, close]]
+    sql: SELECT count(*) AS value FROM ask_deals WHERE is_past_due
+
+  - id: win_rate
+    label: Win rate
+    unit: percent
+    kind: value
+    period: "deals closed in the 365 days to {as_of}"
+    match: [[win, rate], [close, rate], [winning, percent*], [what, share, won]]
+    sql: |
+      SELECT round(count(*) FILTER (WHERE d.status = 'won') / nullif(count(*), 0), 4) AS value
+      FROM ask_deals d, ask_period p
+      WHERE d.status IN ('won', 'lost') AND d.closed_on > p.as_of - 365
+
+  - id: biggest_open_deal
+    label: Biggest open deal
+    unit: usd
+    kind: list
+    figure: first
+    period: "open deals on {as_of}"
+    match: [[biggest, deal], [largest, deal], [top, deal], [biggest, opportunit*], [largest, opportunit*]]
+    sql: |
+      SELECT company_name, owner_name, stage, amount AS value, close_date
+      FROM ask_deals WHERE status = 'open' ORDER BY amount DESC, id LIMIT 1
+
+  - id: top_owner_quarter
+    label: Top seller this quarter
+    unit: usd
+    kind: list
+    figure: first
+    period: "deals won this quarter ({quarter_label}), up to {as_of}"
+    match: [[who, sold, most], [top, sell*], [best, sell*], [top, rep], [who, won, most], [leaderboard]]
+    sql: |
+      SELECT d.owner_name, sum(d.amount) AS value, count(*) AS deals
+      FROM ask_deals d, ask_period p
+      WHERE d.status = 'won' AND d.closed_on >= p.quarter_start
+      GROUP BY d.owner_name ORDER BY value DESC, d.owner_name LIMIT 5
+
+  - id: average_won_deal
+    label: Average won deal
+    unit: usd
+    kind: value
+    period: "deals won in the 365 days to {as_of}"
+    match: [[average, deal], [avg, deal], [typical, deal, size], [mean, deal]]
+    sql: |
+      SELECT round(avg(d.amount), 2) AS value
+      FROM ask_deals d, ask_period p
+      WHERE d.status = 'won' AND d.closed_on > p.as_of - 365
+
+  - id: open_by_stage
+    label: Open pipeline by stage
+    unit: usd
+    kind: list
+    figure: count
+    period: "open deals on {as_of}"
+    match: [[by, stage], [per, stage], [each, stage], [stage, breakdown]]
+    sql: |
+      SELECT stage, open_deals, open_amount AS value FROM ask_stages ORDER BY stage_order
+
+  - id: won_last_month
+    label: Won last month
+    unit: usd
+    kind: value
+    period: "the last full calendar month before {as_of}"
+    match: [[last, month], [much, win*, last, month], [won, last, month]]
+    sql: |
+      SELECT coalesce(max(m.won_amount), 0) AS value
+      FROM ask_monthly m, ask_period p
+      WHERE m.month = date_trunc('month', p.as_of) - INTERVAL 1 MONTH
+
+  - id: created_this_month
+    label: Pipeline created this month
+    unit: usd
+    kind: value
+    period: "this calendar month, up to {as_of}"
+    match: [[this, month], [new, pipeline], [pipeline, created], [created, month]]
+    sql: |
+      SELECT coalesce(max(m.created_amount), 0) AS value
+      FROM ask_monthly m, ask_period p
+      WHERE m.month = date_trunc('month', p.as_of)
+
+  - id: waiting_leads
+    label: Leads still waiting
+    unit: count
+    kind: value
+    period: "leads from the 30 days to {as_of}"
+    match: [[waiting], [still, waiting, reply], ["no", reply], [not, contacted], [unanswered], [nobody, called]]
+    sql: |
+      SELECT count(*) AS value
+      FROM ask_leads l, ask_period p
+      WHERE l.status = 'waiting' AND l.created_on > p.as_of - 30
+
+  - id: overdue_leads
+    label: Leads past the reply target
+    unit: count
+    kind: value
+    period: "waiting leads on {as_of}"
+    match: [[overdue, lead*], [late, lead*], [leads, past, target]]
+    sql: SELECT count(*) AS value FROM ask_leads WHERE is_overdue
+
+  - id: response_time
+    label: Typical time to first reply
+    unit: minutes
+    kind: value
+    period: "leads from the 30 days to {as_of}, business minutes"
+    match: [[response, time], [reply, time], [how, fast], [speed, lead], [how, quickly], [first, reply]]
+    sql: |
+      SELECT median(l.business_response_minutes) AS value
+      FROM ask_leads l, ask_period p
+      WHERE l.created_on > p.as_of - 30 AND l.business_response_minutes IS NOT NULL
+
+  - id: lead_sources
+    label: Leads by source
+    unit: count
+    kind: list
+    figure: count
+    period: "leads from the 30 days to {as_of}"
+    match: [[lead*, source*], [where, leads, coming], [where, leads, come], [which, channel*]]
+    sql: |
+      SELECT coalesce(l.source, 'not recorded') AS source, count(*) AS value
+      FROM ask_leads l, ask_period p
+      WHERE l.created_on > p.as_of - 30
+      GROUP BY 1 ORDER BY value DESC, source
+
+  - id: new_leads_count
+    label: New leads
+    unit: count
+    kind: value
+    period: "the 30 days to {as_of}"
+    match: [[how, many, leads], [new, leads], [number, leads], [lead, count]]
+    sql: |
+      SELECT count(*) AS value FROM ask_leads l, ask_period p WHERE l.created_on > p.as_of - 30
+
+  - id: clients_at_risk
+    label: Clients at risk
+    unit: count
+    kind: list
+    figure: count
+    period: "customers on {as_of}"
+    match: [[at, risk], [red, client*], [churn*], [unhappy]]
+    sql: |
+      SELECT name, owner_name, days_since_two_way, next_renewal_date, reasons
+      FROM ask_clients WHERE health = 'red' ORDER BY days_since_two_way DESC, name
+
+  - id: clients_to_watch
+    label: Clients to watch
+    unit: count
+    kind: list
+    figure: count
+    period: "customers on {as_of}"
+    match: [[to, watch], [yellow, client*], [watch, list], [drifting]]
+    sql: |
+      SELECT name, owner_name, days_since_two_way, next_renewal_date, reasons
+      FROM ask_clients WHERE health = 'yellow' ORDER BY days_since_two_way DESC, name
+
+  - id: renewals_soon
+    label: Renewals in the next 60 days
+    unit: usd
+    kind: value
+    period: "renewals due in the 60 days after {as_of}"
+    match: [[renewal*], [renew*], [up, for, renewal]]
+    sql: |
+      SELECT coalesce(sum(renewal_amount), 0) AS value
+      FROM ask_clients WHERE days_to_renewal BETWEEN 0 AND 60
+
+  - id: quiet_clients
+    label: Clients without a reply in 30 days
+    unit: count
+    kind: value
+    period: "customers on {as_of}"
+    match: [[quiet], [havent, heard, from], ["no", contact], [not, heard]]
+    sql: SELECT count(*) AS value FROM ask_clients WHERE days_since_two_way > 30

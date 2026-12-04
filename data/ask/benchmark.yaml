@@ -1,0 +1,106 @@
+# The 20 benchmark questions for ask-your-data (build plan 6.3). Each is phrased the way an owner
+# would ask it, not copied from a rule's match words. `check` is computed independently of the
+# rule: either a metric from metrics.yaml, or SQL written against the marts (not the ask views).
+# The test answers every question for all three demo companies and compares the figure.
+# `example: true` questions are shown as worked examples on the Ask screen.
+version: 1
+questions:
+  - question: How much revenue have we won this quarter?
+    rule: won_this_quarter
+    check: {metric: won_revenue_qtd}
+    example: true
+  - question: What's our total open pipeline right now?
+    rule: open_pipeline
+    check: {metric: open_pipeline}
+    example: true
+  - question: How many deals are stale?
+    rule: stale_deals
+    check: {metric: stale_deals}
+    example: true
+  - question: Which deals are past their close date?
+    rule: past_due_deals
+    check: {metric: past_due_deals}
+  - question: What is our win rate?
+    rule: win_rate
+    check: {metric: win_rate}
+    example: true
+  - question: How many leads are still waiting for a reply?
+    rule: waiting_leads
+    check: {metric: waiting_leads}
+    example: true
+  - question: How fast do we respond to new leads?
+    rule: response_time
+    check: {metric: median_response_minutes}
+    example: true
+  - question: Which clients are at risk?
+    rule: clients_at_risk
+    check: {metric: clients_at_risk}
+    example: true
+  - question: Which clients should I keep an eye on, the ones to watch?
+    rule: clients_to_watch
+    check: {metric: clients_to_watch}
+  - question: What's the biggest deal still open?
+    rule: biggest_open_deal
+    check:
+      sql: SELECT max(amount) FROM deals WHERE is_won IS NULL
+    example: true
+  - question: Who is our top seller this quarter?
+    rule: top_owner_quarter
+    check:
+      sql: |
+        SELECT max(t) FROM (
+          SELECT sum(d.amount) AS t FROM deals d, meta m
+          WHERE d.is_won AND d.closed_at >= m.quarter_start GROUP BY d.owner_name)
+    example: true
+  - question: How many deals did we lose this quarter?
+    rule: deals_lost_quarter
+    check:
+      sql: |
+        SELECT count(*) FROM deals d, meta m
+        WHERE d.is_won = false AND d.closed_at >= m.quarter_start
+  - question: How many open deals do we have?
+    rule: open_deals_count
+    check:
+      sql: SELECT count(*) FROM deals WHERE is_won IS NULL
+  - question: What's our average deal size?
+    rule: average_won_deal
+    check:
+      sql: |
+        SELECT round(avg(d.amount), 2) FROM deals d, meta m
+        WHERE d.is_won AND d.closed_at >= m.now_ts - INTERVAL 365 DAY
+  - question: How much did we win last month?
+    rule: won_last_month
+    check:
+      sql: |
+        SELECT coalesce(sum(d.amount), 0) FROM deals d, meta m
+        WHERE d.is_won AND d.closed_at >= date_trunc('month', m.as_of) - INTERVAL 1 MONTH
+          AND d.closed_at < date_trunc('month', m.as_of)
+  - question: How much new pipeline was created this month?
+    rule: created_this_month
+    check:
+      sql: |
+        SELECT coalesce(sum(d.amount), 0) FROM deals d, meta m
+        WHERE d.created_at >= date_trunc('month', m.as_of)
+  - question: Where are our leads coming from?
+    rule: lead_sources
+    check:
+      sql: |
+        SELECT count(DISTINCT coalesce(l.source, '')) FROM leads l, meta m
+        WHERE l.created_at >= m.now_ts - INTERVAL 30 DAY
+    example: true
+  - question: How many new leads did we get in the last 30 days?
+    rule: new_leads_count
+    check:
+      sql: |
+        SELECT count(*) FROM leads l, meta m WHERE l.created_at >= m.now_ts - INTERVAL 30 DAY
+  - question: How much is up for renewal in the next two months?
+    rule: renewals_soon
+    check:
+      sql: |
+        SELECT coalesce(sum(renewal_amount), 0) FROM clients
+        WHERE next_renewal_date BETWEEN (SELECT as_of FROM meta) AND (SELECT as_of FROM meta) + 60
+    example: true
+  - question: How many clients haven't we heard from in a month?
+    rule: quiet_clients
+    check:
+      sql: SELECT count(*) FROM clients WHERE days_since_two_way > 30

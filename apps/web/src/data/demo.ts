@@ -12,6 +12,7 @@ import type {
   MetricDef,
   ProposedAction,
   Readiness,
+  SlackView,
   Review,
   SettingsView,
   Snapshot,
@@ -183,6 +184,10 @@ export class DemoDataSource extends BrowserDataSource {
 
   readiness(org: string) {
     return this.json<Readiness>(`${encodeURIComponent(org)}/readiness.json`);
+  }
+
+  slack(org: string) {
+    return this.json<SlackView>(`${encodeURIComponent(org)}/slack.json`);
   }
 
   protected async martUrls(org: string, snapshot: Snapshot) {

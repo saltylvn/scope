@@ -3,7 +3,7 @@
     uv run python infra/scripts/build_lambdas.py            # arm64 bundles for deploy
     uv run python infra/scripts/build_lambdas.py --smoke    # host-arch bundles, then run them
 
-Writes dist/lambda/pipeline, dist/lambda/api and dist/lambda/agents: our packages, the SQL and
+Writes dist/lambda/pipeline, api, agents and slack: our packages, the SQL and
 metric catalogue, and their third-party wheels, pinned to the versions in uv.lock. Lambda's
 Python runtime already has boto3, so it is not packed.
 
@@ -58,9 +58,17 @@ BUNDLES = {
             "services/common/scope_common",
             "services/pipeline/scope_pipeline",
             "services/agents/scope_agents",
+            "services/slack/scope_slack",
         ],
         "data": True,
         "extra": ["services/agents/definitions"],
+    },
+    # The Slack receiver must answer inside 3 seconds: our code only, no wheels (boto3 is in the
+    # runtime), so it starts fast. The Slack worker runs from the agents bundle.
+    "slack": {
+        "wheels": [],
+        "packages": ["services/slack/scope_slack"],
+        "data": False,
     },
 }
 
@@ -115,7 +123,7 @@ def build(name: str, target: Path, python_platform: str) -> int:
         ],
         cwd=ROOT,
         check=True,
-    )  # fmt: skip
+    ) if spec["wheels"] else None  # fmt: skip
     for pkg in spec["packages"]:
         shutil.copytree(ROOT / pkg, target / Path(pkg).name, ignore=shutil.ignore_patterns("tests"))
     for extra in spec.get("extra", []):
@@ -124,6 +132,7 @@ def build(name: str, target: Path, python_platform: str) -> int:
         (target / "data").mkdir()
         shutil.copytree(ROOT / "data" / "sql", target / "data" / "sql")
         shutil.copy(ROOT / "data" / "metrics.yaml", target / "data" / "metrics.yaml")
+        shutil.copytree(ROOT / "data" / "ask", target / "data" / "ask")  # Ask rules (Phase 6)
     for pattern in TRIM:
         for p in target.glob(pattern):
             shutil.rmtree(p) if p.is_dir() else p.unlink()

@@ -34,6 +34,8 @@ import {
 import { Effect, ManagedPolicy, PolicyStatement, Role, ServicePrincipal } from "aws-cdk-lib/aws-iam";
 import { LogGroup, RetentionDays } from "aws-cdk-lib/aws-logs";
 import { StringParameter } from "aws-cdk-lib/aws-ssm";
+import { SqsEventSource } from "aws-cdk-lib/aws-lambda-event-sources";
+import { Queue, QueueEncryption } from "aws-cdk-lib/aws-sqs";
 import { ContextAttribute, Schedule, ScheduleExpression, ScheduleTargetInput } from "aws-cdk-lib/aws-scheduler";
 import { LambdaInvoke as ScheduleLambda, StepFunctionsStartExecution } from "aws-cdk-lib/aws-scheduler-targets";
 import { CfnBudget, CfnBudgetsAction } from "aws-cdk-lib/aws-budgets";
@@ -77,6 +79,16 @@ export interface DeploymentConfig {
     monthlyBudgetUsd: number;
     /** Exact host names of outside MCP servers agents may call (5.12). Empty or absent: none. */
     mcpAllowlist?: string[];
+  };
+  /**
+   * Slack (Phase 7). Absent or `enabled: false`: no Slack resources at all. When enabled, the
+   * owner first stores the app's signing secret and bot token in a SecureString parameter
+   * (`/scope/<orgId>/slack`, runbook docs/runbooks/slack.md); CloudFormation never sees them.
+   */
+  slack?: {
+    enabled: boolean;
+    /** Model-answered Slack questions per day (design 9.5 layer 4); reviewed questions are free. */
+    askCapPerDay?: number;
   };
 }
 
@@ -148,7 +160,23 @@ const SCHEMA = JSON.parse(
 ) as TableSchema;
 
 /** Reserved concurrency per function: the cost blast shield (design 17, 18). Sums to 10. */
-const CONCURRENCY = { sync: 1, transform: 1, metrics: 1, notify: 1, api: 5, agents: 1 } as const;
+const CONCURRENCY = {
+  sync: 1,
+  transform: 1,
+  metrics: 1,
+  notify: 1,
+  api: 5,
+  agents: 1,
+  slackReceiver: 1,
+  slackWorker: 1,
+} as const;
+/** With Slack on, the API gives up two of its five so the total stays at 10 (open question 4). */
+const API_CONCURRENCY_WITH_SLACK = 3;
+const SLACK_SCHEDULES = (
+  JSON.parse(
+    readFileSync(new URL("../../services/slack/scope_slack/schedules.json", import.meta.url), "utf8"),
+  ) as { schedules: { post: string; cron: string }[] }
+).schedules;
 
 /**
  * Scope's backend for one client (build plan Phase 3). Every resource type here is on the
@@ -221,9 +249,9 @@ export class ScopeStack extends Stack {
     const functions: LambdaFunction[] = [];
     const fn = (
       name: keyof typeof CONCURRENCY,
-      bundle: "pipeline" | "api" | "agents",
+      bundle: "pipeline" | "api" | "agents" | "slack",
       handler: string,
-      opts: { memoryMb: number; timeout: Duration; env: Record<string, string> },
+      opts: { memoryMb: number; timeout: Duration; env: Record<string, string>; role?: Role; concurrency?: number },
     ) => {
       const logGroup = new LogGroup(this, `${name}Logs`, {
         retention: RetentionDays.TWO_WEEKS,
@@ -237,7 +265,8 @@ export class ScopeStack extends Stack {
         handler,
         memorySize: opts.memoryMb,
         timeout: opts.timeout,
-        reservedConcurrentExecutions: CONCURRENCY[name],
+        reservedConcurrentExecutions: opts.concurrency ?? CONCURRENCY[name],
+        role: opts.role,
         logGroup,
         environment: opts.env,
       });
@@ -437,6 +466,69 @@ export class ScopeStack extends Stack {
       });
     }
 
+    // ------------------------------------------------------------------ Phase 7 Slack
+    // Receiver (7.2): a public function URL, because Slack cannot sign AWS requests; Slack's own
+    // request signature is the check (scope_slack/signature.py), and reserved concurrency of 1
+    // caps what anyone else can make it cost. It only queues. The worker runs on the agents'
+    // role, so the Bedrock grant and the budget's deny-at-100% stop cover Slack answers too.
+    let slackUrl: string | undefined;
+    if (config.slack?.enabled) {
+      const secretParam = `/scope/${config.orgId}/slack`;
+      const secretArn = this.formatArn({ service: "ssm", resource: "parameter", resourceName: secretParam.slice(1) });
+      const dead = new Queue(this, "SlackDeadLetters", {
+        retentionPeriod: Duration.days(14),
+        encryption: QueueEncryption.SQS_MANAGED,
+      });
+      const queue = new Queue(this, "SlackEvents", {
+        visibilityTimeout: Duration.minutes(6), // six times the worker's timeout
+        retentionPeriod: Duration.days(1),
+        encryption: QueueEncryption.SQS_MANAGED,
+        deadLetterQueue: { queue: dead, maxReceiveCount: 3 },
+      });
+      const receiver = fn("slackReceiver", "slack", "scope_slack.receiver_lambda.handler", {
+        memoryMb: 256,
+        timeout: Duration.seconds(5),
+        env: { SLACK_SECRET_PARAM: secretParam, QUEUE_URL: queue.queueUrl },
+      });
+      queue.grantSendMessages(receiver);
+      const worker = fn("slackWorker", "agents", "scope_slack.lambdas.worker_handler", {
+        memoryMb: 1024,
+        timeout: Duration.minutes(1),
+        role: agents.role as Role,
+        env: {
+          ...pipelineEnv,
+          MODEL_PROVIDER: agentsConfig.modelProvider,
+          MONTHLY_BUDGET_USD: String(agentsConfig.monthlyBudgetUsd),
+          ASK_CAP_PER_DAY: String(config.slack.askCapPerDay ?? 0),
+          SLACK_SECRET_PARAM: secretParam,
+        },
+      });
+      worker.addEventSource(new SqsEventSource(queue, { batchSize: 5, reportBatchItemFailures: true }));
+      for (const f of [receiver, worker]) {
+        f.addToRolePolicy(new PolicyStatement({ actions: ["ssm:GetParameter"], resources: [secretArn] }));
+      }
+      new Alarm(this, "SlackDeadLettersAlarm", {
+        alarmDescription: "Slack events failed three times and were set aside",
+        metric: dead.metricApproximateNumberOfMessagesVisible({ period: Duration.minutes(5) }),
+        threshold: 1,
+        evaluationPeriods: 1,
+        comparisonOperator: ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
+        treatMissingData: TreatMissingData.NOT_BREACHING,
+      }).addAlarmAction(new SnsAction(alerts));
+      for (const s of SLACK_SCHEDULES) {
+        const id = s.post.charAt(0).toUpperCase() + s.post.slice(1);
+        new Schedule(this, `Slack${id}Schedule`, {
+          description: `Scope Slack post ${s.post}`,
+          schedule: ScheduleExpression.expression(schedulerCron(s.cron), TimeZone.of(config.timeZone)),
+          target: new ScheduleLambda(worker, {
+            input: ScheduleTargetInput.fromObject({ scheduled: s.post }),
+            retryAttempts: 0,
+          }),
+        });
+      }
+      slackUrl = receiver.addFunctionUrl({ authType: FunctionUrlAuthType.NONE }).url;
+    }
+
     // ------------------------------------------------------------------ 3.6 sign-in
     const pool = new UserPool(this, "Users", {
       featurePlan: FeaturePlan.ESSENTIALS,
@@ -469,6 +561,7 @@ export class ScopeStack extends Stack {
     const api = fn("api", "api", "scope_api.app.handler", {
       memoryMb: 256,
       timeout: Duration.seconds(10),
+      concurrency: config.slack?.enabled ? API_CONCURRENCY_WITH_SLACK : undefined,
       env: {
         ORG_ID: config.orgId,
         DATA_BUCKET: data.bucketName,
@@ -562,5 +655,6 @@ export class ScopeStack extends Stack {
     new CfnOutput(this, "DistributionId", { value: distribution.distributionId });
     new CfnOutput(this, "SiteUrl", { value: appUrl });
     new CfnOutput(this, "AlertsTopic", { value: alerts.topicArn });
+    if (slackUrl) new CfnOutput(this, "SlackReceiverUrl", { value: slackUrl });
   }
 }

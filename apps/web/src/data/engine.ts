@@ -1,5 +1,6 @@
 import type { Table } from "apache-arrow";
 
+import { askViewStatements } from "./ask";
 import { rows } from "./normalize";
 import type { Goal, Row } from "./types";
 
@@ -44,6 +45,8 @@ export async function openCompany(conn: ArrowConnection, org: string, marts: Mar
     await conn.query(`DROP TABLE IF EXISTS "${org}"."${mart.name}"`);
     await conn.insertArrowFromIPCStream(mart.bytes, { schema: org, name: mart.name });
   }
+  // The approved views for ask-your-data (6.1), over this company's marts only.
+  for (const statement of askViewStatements(org)) await conn.query(statement);
   await conn.query(`SET search_path = '"${org}"'`);
   return {
     async query(sql: string): Promise<Row[]> {
