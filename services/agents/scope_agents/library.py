@@ -13,6 +13,7 @@ Both return an `Outcome`: the text a person reads and whether the model's text w
 
 from __future__ import annotations
 
+import json
 import re
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -227,6 +228,109 @@ def client_watch_rules(ctx: RunContext, s: Settings) -> Outcome:
     )
 
 
+# ---------------------------------------------------------------- analyst (6.3)
+
+NO_ANSWER = (
+    "I could not answer that from the data with a figure I can check. Try one of the example "
+    "questions, or ask about deals, leads, clients, or the weekly numbers."
+)
+
+
+def analyst_rules(ctx: RunContext, s: Settings) -> Outcome:
+    """With no model, the Analyst answers only the reviewed questions (`ask_rules`), which the
+    Ask screen and `analyst.ask` try before the model. Anything else gets this note."""
+    return Outcome(json.dumps({"answered": False, "text": NO_ANSWER}), False)
+
+
+def _cells(rows: list[list[Any]]) -> list[float]:
+    out = []
+    for row in rows:
+        for v in row:
+            if isinstance(v, int | float) and not isinstance(v, bool):
+                out.append(float(v))
+    return out
+
+
+def _squash(sql: str) -> str:
+    return re.sub(r"\s+", " ", sql.strip().rstrip(";")).strip().lower()
+
+
+def analyst_check(ctx: RunContext, s: Settings, text: str) -> Outcome:
+    """Accept the model's answer only if its figure came from a query that ran in this run.
+
+    The model must reply with JSON: figure, label, period, sql. The sql must be one the guard
+    ran (so the figure is not from memory or invention), and the figure must be a value in that
+    query's result, or its row count. Otherwise the person sees NO_ANSWER, not a guess.
+    """
+    match = re.search(r"\{.*\}", text, re.DOTALL)
+    try:
+        reply = json.loads(match.group(0)) if match else None
+    except json.JSONDecodeError:
+        reply = None
+    if not isinstance(reply, dict) or not str(reply.get("period", "")).strip():
+        return Outcome(json.dumps({"answered": False, "text": NO_ANSWER}), False, "not JSON")
+    ran = {_squash(q["sql"]): q for q in ctx.queries}
+    query = ran.get(_squash(str(reply.get("sql", ""))))
+    if query is None:
+        return Outcome(json.dumps({"answered": False, "text": NO_ANSWER}), False, "sql did not run")
+    figure = reply.get("figure")
+    ok = isinstance(figure, int | float) and not isinstance(figure, bool)
+    if ok:
+        candidates = [*_cells(query["rows"]), float(len(query["rows"]))]
+        ok = any(abs(float(figure) - c) < 0.005 for c in candidates)
+    if not ok:
+        return Outcome(
+            json.dumps({"answered": False, "text": NO_ANSWER}), False, "figure not in result"
+        )
+    answer = {
+        "answered": True,
+        "figure": figure,
+        "label": str(reply.get("label", ""))[:120],
+        "period": str(reply["period"])[:200],
+        "sql": query["sql"],
+        "columns": query["columns"],
+        "rows": query["rows"][:50],
+    }
+    return Outcome(json.dumps(answer), True)
+
+
+# ---------------------------------------------------------------- chime-in (7.7)
+
+CHIME_MAX_WORDS = 60
+
+
+def chime_in_rules(ctx: RunContext, s: Settings) -> Outcome:
+    """With no model there is no stage 2, so Scope stays quiet: chime-in needs the model's
+    judgement that a reply would help (design §10)."""
+    return Outcome(json.dumps({"helpful": False, "confidence": 0, "reply": ""}), False)
+
+
+def chime_in_check(ctx: RunContext, s: Settings, text: str) -> Outcome:
+    """Accept a reply only if it is short, says it would help, and every number in it is one
+    the insight states. Anything else keeps Scope quiet."""
+    quiet = chime_in_rules(ctx, s).text
+    try:
+        out = json.loads(text)
+        helpful = out["helpful"] is True
+        confidence = float(out.get("confidence", 0))
+        reply = str(out.get("reply", "")).strip()
+    except (json.JSONDecodeError, KeyError, TypeError, ValueError):
+        return Outcome(quiet, False, "not JSON")
+    if not helpful or not reply:
+        return Outcome(quiet, False, "model said a reply would not help")
+    if len(reply.split()) > CHIME_MAX_WORDS:
+        return Outcome(quiet, False, f"reply too long ({len(reply.split())} words)")
+    insight = (ctx.chime or {}).get("insight", "")
+    allowed = {_norm(t) for t in NUMBER.findall(insight)}
+    bad = [t for t in NUMBER.findall(reply) if _norm(t) not in allowed]
+    if bad:
+        return Outcome(quiet, False, f"unsupported numbers {bad[:5]}")
+    return Outcome(
+        json.dumps({"helpful": True, "confidence": max(0.0, min(confidence, 1.0)), "reply": reply}),
+        True,
+    )
+
+
 @dataclass(frozen=True)
 class Logic:
     rules: Callable[[RunContext, Settings], Outcome]
@@ -238,4 +342,6 @@ LOGIC: dict[str, Logic] = {
     "briefing": Logic(briefing_rules, briefing_check),
     "lead_watch": Logic(lead_watch_rules),
     "client_watch": Logic(client_watch_rules),
+    "analyst": Logic(analyst_rules, analyst_check),
+    "chime_in": Logic(chime_in_rules, chime_in_check),
 }

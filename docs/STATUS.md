@@ -1,8 +1,8 @@
 # Status
 
-**Last updated:** 2026-12-03
-**Current phase:** 0 — Foundations (done except `Scope` backend checks) · 1 — done · 2 — **demo live** at https://d2xvb8ftrwrxk8.cloudfront.net (2026-12-03) · 3 — code complete, not deployed · 4 — done on the demo, not deployed · 5 — **code complete** (2026-12-03): live model test passed, hard stop and MCP client built; not deployed · 6 — next
-**Next task:** deploy `Scope` (runbook `docs/runbooks/backend.md`, open questions 4 and 5) to run the Phase 3 checks that need a real account. **Builder's next task: Phase 6** (ask-your-data). (The CloudFront flat-rate Free plan is not available on this account type; the demo stays inside the always-free allowance, runbook `web.md` §2.)
+**Last updated:** 2026-12-04
+**Current phase:** 0 — Foundations (done except `Scope` backend checks) · 1 — done · 2 — **demo live** at https://d2xvb8ftrwrxk8.cloudfront.net (2026-12-03) · 3 — code complete, not deployed · 4 — done on the demo, not deployed · 5 — **code complete** (2026-12-03): live model test passed, hard stop and MCP client built; not deployed · 6 — **done on the demo** (2026-12-04): Ask screen on reviewed questions; Analyst built, not deployed · 7 — next
+**Next task:** deploy `Scope` (runbook `docs/runbooks/backend.md`, open questions 4 and 5) to run the Phase 3 checks that need a real account. **Builder's next task: Phase 8** (MCP server; verify the current MCP specification and Python SDK version first). Owner tasks from Phase 7: 7.9 (Slack's API terms, risk R1), then create the Slack app and turn it on (runbook `docs/runbooks/slack.md`). Carried over from Phase 6: wire `/api/ask` to the Analyst and `AskCap` in a client deployment. (The CloudFront flat-rate Free plan is not available on this account type; the demo stays inside the always-free allowance, runbook `web.md` §2.)
 
 ## Phases
 
@@ -12,8 +12,8 @@
 - [x] 3 Backend core: code complete, not deployed ([review](reviews/phase-3.md))
 - [x] 4 Insights complete: done on the demo, not deployed ([review](reviews/phase-4.md))
 - [x] 5 Agents, approvals, and hours saved: code complete; live model test passed 2026-12-03; not deployed ([review](reviews/phase-5.md))
-- [ ] 6 Ask-your-data
-- [ ] 7 Slack
+- [x] 6 Ask-your-data: done on the demo (reviewed questions, no AI); Analyst built, not deployed ([review](reviews/phase-6.md))
+- [x] 7 Slack: code complete, not installed or deployed; 7.9 is the owner's ([review](reviews/phase-7.md))
 - [ ] 8 MCP server
 - [ ] 9 Live CRMs
 - [ ] 10 Client deployment and hardening
@@ -106,6 +106,33 @@ Everything runs with **models off** (`MODEL_PROVIDER=none`): each agent falls ba
 | 5.12 | Done locally | `scope_agents/outside_tools.py`: a deployment allowlist of exact hosts (`agents.mcpAllowlist` in its config, `MCP_ALLOWLIST`, **empty by default**), https only; a client's `settings.mcp_servers` names each server's read and write tools, and only those are exposed; a write tool is never called, it creates a pending proposal; read output goes to the model inside untrusted-data markers, capped at 4,000 characters, with markers inside it neutralised. Tests run a real MCP server in memory: a write proposes and never reaches the server, a refused server is never contacted, an agent that follows an injected instruction still only proposes. Executing an approved outside write is not built yet (no client needs it) |
 | 5.13 | Done locally | "How AI helps" screen (`/:org/how-ai-helps`), built for client demos at the owner's request 2026-12-03: three 16:9 pictures drawn from the org's real agents and approvals. (1) One agent's loop: wakes, reads, rules or AI, checks itself, drafts, you decide. (2) How Scope connects: CRM and MCP tools, read-only connectors, data, agents, approvals, Bedrock and the guardrails. (3) Live feed of today's runs with what waits, time saved, changes made without approval (0) and AI cost. Each saves as a 2400 × 1350 still PNG with the brand fonts embedded (`lib/saveVisual.ts`); "Save all" saves the three. Motion pauses on request and is off for reduced motion. Exports for Cedar & Pine are in `docs/images/how-ai-helps-*.png`. No new dependency, $0 |
 
+## Phase 6 tasks
+
+The public demo answers Ask with rules only ($0). The Analyst model path is built and tested with recorded replies; nothing calls Bedrock.
+
+| # | State | Notes |
+|---|---|---|
+| 6.1 | Done | Seven approved views in `data/metrics.yaml` (`views:`), one SELECT each over the marts; `docs/architecture/ask-views.md` and the bundled `apps/web/src/data/ask.generated.json` are generated (`python -m scope_pipeline.ask --docs`) and a test fails if either is stale |
+| 6.2 | Done (server) | `scope_pipeline/ask.py`: DuckDB parses the SQL to its syntax tree; only a single SELECT over the views passes, with allowlisted functions and expressions; no schema names, table functions, sampling, clock or settings. Runs in a sealed in-memory DuckDB (no external access, configuration locked), wrapped in a row limit (200), stopped at 5 s. `data/ask/hostile.json`: 60 hostile inputs all refused and never run; 9 good queries pass. A refusal says how to fix the query. Server-only, because DuckDB-Wasm has no JSON extension: the browser runs only reviewed rule SQL |
+| 6.3 | Done on the demo | 23 reviewed questions (`data/ask/questions.yaml`); the 20-question benchmark (`data/ask/benchmark.yaml`) is answered correctly for all three companies, each checked against a metric or independent SQL; the browser gives the same answers as Python (node test). Analyst agent (`analyst.yaml`, `scope_agents/analyst.py`): `run_query` tool through the guard; its answer is refused unless the SQL ran and the figure is in the result. Ask screen (`/:org/ask`): figure, period, "How this was calculated" with the SQL, examples |
+| 6.4 | Done | `AskCap`: a global daily cap, one conditional DynamoDB write per model question, resets each day (test); a capped or models-off question gets the worked examples; rule answers never use the cap. The demo's cap is 0 (rules only) |
+
+## Phase 7 tasks
+
+Nothing installed in Slack, nothing deployed, no model calls. $0.
+
+| # | State | Notes |
+|---|---|---|
+| 7.1 | Done (not installed) | `ChatAdapter` (`post`, `reply`, `ask_approval`, `update`, `tell`, `on_message`) and `SlackAdapter`; the client allows only `chat.postMessage`, `chat.postEphemeral`, `chat.update`. Manifest `services/slack/manifest.yaml`. Installing it in the owner's workspace is a runbook step |
+| 7.2 | Done (not deployed) | `receiver.py`: signature (HMAC-SHA256, 5-minute window, constant-time), URL check, queue, 200 at once; forged, stale and replayed requests refused (tests). CDK: public function URL, SQS queue with a dead-letter queue (3 tries) and an alarm, worker with partial batch failures; receiver and worker 1 concurrent each, API 5 → 3 |
+| 7.3 | Done | Personas per agent with `chat:write.customize` (verified 2026-12-04): Scope Analyst, Scope Briefing, Scope Pipeline, Scope Approvals, Scope |
+| 7.4 | Done (not deployed) | `posts.py` and three EventBridge schedules: findings 6:45 weekdays, review Monday 8:00, lead alerts hourly 9:20–16:20 weekdays, each to its configured channel; a missing channel is skipped with a reason |
+| 7.5 | Done | Mentions answered in thread by the Analyst: all 20 benchmark questions give the same figure from Slack as on the Ask screen (test) |
+| 7.6 | Done | Approve and Reject buttons; only people mapped to a lead or owner can decide (others get an ephemeral refusal); the message is updated to "Approved by …"; a decision in the app updates the Slack message (tests) |
+| 7.7 | Done | Chime-in: off by default per channel, stage 1 rules, stage 2 `chime_in` agent (quiet when models are off), thread-only, one per thread, daily cap, a "not helpful" reaction mutes the topic for 7 days; a code check on the reply. A test fails if `conversations.history` or `conversations.replies` appears anywhere |
+| 7.8 | Done on the demo | Slack screen (`/:org/slack`): a day of `#sales` recorded from the real worker with a fake transport (`scope_slack.demo`, run by `make demo-data`) |
+| 7.9 | Owner | Read Slack's API terms and record the answer to risk R1 in the design |
+
 ## Open questions for the owner
 
 1. ~~Is the AWS account new?~~ Answered 2026-12-03: new, created 2026-12-03 with the new sign-up; now on the Paid plan.
@@ -140,6 +167,9 @@ Everything runs with **models off** (`MODEL_PROVIDER=none`): each agent falls ba
 - 2026-12-03, owner: **runkiri.com as a styling influence**, with Amplify colours as the accents and Atlas's fonts and foundations kept. The owner picked draft C of three: slate neutrals, faint grid, mono panel headers, boxed tags, joined metric tiles, Amplify pixel blocks beside card labels; Atlas's 12 px corners stay. Brand guide §1c.
 
 ## Verified facts log
+- 2026-12-04: Slack: `chat:write.customize` lets an app set `username` and `icon_emoji` per message; request signatures are `v0=` HMAC-SHA256 of `v0:{timestamp}:{body}` with the signing secret, and Slack advises refusing timestamps older than 5 minutes; apps must answer within 3 seconds (Slack docs via Context7).
+- 2026-12-04: DuckDB `json_serialize_sql` refuses anything but SELECT ("Only SELECT statements can be serialized"), which makes it a sound first gate; DuckDB-Wasm 1.33.1 (DuckDB 1.5.4) does not bundle the JSON extension, so the guard cannot run in the browser.
+
 
 See design section 24. Add new verifications here with the date.
 
@@ -158,6 +188,8 @@ See design section 24. Add new verifications here with the date.
 - 2026-12-02: tool versions checked on the registries: aws-cdk-lib 2.278.0, aws-cdk CLI 2.1149.0, TypeScript 6.0.3 (TS 7 exists but typescript-eslint supports <6.1), vitest 5.1.2, eslint 9.39, typescript-eslint 8.74, pytest 9.2, ruff 0.17, uv 0.11, pnpm 10.28, Node 22.
 
 ## Session notes
+- 2026-12-04: Phase 7 (7.1–7.8) built in an unattended session: Slack adapter and manifest, signed receiver, SQS worker, personas, scheduled posts, mentions through the Analyst, approvals from Slack, chime-in, CDK, runbook, and a Slack screen in the demo drawn from the real worker's output. Finding: the demo copy script did not ship the new `slack.json`, caught by a screenshot, not by the tests (the unit tests use a fixture). Nothing installed or deployed, no model calls, $0.
+- 2026-12-04: Phase 6 (6.1–6.4) built in an unattended session: approved views, SQL guard with 60 hostile cases, 23 reviewed questions, 20-question benchmark matched in Python and the browser, Analyst agent with a figure check, daily ask cap, Ask screen. Nothing deployed, no Bedrock calls, $0.
 
 - 2026-12-03 (evening): Built the "How AI helps" screen (5.13) and a silent walkthrough video for small business owners (`docs/demo/`, recorded with Playwright from the local build by `apps/web/scripts/record-walkthrough.mjs`). README refreshed for visitors: live demo link, video, the three slides, Phase 5 review. Removed two lines of copy that still said agents "arrive in Phase 5".
 

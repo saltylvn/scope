@@ -1,6 +1,8 @@
+import { answerRule, match, MAX_QUESTION_CHARS, noAnswer } from "./ask";
 import { type ArrowConnection, type CompanyDb, openCompany } from "./engine";
 import type {
   AgentsView,
+  AskAnswer,
   Company,
   DataSource,
   Decision,
@@ -9,6 +11,7 @@ import type {
   Insights,
   MetricDef,
   Readiness,
+  SlackView,
   Review,
   Row,
   SettingsView,
@@ -39,6 +42,7 @@ export abstract class BrowserDataSource implements DataSource {
   abstract reviews(org: string): Promise<Review[]>;
   abstract insights(org: string): Promise<Insights>;
   abstract readiness(org: string): Promise<Readiness>;
+  abstract slack(org: string): Promise<SlackView | null>;
   abstract settings(org: string): Promise<SettingsView>;
   abstract agents(org: string): Promise<AgentsView>;
   abstract decide(org: string, id: string, decision: Decision): Promise<AgentsView>;
@@ -75,6 +79,26 @@ export abstract class BrowserDataSource implements DataSource {
 
   async query(org: string, sql: string): Promise<Row[]> {
     return (await this.company(org)).query(sql);
+  }
+
+  /** Reviewed questions are answered here, in the browser, with no model and no cost (6.3).
+   * Anything else goes to `askElsewhere`: the demo shows worked examples; a client deployment
+   * will send it to the Analyst on the server. */
+  async ask(org: string, question: string): Promise<AskAnswer> {
+    const q = question.split(/\s+/).filter(Boolean).join(" ").slice(0, MAX_QUESTION_CHARS);
+    if (!q) return noAnswer(q, "Ask a question first.");
+    const rule = match(q);
+    if (!rule) return this.askElsewhere(org, q);
+    const db = await this.company(org);
+    return answerRule((sql) => db.query(sql), q, rule);
+  }
+
+  protected async askElsewhere(_org: string, question: string): Promise<AskAnswer> {
+    return noAnswer(
+      question,
+      "That is not one of the reviewed questions yet. In the public demo the AI Analyst is off, so " +
+        "only reviewed questions answer; try one of the examples.",
+    );
   }
 
   /** Metrics whose SQL reads the goals table, recomputed with `goals` (task 4.1). The SQL is

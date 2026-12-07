@@ -167,6 +167,34 @@ export class AccessDenied extends Error {}
  * Where the app's data comes from. The demo reads static files; the client deployment (task 3.8)
  * asks the API for short-lived links to the same files. Screens only ever see this interface.
  */
+/** A reviewed question answered by rules (6.3), from data/ask/questions.yaml. */
+export interface AskRule {
+  id: string;
+  label: string;
+  unit: Unit;
+  kind: "value" | "list";
+  figure: "first" | "count" | null;
+  period: string;
+  match: string[][];
+  sql: string;
+}
+
+/** An ask-your-data answer: the figure, the period and the query, or why there is none. */
+export interface AskAnswer {
+  answered: boolean;
+  question: string;
+  source: "rules" | "model" | "none" | "capped";
+  text?: string;
+  rule?: string;
+  label?: string;
+  unit?: Unit;
+  figure?: number | null;
+  period?: string;
+  sql?: string;
+  columns?: string[];
+  rows?: unknown[][];
+}
+
 export interface DataSource {
   readonly kind: "demo" | "client";
   companies(): Promise<Company[]>;
@@ -197,6 +225,10 @@ export interface DataSource {
   decide(org: string, id: string, decision: Decision): Promise<AgentsView>;
   /** Turn an agent on or off. Rejects with AccessDenied for anyone but the owner. */
   setAgent(org: string, id: string, enabled: boolean): Promise<AgentsView>;
+  /** Answer a question from the data: reviewed questions by rules, in the browser (6.3). */
+  ask(org: string, question: string): Promise<AskAnswer>;
+  /** What Scope's Slack app sent, recorded for the demo (7.8). Null where there is none. */
+  slack(org: string): Promise<SlackView | null>;
   /** Client deployments only: end the session. */
   signOut?(): void;
 }
@@ -254,4 +286,37 @@ export interface AgentsView {
   hours_saved: HoursSaved;
   can_decide: boolean;
   note?: string;
+}
+
+/** A Block Kit block as Scope sends it (scope_slack/blocks.py): only these three kinds. */
+export type SlackBlock =
+  | { type: "section"; text: { type: "mrkdwn"; text: string } }
+  | { type: "context"; elements: { type: "mrkdwn"; text: string }[] }
+  | {
+      type: "actions";
+      block_id?: string;
+      elements: { type: "button"; action_id: string; text: { type: "plain_text"; text: string }; value: string; style?: string }[];
+    };
+
+export interface SlackMessage {
+  ts: string;
+  persona: string;
+  icon: string;
+  text: string;
+  blocks: SlackBlock[];
+  person?: boolean;
+  edited?: boolean;
+  /** Replies; absent on a reply itself. */
+  thread?: SlackMessage[];
+}
+
+/** The demo's Slack channel (7.8): the real worker's output for one company. */
+export interface SlackView {
+  as_of: string;
+  time_zone: string;
+  channel: string;
+  models: "off" | "on";
+  note: string;
+  methods: string[];
+  messages: SlackMessage[];
 }

@@ -88,8 +88,9 @@ test("the page fits the screen: no sideways scrolling", async ({ page }) => {
 test("navigation works on phones, tablets and desktops", async ({ page }) => {
   await page.goto(`/${first.org_id}/overview`);
   // Phones get tabs under the top bar; tablets and desktops get the side menu.
-  const tabs = page.getByRole("navigation", { name: "Screens" });
-  const nav = (await tabs.isVisible()) ? tabs : page.getByRole("navigation", { name: "Main" });
+  // Wait for whichever menu this size shows: `isVisible()` does not wait, so checking it before
+  // the page has drawn picked the hidden desktop menu on phones.
+  const nav = page.getByRole("navigation", { name: /^(Screens|Main)$/ }).filter({ visible: true });
   await nav.getByRole("link", { name: "Clients" }).click();
   await expect(page).toHaveURL(/\/clients$/);
   await expect(page.getByRole("table", { name: "Client health" })).toBeVisible({ timeout: 45_000 });

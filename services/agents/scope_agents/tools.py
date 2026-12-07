@@ -5,7 +5,8 @@ run's context. A new tool is a new entry here, not a change to the runner.
 
 Rules every tool keeps:
 
-- Read tools read the reviewed metric catalogue and its record queries only. No tool takes SQL.
+- Read tools read the reviewed metric catalogue and its record queries. The one tool that takes
+  SQL, `run_query` (6.3), runs it only through the ask-your-data guard over the approved views.
 - The one tool that leads to a change, `propose_action`, only creates a proposal. No tool can
   reach `execute_write`; that is called by the approval path after a person decides.
 - Bad input returns how to fix it (the valid choices), never a stack trace, so the model can
@@ -56,8 +57,12 @@ class RunContext:
     auto_approve: bool = False
     allowed_kinds: frozenset[str] = frozenset()
     review: dict[str, Any] | None = None
+    chime: dict[str, Any] | None = None  # chime-in: the topic and the insight (7.7)
     proposals: list[dict[str, Any]] = field(default_factory=list)
     tool_calls: list[dict[str, Any]] = field(default_factory=list)
+    # Ask-your-data (6.3): the sealed database over the approved views, and every query that ran.
+    ask_db: Any = None  # scope_pipeline.ask.AskDatabase
+    queries: list[dict[str, Any]] = field(default_factory=list)
 
     def note(self, name: str, args: dict[str, Any], ok: bool) -> None:
         self.tool_calls.append({"tool": name, "args": args, "ok": ok})
@@ -118,6 +123,25 @@ def make_proposal(ctx: RunContext, **fields: Any) -> dict[str, Any]:
     )
     ctx.proposals.append(action)
     return {"proposed": action["id"], "status": action["status"]}
+
+
+def run_sql(ctx: RunContext, sql: str) -> dict[str, Any]:
+    """Run the Analyst's SQL through the guard. A refusal says why, so the model can fix it."""
+    from scope_pipeline.ask import Refused
+
+    if ctx.ask_db is None:
+        return {"error": "this agent cannot query data"}
+    try:
+        result = ctx.ask_db.run(sql)
+    except Refused as exc:
+        return {"error": str(exc), "fix": "one SELECT over the ask_* views listed in your schema"}
+    ctx.queries.append({"sql": result.sql, "columns": result.columns, "rows": result.rows})
+    return {
+        "columns": result.columns,
+        "rows": _plain(result.rows[:MAX_RECORDS]),
+        "total_rows": len(result.rows),
+        "more_rows": result.truncated or len(result.rows) > MAX_RECORDS,
+    }
 
 
 def weekly_review(ctx: RunContext) -> dict[str, Any]:
@@ -223,6 +247,24 @@ def _get_review(ctx: RunContext) -> Any:
     return get_weekly_review
 
 
+def _run_query(ctx: RunContext) -> Any:
+    @tool(
+        name="run_query",
+        description="Use when answering a question about the business's data with SQL.",
+    )
+    def run_query(sql: str) -> str:
+        """Run one read-only SELECT over the approved ask_* views; at most 15 rows come back.
+
+        Args:
+            sql: One SELECT statement that reads only the ask_* views.
+        """
+        out = run_sql(ctx, sql)
+        ctx.note("run_query", {"sql": sql[:500]}, "error" not in out)
+        return json.dumps(out)
+
+    return run_query
+
+
 class ToolRegistry:
     def __init__(self, entries: list[ToolEntry]):
         self.entries = {e.name: e for e in entries}
@@ -243,5 +285,6 @@ REGISTRY = ToolRegistry(
         ToolEntry("list_records", "the records behind a metric", _list_records),
         ToolEntry("propose_action", "a change for a person to approve", _propose_action),
         ToolEntry("get_weekly_review", "the week's comparisons", _get_review),
+        ToolEntry("run_query", "a guarded SELECT over the approved views", _run_query),
     ]
 )

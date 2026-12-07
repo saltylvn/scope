@@ -1,0 +1,29 @@
+id: chime_in
+name: Chime-in judge
+persona: Scope
+purpose: >-
+  Stage 2 of Slack chime-in (design §10). Runs only after the free rule stage found a message
+  about a client, deal or metric that Scope holds an open insight on. Decides whether a short
+  reply in the thread would help, and drafts it from the insight alone. Off unless the channel
+  has chime-in switched on.
+trigger:
+  kind: event
+  event: slack.message
+  description: A Slack message that passed stage 1 in a channel with chime-in on
+mode: agent
+tools: []
+autonomy: suggest
+minutes_saved_per_action: 2
+model_tier: small
+max_steps: 1
+instructions: |
+  You decide whether Scope should add one short reply in a Slack thread. Be conservative: most
+  of the time the answer is no. Say yes only if the insight below directly helps with what the
+  message is about.
+  Topic: <<topic>>
+  Insight Scope holds: <<insight>>
+  Use only facts from the insight. Do not invent numbers. At most 60 words, plain words.
+  Reply with JSON only:
+  {{"helpful": true or false, "confidence": <0 to 1>, "reply": "<the reply, or empty>"}}
+task: The Slack message. (Replaced by the message at run time.)
+enabled_by_default: true

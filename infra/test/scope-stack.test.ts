@@ -256,6 +256,75 @@ describe("ScopeStack with models on", () => {
   });
 });
 
+describe("Phase 7 Slack", () => {
+  it("adds nothing when Slack is not set up", () => {
+    const json = JSON.stringify(Template.fromStack(makeStack()).toJSON());
+    expect(json).not.toContain("scope_slack");
+    expect(json).not.toContain("AWS::SQS::Queue");
+  });
+
+  const stack = new ScopeStack(new App({ context: { placeholderCode: "true" } }), "ScopeSlack", {
+    env: { account: "111122223333", region: "us-east-2" },
+    config: { ...config, slack: { enabled: true, askCapPerDay: 5 } },
+  });
+  const template = Template.fromStack(stack);
+  const json = template.toJSON() as { Resources: Resources };
+  const all = Object.values(json.Resources);
+  const of = (type: string) => all.filter((r) => r.Type === type);
+  const byHandler = (h: string) => of("AWS::Lambda::Function").find((f) => f.Properties.Handler === h)!;
+
+  it("uses approved resource types only", () => {
+    expect(checkTemplate(template.toJSON(), rules)).toEqual([]);
+  });
+
+  it("7.2 receiver: public URL checked by Slack's signature, queue with a dead-letter queue", () => {
+    const urls = of("AWS::Lambda::Url");
+    expect(urls.map((u) => u.Properties.AuthType).sort()).toEqual(["AWS_IAM", "NONE"]);
+    const receiver = byHandler("scope_slack.receiver_lambda.handler");
+    expect(receiver.Properties.ReservedConcurrentExecutions).toBe(1);
+    expect(receiver.Properties.Timeout).toBeLessThanOrEqual(5);
+    const queues = of("AWS::SQS::Queue");
+    expect(queues).toHaveLength(2);
+    const main = queues.find((q) => q.Properties.RedrivePolicy)!;
+    expect(main.Properties.RedrivePolicy.maxReceiveCount).toBe(3);
+    for (const q of queues) expect(q.Properties.SqsManagedSseEnabled).toBe(true);
+    template.hasResourceProperties("AWS::Lambda::EventSourceMapping", {
+      FunctionResponseTypes: ["ReportBatchItemFailures"],
+    });
+    expect(JSON.stringify(json)).not.toMatch(/conversations\.(history|replies)/);
+  });
+
+  it("7.2 the secret is read from one parameter, never written by the stack", () => {
+    const reads = of("AWS::IAM::Policy").flatMap((p) => p.Properties.PolicyDocument.Statement as Json[])
+      .filter((st) => JSON.stringify(st.Action).includes("ssm:GetParameter") && JSON.stringify(st.Resource).includes("/slack"));
+    // The receiver's role and the worker's (the agents' role), each on exactly that parameter.
+    expect(reads).toHaveLength(2);
+    for (const st of reads) expect(JSON.stringify(st.Resource)).toMatch(/:parameter\/scope\/lumen-lark-creative\/slack"/);
+    expect(of("AWS::SSM::Parameter").map((p) => p.Properties.Name)).not.toContain("/scope/lumen-lark-creative/slack");
+  });
+
+  it("7.5 the worker runs on the agents' role, so the model budget stop covers Slack too", () => {
+    const worker = byHandler("scope_slack.lambdas.worker_handler");
+    const agents = byHandler("scope_agents.lambdas.handler");
+    expect(worker.Properties.Role).toEqual(agents.Properties.Role);
+    expect(worker.Properties.Environment.Variables.ASK_CAP_PER_DAY).toBe("5");
+    expect(worker.Properties.Environment.Variables.MODEL_PROVIDER).toBe("none");
+  });
+
+  it("7.4 one schedule per Slack post, in the company's time zone", () => {
+    const posts = of("AWS::Scheduler::Schedule").filter((s) => String(s.Properties.Description).startsWith("Scope Slack post"));
+    expect(posts).toHaveLength(3);
+    for (const s of posts) expect(s.Properties.ScheduleExpressionTimezone).toBe(config.timeZone);
+  });
+
+  it("stays inside the concurrency and free alarm limits", () => {
+    const fns = of("AWS::Lambda::Function");
+    expect(fns.reduce((n, f) => n + f.Properties.ReservedConcurrentExecutions, 0)).toBeLessThanOrEqual(10);
+    expect(of("AWS::CloudWatch::Alarm").length).toBeLessThanOrEqual(10);
+    expect(of("AWS::Logs::LogGroup").length).toBe(fns.length);
+  });
+});
+
 describe("5.12 MCP allowlist", () => {
   it("is empty by default, so agents reach no outside MCP server", () => {
     const stack = new ScopeStack(new App({ context: { placeholderCode: "true" } }), "ScopeMcp", {
