@@ -34,6 +34,17 @@ An AWS solutions architect with strong SQL, Python, and revenue-leadership exper
 
 13. **Write down foresight.** For every task group, record what future problem each significant choice heads off, what room it leaves for later, which risks moved, and what comes next (see "Foresight" in [docs/engineering-process.md](docs/engineering-process.md)). Keep [docs/architecture/README.md](docs/architecture/README.md) current when the system's shape changes.
 
+## Factory Special Ops agents
+
+The owner's Factory agents (Planner, Breacher, Sentinel, Recon) follow everything above, plus:
+
+- Scope's hard rules and build plan win over any Factory default.
+- Use **seeded or fixture data only**. No client CRM data, ever.
+- Send nothing client-related to the Factory's free-tier models (Gemini, Groq). Scope's own model path stays Bedrock (design §9.5).
+- Open pull requests as **drafts**. Only the owner marks them ready and merges; `main` is protected.
+- Deploy nothing and add no AWS service (rule 1; `infra/approved-services.json`).
+- Fill every section of the pull request template, including Foresight (rules 12 and 13).
+
 ## When you finish a session
 
 Update `docs/STATUS.md` with: phase and task reached, what was verified and when, anything discovered that changes the design, open questions for the owner, and the exact next task. The next model starts from that file.
