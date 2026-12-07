@@ -2,7 +2,7 @@
 # environment so `cdk synth` cannot reach an account, and nothing here deploys.
 NO_AWS := env -u AWS_ACCESS_KEY_ID -u AWS_SECRET_ACCESS_KEY -u AWS_SESSION_TOKEN -u AWS_PROFILE CDK_DISABLE_CLI_TELEMETRY=true
 
-.PHONY: install check lint test synth check-services seed demo-data web web-client e2e lambdas lambda-smoke model-smoke
+.PHONY: install check lint test synth check-services seed demo-data web web-client e2e lambdas lambda-smoke model-smoke mcp-local
 
 install:
 	uv sync
@@ -38,6 +38,11 @@ demo-data:
 	PYTHONPATH=$(PY_PATH) uv run python -m scope_pipeline.demo --seed $(SEED) --out dist/demo
 	PYTHONPATH=$(PY_PATH) uv run python -m scope_agents.demo --demo dist/demo
 	PYTHONPATH=$(PY_PATH) uv run python -m scope_slack.demo --demo dist/demo
+
+# The MCP server (8.1a) on http://127.0.0.1:8000/mcp over the demo build; stateless, read-only.
+MCP_PORT ?= 8000
+mcp-local: demo-data
+	PYTHONPATH=$(PY_PATH):services/mcp uv run python -m scope_mcp --demo dist/demo --port $(MCP_PORT)
 
 # Build the public demo site into apps/web/dist (task 2.1-2.4).
 web: demo-data
