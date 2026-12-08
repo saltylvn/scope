@@ -120,7 +120,9 @@ describe.skipIf(process.env.SKIP_DEMO_DATA === "1")("DuckDB-Wasm over the demo m
     await db.replaceGoals([{ ...goal, target: goal.target * 2 }]);
     try {
       expect(await value("revenue_goal")).toBe(goal.target * 2);
-      expect(await value("pace")).toBeCloseTo(snap.metrics.pace! / 2, 6);
+      // pace is stored rounded to 4 decimals, so halving the stored value and re-rounding the
+      // query can differ by up to 1e-4 depending on the demo date: compare at that precision.
+      expect(Math.abs((await value("pace")) - snap.metrics.pace! / 2)).toBeLessThanOrEqual(1e-4);
     } finally {
       await db.replaceGoals([goal]);
     }
