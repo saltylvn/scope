@@ -1,0 +1,473 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Scope: how the system fits together",
+    "output": ".archify/architecture-scope-20261208-195356/scope-architecture.html",
+    "quality_profile": "showcase",
+    "locale": "en",
+    "repository": {
+      "url": "https://github.com/saltylvn/scope",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "47d33c47d11a8ee9d8efa9e11b2f504cfd2d409f"
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "owner",
+      "type": "external",
+      "label": "Owner and team",
+      "sublabel": "browser or phone",
+      "pos": [
+        426,
+        48
+      ]
+    },
+    {
+      "id": "web",
+      "type": "frontend",
+      "label": "Scope web app",
+      "sublabel": "React + DuckDB-Wasm",
+      "sources": [
+        {
+          "path": "apps/web/src/data/api.ts",
+          "line": 40,
+          "end_line": 75
+        },
+        {
+          "path": "apps/web/src/data/duckdb.ts",
+          "line": 12
+        }
+      ],
+      "pos": [
+        429,
+        176
+      ]
+    },
+    {
+      "id": "cognito",
+      "type": "security",
+      "label": "Cognito sign-in",
+      "sublabel": "member, lead, owner",
+      "sources": [
+        {
+          "path": "infra/lib/scope-stack.ts",
+          "line": 533,
+          "end_line": 545
+        }
+      ],
+      "pos": [
+        78,
+        334
+      ]
+    },
+    {
+      "id": "cdn",
+      "type": "cloud",
+      "label": "CloudFront",
+      "sublabel": "site + signed /api",
+      "sources": [
+        {
+          "path": "infra/lib/scope-stack.ts",
+          "line": 585,
+          "end_line": 600
+        }
+      ],
+      "pos": [
+        305,
+        334
+      ]
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "label": "API function",
+      "sublabel": "role-checked routes",
+      "sources": [
+        {
+          "path": "services/api/scope_api/app.py",
+          "line": 129,
+          "end_line": 155
+        }
+      ],
+      "pos": [
+        78,
+        462
+      ]
+    },
+    {
+      "id": "crm",
+      "type": "external",
+      "label": "CRM",
+      "sublabel": "HubSpot or Pipedrive",
+      "sources": [
+        {
+          "path": "services/connectors/scope_connectors/registry.py",
+          "line": 44,
+          "end_line": 70
+        }
+      ],
+      "pos": [
+        639,
+        48
+      ]
+    },
+    {
+      "id": "scheduler",
+      "type": "cloud",
+      "label": "EventBridge Scheduler",
+      "sublabel": "nightly and agent runs",
+      "sources": [
+        {
+          "path": "infra/lib/scope-stack.ts",
+          "line": 364,
+          "end_line": 372
+        }
+      ],
+      "pos": [
+        491,
+        334
+      ]
+    },
+    {
+      "id": "pipeline",
+      "type": "backend",
+      "label": "Nightly pipeline",
+      "sublabel": "sync, transform, metrics",
+      "sources": [
+        {
+          "path": "services/pipeline/scope_pipeline/lambdas.py",
+          "line": 108,
+          "end_line": 204
+        },
+        {
+          "path": "infra/lib/scope-stack.ts",
+          "line": 295,
+          "end_line": 310
+        }
+      ],
+      "pos": [
+        513,
+        462
+      ]
+    },
+    {
+      "id": "lake",
+      "type": "database",
+      "label": "S3 data lake",
+      "sublabel": "raw, curated, marts",
+      "sources": [
+        {
+          "path": "infra/lib/scope-stack.ts",
+          "line": 206,
+          "end_line": 224
+        },
+        {
+          "path": "services/pipeline/scope_pipeline/sync.py",
+          "line": 42,
+          "end_line": 43
+        },
+        {
+          "path": "services/pipeline/scope_pipeline/transform.py",
+          "line": 1,
+          "end_line": 7
+        }
+      ],
+      "pos": [
+        533,
+        590
+      ]
+    },
+    {
+      "id": "ops",
+      "type": "database",
+      "label": "DynamoDB ops table",
+      "sublabel": "settings, approvals, audit",
+      "sources": [
+        {
+          "path": "infra/lib/scope-stack.ts",
+          "line": 225
+        },
+        {
+          "path": "services/common/scope_common/store.py",
+          "line": 114,
+          "end_line": 200
+        }
+      ],
+      "pos": [
+        741,
+        718
+      ]
+    },
+    {
+      "id": "agents",
+      "type": "backend",
+      "label": "Agents",
+      "sublabel": "rules first, models opt-in",
+      "sources": [
+        {
+          "path": "services/agents/scope_agents/lambdas.py",
+          "line": 48,
+          "end_line": 60
+        },
+        {
+          "path": "services/agents/scope_agents/runner.py",
+          "line": 65,
+          "end_line": 101
+        }
+      ],
+      "pos": [
+        277,
+        462
+      ]
+    },
+    {
+      "id": "bedrock",
+      "type": "cloud",
+      "label": "Amazon Bedrock",
+      "sublabel": "Nova, only if turned on",
+      "sources": [
+        {
+          "path": "infra/lib/scope-stack.ts",
+          "line": 375,
+          "end_line": 400
+        },
+        {
+          "path": "infra/lib/scope-stack.ts",
+          "line": 402,
+          "end_line": 450
+        }
+      ],
+      "pos": [
+        298,
+        590
+      ]
+    },
+    {
+      "id": "slack",
+      "type": "external",
+      "label": "Slack workspace",
+      "sublabel": "mentions and buttons",
+      "pos": [
+        837,
+        48
+      ]
+    },
+    {
+      "id": "receiver",
+      "type": "security",
+      "label": "Slack receiver",
+      "sublabel": "signature check, 3 s",
+      "sources": [
+        {
+          "path": "services/slack/scope_slack/receiver.py",
+          "line": 35,
+          "end_line": 65
+        },
+        {
+          "path": "infra/lib/scope-stack.ts",
+          "line": 488,
+          "end_line": 529
+        }
+      ],
+      "pos": [
+        755,
+        334
+      ]
+    },
+    {
+      "id": "queue",
+      "type": "messagebus",
+      "label": "SQS queue",
+      "sublabel": "dead letters after 3",
+      "sources": [
+        {
+          "path": "infra/lib/scope-stack.ts",
+          "line": 478,
+          "end_line": 487
+        }
+      ],
+      "pos": [
+        763,
+        462
+      ]
+    },
+    {
+      "id": "worker",
+      "type": "backend",
+      "label": "Slack worker",
+      "sublabel": "answers, approvals, chime-in",
+      "sources": [
+        {
+          "path": "services/slack/scope_slack/worker.py",
+          "line": 48,
+          "end_line": 173
+        }
+      ],
+      "pos": [
+        737,
+        590
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "AWS us-east-2, one deployment per client",
+      "wraps": [
+        "cognito",
+        "cdn",
+        "api",
+        "scheduler",
+        "pipeline",
+        "lake",
+        "ops",
+        "agents",
+        "bedrock",
+        "receiver",
+        "queue",
+        "worker"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "from": "owner",
+      "to": "web",
+      "label": "uses",
+      "variant": "emphasis"
+    },
+    {
+      "from": "web",
+      "to": "cognito",
+      "label": "sign in",
+      "variant": "security"
+    },
+    {
+      "from": "web",
+      "to": "cdn",
+      "label": "HTTPS + token",
+      "variant": "emphasis"
+    },
+    {
+      "from": "cdn",
+      "to": "api",
+      "label": "/api, signed",
+      "variant": "security"
+    },
+    {
+      "from": "api",
+      "to": "lake",
+      "label": "marts"
+    },
+    {
+      "from": "api",
+      "to": "ops",
+      "label": "approvals, audited"
+    },
+    {
+      "from": "scheduler",
+      "to": "pipeline",
+      "label": "nightly"
+    },
+    {
+      "from": "crm",
+      "to": "pipeline",
+      "label": "read-only pull",
+      "variant": "emphasis"
+    },
+    {
+      "from": "pipeline",
+      "to": "lake",
+      "label": "raw to marts",
+      "variant": "emphasis"
+    },
+    {
+      "from": "pipeline",
+      "to": "ops",
+      "label": "insight cards"
+    },
+    {
+      "from": "scheduler",
+      "to": "agents",
+      "label": "per agent"
+    },
+    {
+      "from": "agents",
+      "to": "lake",
+      "label": "reads marts"
+    },
+    {
+      "from": "agents",
+      "to": "ops",
+      "label": "proposals"
+    },
+    {
+      "from": "agents",
+      "to": "bedrock",
+      "label": "if models on",
+      "variant": "dashed"
+    },
+    {
+      "from": "slack",
+      "to": "receiver",
+      "label": "signed events",
+      "variant": "security"
+    },
+    {
+      "from": "receiver",
+      "to": "queue",
+      "label": "enqueue",
+      "variant": "dashed"
+    },
+    {
+      "from": "queue",
+      "to": "worker",
+      "label": "batch"
+    },
+    {
+      "from": "worker",
+      "to": "ops",
+      "label": "decisions, caps"
+    },
+    {
+      "from": "worker",
+      "to": "slack",
+      "label": "post, update"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Cost: about $0 a month",
+      "items": [
+        "Always-free Lambda, S3, DynamoDB, SQS and Scheduler",
+        "Models off until a deployment turns them on",
+        "A Bedrock budget stops model calls at 100%",
+        "Three scheduled Slack posts use the same free Scheduler (not drawn)"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Safety",
+      "items": [
+        "Every change waits for a lead or owner to approve",
+        "Scope never reads Slack channel history",
+        "Ask runs only guarded SELECTs over approved views"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Not built yet",
+      "items": [
+        "Live HubSpot and Pipedrive connectors (Phase 9); a seeded fixture today",
+        "MCP server: four read tools run locally (8.1a); not deployed",
+        "Nothing deployed beyond the public demo"
+      ]
+    }
+  ]
+}

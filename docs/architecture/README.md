@@ -2,6 +2,8 @@
 
 One place to see how Scope is shaped and why. The full reasoning lives in the [design](../superpowers/specs/2026-12-02-scope-design.md); this page is the map. It is updated whenever the system's shape changes (AGENTS.md rule 13).
 
+A checked picture of what is built today sits at the top of the README's "How it is built" ([how it is made and rebuilt](diagram/README.md)). Rebuild it when this page's container table changes.
+
 The views loosely follow the C4 model (context, containers, components). Decisions are kept as a dated log, in the spirit of architecture decision records.
 
 ## 1. Context: who and what Scope talks to

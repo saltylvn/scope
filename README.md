@@ -53,6 +53,17 @@ The **How AI helps** screen draws these from each company's real agents and appr
 
 ## How it is built
 
+What runs today. Each client gets its own copy in its own AWS account, and AI stays off until a deployment turns it on.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/architecture-dark.svg">
+  <img src="docs/images/architecture-light.svg" alt="Scope's architecture as built. The owner and team use the Scope web app, which signs in with Cognito and calls CloudFront; CloudFront forwards signed /api calls to the API function. EventBridge Scheduler starts the nightly pipeline, which pulls the CRM read-only into the S3 data lake and writes insight cards to the DynamoDB ops table, and starts each agent; agents read the lake, propose changes into the ops table and call Amazon Bedrock only if models are turned on. Slack events go through a signature-checking receiver and an SQS queue to a Slack worker that answers, records approvals and posts back to Slack. Everything except the owner, the CRM and Slack runs in AWS us-east-2, one deployment per client." width="100%">
+</picture>
+
+<sub>Every box and arrow is checked against the code. How it is made and rebuilt: [docs/architecture/diagram](docs/architecture/diagram/README.md).</sub>
+
+The full design, including what is not built yet (the MCP server for your own AI tools):
+
 ```mermaid
 flowchart LR
   CRM[HubSpot / Pipedrive] --> SYNC[Sync Lambdas]
