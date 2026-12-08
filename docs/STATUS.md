@@ -1,8 +1,8 @@
 # Status
 
-**Last updated:** 2026-12-04
-**Current phase:** 0 — Foundations (done except `Scope` backend checks) · 1 — done · 2 — **demo live** at https://d2xvb8ftrwrxk8.cloudfront.net (2026-12-03) · 3 — code complete, not deployed · 4 — done on the demo, not deployed · 5 — **code complete** (2026-12-03): live model test passed, hard stop and MCP client built; not deployed · 6 — **done on the demo** (2026-12-04): Ask screen on reviewed questions; Analyst built, not deployed · 7 — next
-**Next task:** deploy `Scope` (runbook `docs/runbooks/backend.md`, open questions 4 and 5) to run the Phase 3 checks that need a real account. **Builder's next task: Phase 8** (MCP server; verify the current MCP specification and Python SDK version first). Owner tasks from Phase 7: 7.9 (Slack's API terms, risk R1), then create the Slack app and turn it on (runbook `docs/runbooks/slack.md`). Carried over from Phase 6: wire `/api/ask` to the Analyst and `AskCap` in a client deployment. (The CloudFront flat-rate Free plan is not available on this account type; the demo stays inside the always-free allowance, runbook `web.md` §2.)
+**Last updated:** 2026-12-07
+**Current phase:** 0 — Foundations (done except `Scope` backend checks) · 1 — done · 2 — **demo live** at https://d2xvb8ftrwrxk8.cloudfront.net (2026-12-03) · 3 — code complete, not deployed · 4 — done on the demo, not deployed · 5 — **code complete** (2026-12-03): live model test passed, hard stop and MCP client built; not deployed · 6 — **done on the demo** (2026-12-04): Ask screen on reviewed questions; Analyst built, not deployed · 7 — code complete, not installed · 8 — **in progress** (2026-12-07): 8.1a MCP server core built locally
+**Next task:** deploy `Scope` (runbook `docs/runbooks/backend.md`, open questions 4 and 5) to run the Phase 3 checks that need a real account. **Builder's next task: Phase 8.1b** (the other five tools of design §11), then Lambda wiring for the MCP app. **Owner task before merging 8.1a:** run the MCP Inspector against `make mcp-local` (command in the PR). Owner tasks from Phase 7: 7.9 (Slack's API terms, risk R1), then create the Slack app and turn it on (runbook `docs/runbooks/slack.md`). Carried over from Phase 6: wire `/api/ask` to the Analyst and `AskCap` in a client deployment. (The CloudFront flat-rate Free plan is not available on this account type; the demo stays inside the always-free allowance, runbook `web.md` §2.)
 
 ## Phases
 
@@ -14,7 +14,7 @@
 - [x] 5 Agents, approvals, and hours saved: code complete; live model test passed 2026-12-03; not deployed ([review](reviews/phase-5.md))
 - [x] 6 Ask-your-data: done on the demo (reviewed questions, no AI); Analyst built, not deployed ([review](reviews/phase-6.md))
 - [x] 7 Slack: code complete, not installed or deployed; 7.9 is the owner's ([review](reviews/phase-7.md))
-- [ ] 8 MCP server
+- [ ] 8 MCP server: 8.1a (core, 4 tools) built locally
 - [ ] 9 Live CRMs
 - [ ] 10 Client deployment and hardening
 
@@ -133,6 +133,14 @@ Nothing installed in Slack, nothing deployed, no model calls. $0.
 | 7.8 | Done on the demo | Slack screen (`/:org/slack`): a day of `#sales` recorded from the real worker with a fake transport (`scope_slack.demo`, run by `make demo-data`) |
 | 7.9 | Owner | Read Slack's API terms and record the answer to risk R1 in the design |
 
+## Phase 8 tasks
+
+| # | State | Notes |
+|---|---|---|
+| 8.1a | Done locally | `services/mcp/scope_mcp`: `mcp==2.3.0` (pinned; already in `uv.lock` via Strands, verified in SLTY-40), Streamable HTTP, protocol 2026-07-28, stateless (`stateless_http=True`, JSON responses, no session id). Four read-only tools: `get_business_snapshot`, `get_metric` (optional `breakdown` = the metric's records query), `list_insights`, `get_client_health`, all built from `metrics.yaml` and `scope_pipeline` (no new metric math). Company and metric ids are schema enums; unknown arguments refused. Tests: values equal `snapshot.json`/`insights.json` for all three companies, invalid input rejected, no file changes, and the SDK client over real HTTP (2026-07-28 and legacy). `make mcp-local`. **Inspector check pending (owner)** |
+| 8.1b | Next | `get_pipeline_risks`, `ask_data`, `list_pending_approvals`, `get_hours_saved`, `get_readiness_report` |
+| 8.2–8.4 | Not started | Auth, public endpoint, connect page |
+
 ## Open questions for the owner
 
 1. ~~Is the AWS account new?~~ Answered 2026-12-03: new, created 2026-12-03 with the new sign-up; now on the Paid plan.
@@ -167,6 +175,7 @@ Nothing installed in Slack, nothing deployed, no model calls. $0.
 - 2026-12-03, owner: **runkiri.com as a styling influence**, with Amplify colours as the accents and Atlas's fonts and foundations kept. The owner picked draft C of three: slate neutrals, faint grid, mono panel headers, boxed tags, joined metric tiles, Amplify pixel blocks beside card labels; Atlas's 12 px corners stay. Brand guide §1c.
 
 ## Verified facts log
+- 2026-12-07: `mcp` 2.3.0 (MIT): `MCPServer.streamable_http_app(stateless_http=True, json_response=True)` answers 2026-07-28 requests and the legacy initialize handshake with no `Mcp-Session-Id` (protocol test). The SDK drops unknown tool arguments silently, so Scope adds a small middleware that refuses them. Tool signatures are read at runtime, so `scope_mcp/server.py` does not use `from __future__ import annotations`.
 - 2026-12-04: Slack: `chat:write.customize` lets an app set `username` and `icon_emoji` per message; request signatures are `v0=` HMAC-SHA256 of `v0:{timestamp}:{body}` with the signing secret, and Slack advises refusing timestamps older than 5 minutes; apps must answer within 3 seconds (Slack docs via Context7).
 - 2026-12-04: DuckDB `json_serialize_sql` refuses anything but SELECT ("Only SELECT statements can be serialized"), which makes it a sound first gate; DuckDB-Wasm 1.33.1 (DuckDB 1.5.4) does not bundle the JSON extension, so the guard cannot run in the browser.
 
@@ -188,6 +197,7 @@ See design section 24. Add new verifications here with the date.
 - 2026-12-02: tool versions checked on the registries: aws-cdk-lib 2.278.0, aws-cdk CLI 2.1149.0, TypeScript 6.0.3 (TS 7 exists but typescript-eslint supports <6.1), vitest 5.1.2, eslint 9.39, typescript-eslint 8.74, pytest 9.2, ruff 0.17, uv 0.11, pnpm 10.28, Node 22.
 
 ## Session notes
+- 2026-12-07: Phase 8.1a (SLTY-42) built by Breacher: MCP server core with 4 read tools, `make mcp-local`, protocol test in `make check`. Open for 8.1b/Lambda: how the SDK's session-manager lifespan behaves behind a Lambda ASGI adapter. Nothing deployed, $0.
 - 2026-12-04: Phase 7 (7.1–7.8) built in an unattended session: Slack adapter and manifest, signed receiver, SQS worker, personas, scheduled posts, mentions through the Analyst, approvals from Slack, chime-in, CDK, runbook, and a Slack screen in the demo drawn from the real worker's output. Finding: the demo copy script did not ship the new `slack.json`, caught by a screenshot, not by the tests (the unit tests use a fixture). Nothing installed or deployed, no model calls, $0.
 - 2026-12-04: Phase 6 (6.1–6.4) built in an unattended session: approved views, SQL guard with 60 hostile cases, 23 reviewed questions, 20-question benchmark matched in Python and the browser, Analyst agent with a figure check, daily ask cap, Ask screen. Nothing deployed, no Bedrock calls, $0.
 
